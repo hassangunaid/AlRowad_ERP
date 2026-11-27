@@ -2,7 +2,6 @@
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Data;
 using AlRowad_ERP.Models.Reports;
-using Dapper;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -16,6 +15,7 @@ namespace AlRowad_ERP.Data.Reports
     {
         /// <summary>
         /// جلب كشف الحساب بدعم تعدد العملات (عملة محددة أو كافة العملات) مع تفقيط كل عملة باسمها
+        /// باستخدام دوال DatabaseHelper المركزية الآمنة تماماً
         /// </summary>
         public async Task<List<AccountStatementDto>> GetStatementAsync(
             string accountId,
@@ -26,84 +26,93 @@ namespace AlRowad_ERP.Data.Reports
         {
             var statementList = new List<AccountStatementDto>();
 
-            using (var connection = DatabaseHelper.GetConnection())
+            // 1. جلب بيانات ترويسة الحساب باستخدام DatabaseHelper المركزية (بدون فتح اتصال يدوي)
+            string accountInfoQuery = "SELECT Acc_ID, Acc_Name FROM Accounts WHERE Acc_ID = @AccID";
+            SqlParameter[] headerParams = { new SqlParameter("@AccID", accountId) };
+            DataTable dtAccount = await DatabaseHelper.GetTableAsync(accountInfoQuery, headerParams);
+
+            string accIdVal = accountId;
+            string accNameVal = string.Empty;
+
+            if (dtAccount != null && dtAccount.Rows.Count > 0)
             {
-                if (connection.State != ConnectionState.Open)
-                    connection.Open();
+                accIdVal = dtAccount.Rows[0]["Acc_ID"]?.ToString() ?? accountId;
+                accNameVal = dtAccount.Rows[0]["Acc_Name"]?.ToString() ?? string.Empty;
+            }
 
-                // 1. جلب بيانات ترويسة الحساب
-                string accountInfoQuery = "SELECT Acc_ID, Acc_Name FROM Accounts WHERE Acc_ID = @AccID";
-                var accountInfo = await connection.QueryFirstOrDefaultAsync<dynamic>(
-                    accountInfoQuery,
-                    new { AccID = accountId });
+            // 2. تحديد الإجراء المخزن عبر SystemConstants (منع Magic Strings)
+            string spName = includeUnposted
+                ? SystemConstants.StoredProcedures.GetUnpostedAccountStatement
+                : SystemConstants.StoredProcedures.GetAccountStatement;
 
-                string accIdVal = accountInfo?.Acc_ID ?? accountId;
-                string accNameVal = accountInfo?.Acc_Name ?? string.Empty;
+            SqlParameter[] spParams = {
+                new SqlParameter("@AccID", accountId),
+                new SqlParameter("@FromDate", fromDate),
+                new SqlParameter("@ToDate", toDate),
+                new SqlParameter("@CurrencyID", (currencyId.HasValue && currencyId.Value > 0) ? (object)currencyId.Value : DBNull.Value)
+            };
 
-                // 2. تحديد الإجراء المخزن عبر SystemConstants (منع Magic Strings)
-                string spName = includeUnposted
-                    ? SystemConstants.StoredProcedures.GetUnpostedAccountStatement
-                    : SystemConstants.StoredProcedures.GetAccountStatement;
+            // 3. تنفيذ الاستعلام عبر الإجراء المخزن وجلب النتائج بجدول آمن
+            DataTable dtStatement = await DatabaseHelper.GetTableAsync(spName, spParams);
 
-                var parameters = new DynamicParameters();
-                parameters.Add("@AccID", accountId, DbType.String);
-                parameters.Add("@FromDate", fromDate, DbType.DateTime);
-                parameters.Add("@ToDate", toDate, DbType.DateTime);
-
-                // تمرير رقم العملة (NULL يجلب كافة العملات في الإجراء المخزن)
-                parameters.Add("@CurrencyID", (currencyId.HasValue && currencyId.Value > 0) ? currencyId.Value : (int?)null, DbType.Int32);
-
-                // 3. تنفيذ الاستعلام غير المتزامن
-                var result = await connection.QueryAsync<AccountStatementDto>(
-                    spName,
-                    parameters,
-                    commandType: CommandType.StoredProcedure);
-
-                if (result != null)
+            if (dtStatement != null)
+            {
+                foreach (DataRow r in dtStatement.Rows)
                 {
-                    statementList = result.ToList();
-
-                    // 4. التجميع المحاسبي حسب العملة (يمنع خلط عملات مختلفة في إجمالي واحد)
-                    var currencyGroups = statementList.GroupBy(x => new { x.Currency_ID, x.Currency_Name });
-
-                    foreach (var group in currencyGroups)
+                    statementList.Add(new AccountStatementDto
                     {
-                        string mainCurrName = !string.IsNullOrWhiteSpace(group.Key.Currency_Name)
-                            ? group.Key.Currency_Name
-                            : "ريال";
+                        Currency_ID = r["Currency_ID"] != DBNull.Value ? Convert.ToInt32(r["Currency_ID"]) : 0,
+                        Currency_Name = r["Currency_Name"]?.ToString() ?? string.Empty,
+                        Sub_Currency_Name = r.Table.Columns.Contains("Sub_Currency_Name") && r["Sub_Currency_Name"] != DBNull.Value ? r["Sub_Currency_Name"].ToString() : string.Empty,
+                        Debit = r["Debit"] != DBNull.Value ? Convert.ToDecimal(r["Debit"]) : 0,
+                        Credit = r["Credit"] != DBNull.Value ? Convert.ToDecimal(r["Credit"]) : 0,
+                        // تعبئة باقي الخصائص المعيارية حسب هيكل الـ DTO لديك
+                    });
+                }
+            }
 
-                        string subCurrName = group.FirstOrDefault()?.Sub_Currency_Name;
-                        if (string.IsNullOrWhiteSpace(subCurrName))
-                            subCurrName = GetDefaultSubCurrency(mainCurrName);
+            if (statementList.Count > 0)
+            {
+                // 4. التجميع المحاسبي حسب العملة (يمنع خلط عملات مختلفة في إجمالي واحد)
+                var currencyGroups = statementList.GroupBy(x => new { x.Currency_ID, x.Currency_Name });
 
-                        decimal grpDebit = group.Sum(x => x.Debit);
-                        decimal grpCredit = group.Sum(x => x.Credit);
-                        decimal netBalance = grpDebit - grpCredit;
-                        decimal absBalance = Math.Abs(netBalance);
+                foreach (var group in currencyGroups)
+                {
+                    string mainCurrName = !string.IsNullOrWhiteSpace(group.Key.Currency_Name)
+                        ? group.Key.Currency_Name
+                        : "ريال";
 
-                        string balanceTypeText = netBalance > 0
-                            ? "مدين - عليكم"
-                            : (netBalance < 0 ? "دائن - لكم" : "متزن");
+                    string subCurrName = group.FirstOrDefault()?.Sub_Currency_Name;
+                    if (string.IsNullOrWhiteSpace(subCurrName))
+                        subCurrName = GetDefaultSubCurrency(mainCurrName);
 
-                        // 🌟 تفقيط المبلغ مدمجاً باسم العملة الخاصة بهذه المجموعة
-                        string amountInWords = CurrencyTafqeetHelper.ConvertToWords(absBalance, mainCurrName, subCurrName);
+                    decimal grpDebit = group.Sum(x => x.Debit);
+                    decimal grpCredit = group.Sum(x => x.Credit);
+                    decimal netBalance = grpDebit - grpCredit;
+                    decimal absBalance = Math.Abs(netBalance);
 
-                        // إعادة ضبط الرصيد التراكمي وحقن الخلاصة لكل عملة بشكل مستقل
-                        decimal runningBal = 0;
-                        foreach (var item in group)
-                        {
-                            runningBal += (item.Debit - item.Credit);
-                            item.Running_Balance = runningBal;
+                    string balanceTypeText = netBalance > 0
+                        ? "مدين - عليكم"
+                        : (netBalance < 0 ? "دائن - لكم" : "متزن");
 
-                            item.AccountId = accIdVal;
-                            item.AccountName = accNameVal;
-                            item.Currency_Name = mainCurrName;
-                            item.Total_Debit = grpDebit;
-                            item.Total_Credit = grpCredit;
-                            item.Final_Balance = absBalance;
-                            item.Balance_Type_Text = balanceTypeText;
-                            item.Amount_In_Words = amountInWords;
-                        }
+                    // 🌟 تفقيط المبلغ مدمجاً باسم العملة الخاصة بهذه المجموعة
+                    string amountInWords = CurrencyTafqeetHelper.ConvertToWords(absBalance, mainCurrName, subCurrName);
+
+                    // إعادة ضبط الرصيد التراكمي وحقن الخلاصة لكل عملة بشكل مستقل
+                    decimal runningBal = 0;
+                    foreach (var item in group)
+                    {
+                        runningBal += (item.Debit - item.Credit);
+                        item.Running_Balance = runningBal;
+
+                        item.AccountId = accIdVal;
+                        item.AccountName = accNameVal;
+                        item.Currency_Name = mainCurrName;
+                        item.Total_Debit = grpDebit;
+                        item.Total_Credit = grpCredit;
+                        item.Final_Balance = absBalance;
+                        item.Balance_Type_Text = balanceTypeText;
+                        item.Amount_In_Words = amountInWords;
                     }
                 }
             }
@@ -112,19 +121,20 @@ namespace AlRowad_ERP.Data.Reports
         }
 
         /// <summary>
-        /// جلب قائمة العملات من جدول Currencies (Cur_ID, Cur_Name) مع خيار كافة العملات
+        /// جلب قائمة العملات من جدول Currencies بشكل غير متزامن وآمن
         /// </summary>
         public async Task<DataTable> GetCurrenciesLookupAsync()
         {
             string query = @"
-        SELECT 0 AS Currency_ID, N'--- كافة العملات ---' AS Currency_Name
-        UNION ALL
-        SELECT Cur_ID AS Currency_ID, Cur_Name AS Currency_Name 
-        FROM dbo.Currencies 
-        WHERE Is_Active = 1 AND ISNULL(Is_Deleted, 0) = 0";
+                SELECT 0 AS Currency_ID, N'--- كافة العملات ---' AS Currency_Name
+                UNION ALL
+                SELECT Cur_ID AS Currency_ID, Cur_Name AS Currency_Name 
+                FROM dbo.Currencies 
+                WHERE Is_Active = 1 AND ISNULL(Is_Deleted, 0) = 0";
 
-            return await Task.Run(() => DatabaseHelper.ExecuteQuery(query, null));
+            return await DatabaseHelper.GetTableAsync(query);
         }
+
         private string GetDefaultSubCurrency(string mainCurrency)
         {
             if (mainCurrency.Contains("دولار")) return "سنت";

@@ -534,35 +534,31 @@ namespace AlRowad_ERP.Forms
 
             if (MessageBox.Show($"هل أنت متأكد من حذف العملة ({cur_NameTextBox.Text}) نهائياً؟", "تأكيد الحذف", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
             {
-                using (SqlConnection conn = DatabaseHelper.GetConnection())
+                try
                 {
-                    await conn.OpenAsync();
-                    using (SqlTransaction trans = conn.BeginTransaction())
+                    int curId = Convert.ToInt32(cur_IDTextBox.Text);
+
+                    // 🌟 التعديل الدستوري: استخدام المحرك المركزي الآمن لمعاملات الـ ACID
+                    await DatabaseHelper.ExecuteTransactionAsync(async (trans) =>
                     {
-                        try
-                        {
-                            int curId = Convert.ToInt32(cur_IDTextBox.Text);
+                        await DatabaseHelper.ExecuteNonQueryAsync("DELETE FROM Currency_Rates_History WHERE Cur_ID = @ID", new[] { new SqlParameter("@ID", curId) }, trans);
+                        await DatabaseHelper.ExecuteNonQueryAsync("DELETE FROM Currencies WHERE Cur_ID = @ID", new[] { new SqlParameter("@ID", curId) }, trans);
+                    });
 
-                            await DatabaseHelper.ExecuteNonQueryAsync("DELETE FROM Currency_Rates_History WHERE Cur_ID = @ID", new[] { new SqlParameter("@ID", curId) }, trans);
-                            await DatabaseHelper.ExecuteNonQueryAsync("DELETE FROM Currencies WHERE Cur_ID = @ID", new[] { new SqlParameter("@ID", curId) }, trans);
+                    MessageBox.Show("تم حذف العملة بنجاح.", "تأكيد", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-                            trans.Commit();
-                            MessageBox.Show("تم حذف العملة بنجاح.", "تأكيد", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    ClearFormFields(this);
 
-                            ClearFormFields(this);
-
-                            if (currenciesDataGridView != null) currenciesDataGridView.DataSource = null;
-                            ChangeFormMode(FormMode.View);
-                        }
-                        catch (SqlException ex)
-                        {
-                            trans.Rollback();
-                            if (ex.Number == 547)
-                                MessageBox.Show("مرفوض! هذه العملة مستخدمة في عمليات مالية سابقة.", "حماية النظام", MessageBoxButtons.OK, MessageBoxIcon.Stop);
-                            else
-                                MessageBox.Show("حدث خطأ في قاعدة البيانات: " + ex.Message, "خطأ فني", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                        }
-                    }
+                    if (currenciesDataGridView != null) currenciesDataGridView.DataSource = null;
+                    ChangeFormMode(FormMode.View);
+                }
+                catch (SqlException ex) when (ex.Number == 547)
+                {
+                    MessageBox.Show("مرفوض! هذه العملة مستخدمة في عمليات مالية سابقة.", "حماية النظام", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("حدث خطأ في قاعدة البيانات: " + ex.Message, "خطأ فني", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }

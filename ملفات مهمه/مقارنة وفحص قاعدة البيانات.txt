@@ -1,0 +1,74 @@
+-- =========================================================================
+-- القسم الأول: اكتشاف أي اختلافات في الهيكل (الجداول والأعمدة وأنواعها)
+-- (إذا ظهرت النتيجة فارغة، فهذا يعني أن بنية الجداول متطابقة 100%)
+-- =========================================================================
+SELECT 
+    COALESCE(p.TABLE_NAME, d.TABLE_NAME) AS [الجدول],
+    COALESCE(p.COLUMN_NAME, d.COLUMN_NAME) AS [العمود],
+    CASE 
+        WHEN p.COLUMN_NAME IS NULL THEN N'موجود في التطوير (Dev) فقط'
+        WHEN d.COLUMN_NAME IS NULL THEN N'موجود في الإنتاج (Prod) فقط'
+        WHEN p.DATA_TYPE <> d.DATA_TYPE THEN N'اختلاف في نوع البيانات: Prod(' + p.DATA_TYPE + ') vs Dev(' + d.DATA_TYPE + ')'
+        WHEN ISNULL(p.CHARACTER_MAXIMUM_LENGTH, 0) <> ISNULL(d.CHARACTER_MAXIMUM_LENGTH, 0) THEN N'اختلاف في طول الحقل'
+        WHEN p.IS_NULLABLE <> d.IS_NULLABLE THEN N'اختلاف في قبول القيم الفارغة (NULL)'
+    END AS [حالة_الاختلاف_الهيكلي]
+FROM [AlRowad_ERP_Prod].INFORMATION_SCHEMA.COLUMNS p
+FULL OUTER JOIN [AlRowad_ERP_Dev].INFORMATION_SCHEMA.COLUMNS d
+    ON p.TABLE_NAME = d.TABLE_NAME AND p.COLUMN_NAME = d.COLUMN_NAME
+WHERE p.COLUMN_NAME IS NULL 
+   OR d.COLUMN_NAME IS NULL
+   OR p.DATA_TYPE <> d.DATA_TYPE
+   OR ISNULL(p.CHARACTER_MAXIMUM_LENGTH, 0) <> ISNULL(d.CHARACTER_MAXIMUM_LENGTH, 0)
+   OR p.IS_NULLABLE <> d.IS_NULLABLE;
+
+-- =========================================================================
+-- القسم الثاني: اكتشاف أي اختلافات في الأكواد (Stored Procedures & Views)
+-- (إذا ظهرت النتيجة فارغة، فهذا يعني أن جميع الأكواد والـ Views متطابقة)
+-- =========================================================================
+SELECT 
+    COALESCE(p.name, d.name) AS [اسم_الكائن],
+    COALESCE(p.type_desc, d.type_desc) AS [النوع],
+    CASE 
+        WHEN p.object_id IS NULL THEN N'موجود في التطوير (Dev) فقط'
+        WHEN d.object_id IS NULL THEN N'موجود في الإنتاج (Prod) فقط'
+        WHEN m_p.definition <> m_d.definition THEN N'يوجد اختلاف في الكود البرمجي الداخلي'
+    END AS [حالة_الاختلاف_البرمجي]
+FROM [AlRowad_ERP_Prod].sys.objects p
+LEFT JOIN [AlRowad_ERP_Prod].sys.sql_modules m_p ON p.object_id = m_p.object_id
+FULL OUTER JOIN [AlRowad_ERP_Dev].sys.objects d
+    ON p.name = d.name AND p.type = d.type
+LEFT JOIN [AlRowad_ERP_Dev].sys.sql_modules m_d ON d.object_id = m_d.object_id
+WHERE (p.type IN ('P', 'V', 'FN', 'TF', 'TR') OR d.type IN ('P', 'V', 'FN', 'TF', 'TR'))
+  AND (p.object_id IS NULL OR d.object_id IS NULL OR m_p.definition <> m_d.definition);
+
+-- =========================================================================
+-- القسم الثالث: تقرير مقارنة البيانات (عدد الصفوف وحالة كل جدول)
+-- =========================================================================
+SELECT 
+    COALESCE(p.TableName, d.TableName) AS [اسم_الجدول],
+    ISNULL(p.Rows_Prod, 0) AS [الإنتاج_Prod],
+    ISNULL(d.Rows_Dev, 0) AS [التطوير_Dev],
+    ISNULL(d.Rows_Dev, 0) - ISNULL(p.Rows_Prod, 0) AS [الفرق],
+    CASE 
+        WHEN ISNULL(p.Rows_Prod, 0) = 0 AND ISNULL(d.Rows_Dev, 0) = 0 THEN N'فارغ في البيئتين'
+        WHEN ISNULL(p.Rows_Prod, 0) = ISNULL(d.Rows_Dev, 0) THEN N'متطابق (بيانات أساسية)'
+        WHEN ISNULL(p.Rows_Prod, 0) = 0 AND ISNULL(d.Rows_Dev, 0) > 0 THEN N'مُصفّر في الإنتاج (جاهز)'
+        ELSE N'مُفلتر (مثل شجرة الحسابات)'
+    END AS [حالة_البيانات]
+FROM 
+(
+    SELECT t.name AS TableName, SUM(part.rows) AS Rows_Prod
+    FROM [AlRowad_ERP_Prod].sys.tables t
+    INNER JOIN [AlRowad_ERP_Prod].sys.partitions part ON t.object_id = part.object_id
+    WHERE part.index_id IN (0, 1)
+    GROUP BY t.name
+) p
+FULL OUTER JOIN 
+(
+    SELECT t.name AS TableName, SUM(part.rows) AS Rows_Dev
+    FROM [AlRowad_ERP_Dev].sys.tables t
+    INNER JOIN [AlRowad_ERP_Dev].sys.partitions part ON t.object_id = part.object_id
+    WHERE part.index_id IN (0, 1)
+    GROUP BY t.name
+) d ON p.TableName = d.TableName
+ORDER BY [حالة_البيانات], [اسم_الجدول];

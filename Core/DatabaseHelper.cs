@@ -9,16 +9,41 @@ namespace AlRowad_ERP.Core
 {
     public static class DatabaseHelper
     {
-        #region إعدادات الاتصال
+        #region إعدادات الاتصال الذكية (Environment-Aware)
         private static string GetConnectionString()
         {
-            return @"Server=DESKTOP-U2PUV95\SQLEXPRESS;Database=AlRowad_ERP;Trusted_Connection=True;Connect Timeout=60;Pooling=True;Max Pool Size=200;";
+#if DEBUG
+            // في وضع التطوير: توجيه حصري لقاعدة بيانات التطوير الاستنساخية
+            string connectionStringName = "AlRowad_ERP_Dev";
+            var setting = ConfigurationManager.ConnectionStrings[connectionStringName];
+
+            if (setting != null && !string.IsNullOrWhiteSpace(setting.ConnectionString))
+            {
+                return setting.ConnectionString;
+            }
+
+            throw new System.InvalidOperationException("خطأ سيادي: تعذر العثور على سلسلة اتصال بيئة التطوير (AlRowad_ERP_Dev)!");
+#else
+            // في وضع الإنتاج النهائي (Release): توجيه حصري وقاطع للبيئة الحية للعميل
+            string connectionStringName = "AlRowad_ERP_Prod";
+            var setting = ConfigurationManager.ConnectionStrings[connectionStringName];
+
+            if (setting != null && !string.IsNullOrWhiteSpace(setting.ConnectionString))
+            {
+                return setting.ConnectionString;
+            }
+
+            throw new System.InvalidOperationException("خطأ سيادي حرج: تعذر العثور على سلسلة اتصال بيئة الإنتاج (AlRowad_ERP_Prod)!");
+#endif
         }
 
-
-        public static SqlConnection GetConnection()
+        public static string GetCurrentEnvironmentName()
         {
-            return new SqlConnection(GetConnectionString());
+#if DEBUG
+            return "DEV";
+#else
+            return "PROD";
+#endif
         }
         #endregion
 
@@ -39,7 +64,7 @@ namespace AlRowad_ERP.Core
                 }
                 else
                 {
-                    using (SqlConnection conn = GetConnection())
+                    using (SqlConnection conn = new SqlConnection(GetConnectionString()))
                     {
                         cmd.Connection = conn;
                         await conn.OpenAsync();
@@ -64,7 +89,7 @@ namespace AlRowad_ERP.Core
                 }
                 else
                 {
-                    using (SqlConnection conn = GetConnection())
+                    using (SqlConnection conn = new SqlConnection(GetConnectionString()))
                     {
                         cmd.Connection = conn;
                         await conn.OpenAsync();
@@ -77,7 +102,7 @@ namespace AlRowad_ERP.Core
         public static async Task<DataTable> GetTableAsync(string query, SqlParameter[] parameters = null, SqlTransaction transaction = null)
         {
             DataTable dt = new DataTable();
-            SqlConnection conn = transaction != null ? transaction.Connection : GetConnection();
+            SqlConnection conn = transaction != null ? transaction.Connection : new SqlConnection(GetConnectionString());
 
             try
             {
@@ -108,7 +133,7 @@ namespace AlRowad_ERP.Core
 
         #endregion
 
-        #region العمليات المتزامنة (القديمة للتوافقية) والتدقيق
+        #region العمليات المتزامنة (للتوافقية) والتدقيق
 
         public static int ExecuteNonQuery(string query, SqlParameter[] parameters = null, SqlTransaction transaction = null)
         {
@@ -125,7 +150,7 @@ namespace AlRowad_ERP.Core
                 }
                 else
                 {
-                    using (SqlConnection conn = GetConnection())
+                    using (SqlConnection conn = new SqlConnection(GetConnectionString()))
                     {
                         cmd.Connection = conn;
                         conn.Open();
@@ -150,7 +175,7 @@ namespace AlRowad_ERP.Core
                 }
                 else
                 {
-                    using (SqlConnection conn = GetConnection())
+                    using (SqlConnection conn = new SqlConnection(GetConnectionString()))
                     {
                         cmd.Connection = conn;
                         conn.Open();
@@ -163,7 +188,7 @@ namespace AlRowad_ERP.Core
         public static DataTable GetTable(string query, SqlParameter[] parameters = null, SqlTransaction transaction = null)
         {
             DataTable dt = new DataTable();
-            SqlConnection conn = transaction != null ? transaction.Connection : GetConnection();
+            SqlConnection conn = transaction != null ? transaction.Connection : new SqlConnection(GetConnectionString());
             try
             {
                 if (conn.State != ConnectionState.Open) conn.Open();
@@ -216,19 +241,9 @@ namespace AlRowad_ERP.Core
         /// <summary>
         /// دالة مركزية لإنشاء وفتح الاتصال بقاعدة البيانات بشكل غير متزامن
         /// </summary>
-        // الكود الدستوري المحدث داخل DatabaseHelper.cs
         public static async Task<SqlConnection> GetConnectionAsync()
         {
-            // الدستور: قراءة نص الاتصال من ملف الإعدادات بالاسم الفعلي المُولد
-            string connectionStringName = "AlRowad_ERP.Properties.Settings.AlRowad_ERPConnectionString";
-            string connectionString = ConfigurationManager.ConnectionStrings[connectionStringName]?.ConnectionString;
-
-            if (string.IsNullOrWhiteSpace(connectionString))
-            {
-                throw new System.InvalidOperationException($"نص الاتصال '{connectionStringName}' غير متاح أو غير معرّف في إعدادات النظام.");
-            }
-
-            var connection = new SqlConnection(connectionString);
+            var connection = new SqlConnection(GetConnectionString());
 
             try
             {
@@ -237,14 +252,15 @@ namespace AlRowad_ERP.Core
             catch (SqlException ex)
             {
                 connection.Dispose();
-                throw new System.Exception("تعذر إنشاء اتصال بقاعدة البيانات. يرجى التحقق من إعدادات الخادم.", ex);
+                throw new System.Exception("تعذر إنشاء اتصال بقاعدة البيانات. يرجى التحقق من تشغيل خدمة SQL Server وعدم وجود حظر في الشبكة.", ex);
             }
 
             return connection;
         }
+
         public static async Task<DataTable> ExecuteQueryAsync(string query, SqlParameter[] parameters = null)
         {
-            using (var connection = new SqlConnection(GetConnectionString())) // تأكد من اسم دالة جلب نص الاتصال لديك
+            using (var connection = new SqlConnection(GetConnectionString()))
             {
                 using (var command = new SqlCommand(query, connection))
                 {
@@ -263,9 +279,10 @@ namespace AlRowad_ERP.Core
                 }
             }
         }
+
         public static async Task<bool> ExecuteTransactionAsync(Func<SqlTransaction, Task> action)
         {
-            using (var connection = await GetConnectionAsync()) // بافتراض أن لديك دالة GetConnectionAsync
+            using (var connection = await GetConnectionAsync())
             {
                 using (var transaction = connection.BeginTransaction())
                 {
@@ -275,15 +292,15 @@ namespace AlRowad_ERP.Core
                         transaction.Commit();      // الحفظ ككتلة واحدة
                         return true;
                     }
-                    catch (Exception ex)
+                    catch (Exception)
                     {
                         transaction.Rollback();    // التراجع الكامل عند الخطأ (ACID)
-                                                   // يفضل هنا إضافة سطر لتسجيل الخطأ في سجلات النظام (Log Error)
-                        throw; // إعادة رمي الخطأ لتعرف سبب المشكلة أثناء التطوير
+                        throw;
                     }
                 }
             }
         }
+
         /// <summary>
         /// الدالة المركزية لتسجيل الأخطاء العميقة بصمت في قاعدة البيانات
         /// تُستدعى من GlobalExceptionHandler
@@ -301,17 +318,13 @@ namespace AlRowad_ERP.Core
                     new SqlParameter("@ErrorMessage", string.IsNullOrEmpty(errorMessage) ? (object)DBNull.Value : errorMessage),
                     new SqlParameter("@StackTrace", string.IsNullOrEmpty(stackTrace) ? (object)DBNull.Value : stackTrace),
                     new SqlParameter("@ThreadType", string.IsNullOrEmpty(threadType) ? (object)DBNull.Value : threadType),
-                    // تطبيق الدستور: استخدام SystemConstants / UserSession بدلاً من القيم الثابتة
                     new SqlParameter("@UserId", UserSession.UserId > 0 ? UserSession.UserId : (object)DBNull.Value)
                 };
 
-                // استخدام دالة التنفيذ المتزامنة لضمان سرعة التسجيل قبل انهيار التطبيق
                 ExecuteNonQuery(query, parameters);
             }
             catch (Exception fallbackEx)
             {
-                // الخطة ب (Fallback): إذا كان الخطأ الأصلي هو انقطاع السيرفر، فلن نتمكن من الحفظ في قاعدة البيانات.
-                // لذلك نحفظ الخطأ في ملف نصي (Text File) داخل مجلد النظام.
                 try
                 {
                     string logDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "SystemLogs");
@@ -331,10 +344,9 @@ namespace AlRowad_ERP.Core
                 }
                 catch
                 {
-                    // يتم تجاهل الأخطاء هنا لمنع الدخول في حلقة لانهائية من الأخطاء
+                    // تجاهل الأخطاء لمنع حلقات الانهيار
                 }
             }
         }
     }
 }
-

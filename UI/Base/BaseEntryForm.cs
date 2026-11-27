@@ -8,9 +8,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using AlRowad_ERP.Core.Entities;
-using AlRowad_ERP.Core.Helpers;
+using AlRowad_ERP.UI.Base;
 using AlRowad_ERP.Core.Constants;
-using AlRowad_ERP.AlRowad_ERPDataSetTableAdapters;
 using AlRowad_ERP.Core;
 using AlRowad_ERP.UI.Controls;
 

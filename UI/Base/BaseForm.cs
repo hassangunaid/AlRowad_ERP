@@ -4,7 +4,7 @@ using System.Windows.Forms;
 using System.ComponentModel; // مطلوب لـ LicenseManager
 using AlRowad_ERP.Core;
 
-namespace AlRowad_ERP.Core
+namespace AlRowad_ERP.UI.Base
 {
     public class BaseForm : Form
     {

@@ -1,0 +1,72 @@
+ـــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــ
+المرحلة الاولي
+ـــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــ
+-- مقارنة الجداول والأعمدة بين بيئة الإنتاج وبيئة التطوير
+SELECT 
+    COALESCE(p.TABLE_NAME, d.TABLE_NAME) AS Table_Name,
+    COALESCE(p.COLUMN_NAME, d.COLUMN_NAME) AS Column_Name,
+    CASE 
+        WHEN p.COLUMN_NAME IS NULL THEN 'مفقود في الإنتاج (موجود في Dev فقط)'
+        WHEN d.COLUMN_NAME IS NULL THEN 'مفقود في التطوير (موجود في Prod فقط)'
+        WHEN p.DATA_TYPE <> d.DATA_TYPE THEN 'اختلاف في نوع البيانات (Data Type Mismatch)'
+        ELSE 'متطابق'
+    END AS Status
+FROM 
+    (SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE FROM AlRowad_ERP_Prod.INFORMATION_SCHEMA.COLUMNS) p
+FULL OUTER JOIN 
+    (SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE FROM AlRowad_ERP_Dev.INFORMATION_SCHEMA.COLUMNS) d
+ON p.TABLE_NAME = d.TABLE_NAME AND p.COLUMN_NAME = d.COLUMN_NAME
+WHERE p.COLUMN_NAME IS NULL OR d.COLUMN_NAME IS NULL OR p.DATA_TYPE <> d.DATA_TYPE;
+
+ـــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــ
+المرحلة الثانية
+ـــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــ
+
+-- فحص تماثل العلاقات المفتاحية بين القاعدتين
+SELECT 
+    'Prod' AS DB_Name, OBJECT_NAME(parent_object_id) AS Table_Name, name AS Constraint_Name 
+FROM AlRowad_ERP_Prod.sys.foreign_keys
+UNION ALL
+SELECT 
+    'Dev' AS DB_Name, OBJECT_NAME(parent_object_id) AS Table_Name, name AS Constraint_Name 
+FROM AlRowad_ERP_Dev.sys.foreign_keys;
+
+ـــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــ
+المرحلة الثالثة
+ـــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــ
+
+-- مقارنة الإجراءات المخزنة المتاحة
+SELECT 
+    COALESCE(p.name, d.name) AS Procedure_Name,
+    CASE 
+        WHEN p.name IS NULL THEN 'مفقود في الإنتاج'
+        WHEN d.name IS NULL THEN 'مفقود في التطوير'
+        ELSE 'موجود في الاثنين'
+    END AS Status
+FROM 
+    (SELECT name FROM AlRowad_ERP_Prod.sys.procedures) p
+FULL OUTER JOIN 
+    (SELECT name FROM AlRowad_ERP_Dev.sys.procedures) d
+ON p.name = d.name
+WHERE p.name IS NULL OR d.name IS NULL;
+
+
+
+ـــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــ
+المرحلة الرابعة
+ـــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــ
+
+رابعاً: هل هناك ما فقد؟ (قائمة التحقق الهندسية)
+عند أخذ نسخة Schema-Only (هيكلية فقط بدون بيانات)، عادة ما يتم الحفاظ على:
+
+الجداول والعلاقات (Tables & Foreign Keys).
+
+أنواع البيانات والأعمدة (Data Types & Columns).
+
+الفهارس (Indexes) والإجراءات المخزنة (Stored Procedures).
+
+ولكن قد تتطلب المراجعة اليدوية التأكد من:
+
+القيم الافتراضية (Default Values) والتريمس (Triggers): أحياناً تتطلب سكربتات التوليد اليدوية إعادة تفعيل الـ Triggers يدوياً.
+
+إعدادات الـ Identity (Auto-increment): التأكد من أن ترقيم الحقول المعرفية (مثل Acc_ID أو Journal_ID) يبدأ بنفس التسلسل.

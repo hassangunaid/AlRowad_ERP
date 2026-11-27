@@ -2,14 +2,17 @@
 using AlRowad_ERP.Core.Entities;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Data.SqlClient;
 using System.Threading.Tasks;
-// التأكد من استدعاء مساحة الاسم التي تحتوي على DatabaseHelper
 
 namespace AlRowad_ERP.Data
 {
     public static class AuthRepository
     {
+        /// <summary>
+        /// التحقق من بيانات الدخول للمستخدم بشكل آمن ومتزامن مع معمارية DatabaseHelper المركزية
+        /// </summary>
         public static async Task<UserEntity> AuthenticateUserAsync(string username, string password)
         {
             // ملاحظة أمنية: في أنظمة الـ Enterprise يجب تشفير المتغير password هنا
@@ -20,58 +23,54 @@ namespace AlRowad_ERP.Data
                              FROM [Users] 
                              WHERE [Username] = @Username AND [Password_Hash] = @Password AND [Is_Active] = 1";
 
-            using (var connection = DatabaseHelper.GetConnection())
-            {
-                await connection.OpenAsync();
-                using (var command = new SqlCommand(query, connection))
-                {
-                    command.Parameters.AddWithValue("@Username", username);
-                    // قم بتغيير @Password إلى hashedPassword إذا كنت تستخدم التشفير
-                    command.Parameters.AddWithValue("@Password", password);
+            SqlParameter[] parameters = {
+                new SqlParameter("@Username", username),
+                new SqlParameter("@Password", password) // قم بتغييرها إلى hashedPassword إذا كان هناك تشفير
+            };
 
-                    using (var reader = await command.ExecuteReaderAsync())
-                    {
-                        if (await reader.ReadAsync())
-                        {
-                            return new UserEntity
-                            {
-                                UserID = Convert.ToInt32(reader["User_ID"]),
-                                Username = reader["Username"].ToString(),
-                                FullName = reader["Full_Name"].ToString(),
-                                IsActive = Convert.ToBoolean(reader["Is_Active"]),
-                                IsSuperAdmin = reader["Is_SuperAdmin"] != DBNull.Value && Convert.ToBoolean(reader["Is_SuperAdmin"])
-                            };
-                        }
-                    }
-                }
+            // استخدام المحرك المركزي لجلب الجدول مباشرة دون فتح/إغلاق اتصال يدوي مكشوف
+            DataTable dt = await DatabaseHelper.GetTableAsync(query, parameters);
+
+            if (dt != null && dt.Rows.Count > 0)
+            {
+                DataRow row = dt.Rows[0];
+                return new UserEntity
+                {
+                    UserID = Convert.ToInt32(row["User_ID"]),
+                    Username = row["Username"].ToString(),
+                    FullName = row["Full_Name"].ToString(),
+                    IsActive = Convert.ToBoolean(row["Is_Active"]),
+                    IsSuperAdmin = row["Is_SuperAdmin"] != DBNull.Value && Convert.ToBoolean(row["Is_SuperAdmin"])
+                };
             }
+
             return null; // إذا لم يجد بيانات مطابقة
         }
-        // أضف هذه الدالة في كلاس AuthRepository
+
+        /// <summary>
+        /// جلب قائمة كافة المستخدمين النشطين في النظام
+        /// </summary>
         public static async Task<List<UserEntity>> GetAllActiveUsersAsync()
         {
             var users = new List<UserEntity>();
             string query = "SELECT [User_ID], [Username], [Full_Name] FROM [Users] WHERE [Is_Active] = 1";
 
-            using (var connection = DatabaseHelper.GetConnection())
+            // استخدام المحرك المركزي الآمن GetTableAsync
+            DataTable dt = await DatabaseHelper.GetTableAsync(query);
+
+            if (dt != null)
             {
-                await connection.OpenAsync();
-                using (var command = new System.Data.SqlClient.SqlCommand(query, connection))
+                foreach (DataRow row in dt.Rows)
                 {
-                    using (var reader = await command.ExecuteReaderAsync())
+                    users.Add(new UserEntity
                     {
-                        while (await reader.ReadAsync())
-                        {
-                            users.Add(new UserEntity
-                            {
-                                UserID = Convert.ToInt32(reader["User_ID"]),
-                                Username = reader["Username"].ToString(),
-                                FullName = reader["Full_Name"].ToString()
-                            });
-                        }
-                    }
+                        UserID = Convert.ToInt32(row["User_ID"]),
+                        Username = row["Username"].ToString(),
+                        FullName = row["Full_Name"].ToString()
+                    });
                 }
             }
+
             return users;
         }
     }

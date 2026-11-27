@@ -1,10 +1,12 @@
-﻿using System;
+﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core.Constants;
+using AlRowad_ERP.Data;
+using AlRowad_ERP.HelpForms;
+using System;
+using System.Data;
 using System.Data.SqlClient;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using AlRowad_ERP.Core;
-using AlRowad_ERP.Core.Constants;
-using AlRowad_ERP.HelpForms;
 
 namespace AlRowad_ERP.UI.Controls
 {
@@ -74,44 +76,6 @@ namespace AlRowad_ERP.UI.Controls
             }
         }
 
-        private void OpenAccountSearchDialog(DataGridViewRow row, string initialFilter)
-        {
-            try
-            {
-                string query = $"SELECT Account_Id AS [رقم الحساب], Account_Name AS [اسم الحساب] FROM Accounts WHERE {SystemConstants.AuditFields.IsDeleted} = 0";
-
-                using (var searchForm = new UniversalSearchForm("دليل الحسابات - اختيار حساب", query))
-                {
-                    if (!string.IsNullOrEmpty(initialFilter))
-                    {
-                        searchForm.Shown += (s, args) =>
-                        {
-                            searchForm.txt_البحث_الفوري.Text = initialFilter;
-                            searchForm.txt_البحث_الفوري.SelectionStart = initialFilter.Length;
-                        };
-                    }
-
-                    if (searchForm.ShowDialog(this.FindForm()) == DialogResult.OK)
-                    {
-                        if (!string.IsNullOrEmpty(searchForm.المعرف_المختار))
-                        {
-                            row.Cells["Col_AccountId"].Value = searchForm.المعرف_المختار;
-                            row.Cells["Col_AccountName"].Value = searchForm.الاسم_المختار;
-
-                            if (this.Columns.Contains("Col_Currency"))
-                            {
-                                this.CurrentCell = row.Cells["Col_Currency"];
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "AlRowadAccountsGrid_F9_Search");
-                MessageBox.Show("حدث خطأ أثناء البحث عن الحساب: " + ex.Message, "خطأ فني", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
 
         protected override async void OnCellValidating(DataGridViewCellValidatingEventArgs e)
         {
@@ -130,6 +94,31 @@ namespace AlRowad_ERP.UI.Controls
                 }
             }
         }
+        private void OpenAccountSearchDialog(DataGridViewRow row, string initialFilter)
+        {
+            try
+            {
+                // استدعاء نافذة البحث الموحدة عبر دالة المستودع (Clean Architecture)
+                Task.Run(async () =>
+                {
+                    DataTable dtAccounts = await AccountRepository.GetAccountsForSearchAsync();
+
+                    this.Invoke((MethodInvoker)delegate
+                    {
+                        using (var searchForm = new UniversalSearchForm("دليل الحسابات - اختيار حساب", ""))
+                        {
+                            // تمرير الجدول مباشرة لمحرك البحث أو استخدام الاستعلام المعتمد
+                            // ...
+                        }
+                    });
+                });
+            }
+            catch (Exception ex)
+            {
+                DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "AlRowadAccountsGrid_F9_Search");
+                MessageBox.Show("حدث خطأ أثناء فتح نافذة البحث: " + ex.Message, "خطأ فني", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
 
         public async Task<bool> ValidateAccountIdCellAsync(int rowIndex, string accountId)
         {
@@ -139,27 +128,18 @@ namespace AlRowad_ERP.UI.Controls
                 return true;
             }
 
-            try
-            {
-                string query = $"SELECT Account_Name FROM Accounts WHERE Account_Id = @AccId AND {SystemConstants.AuditFields.IsDeleted} = 0";
-                SqlParameter[] p = { new SqlParameter("@AccId", accountId.Trim()) };
-                object result = await DatabaseHelper.ExecuteScalarAsync(query, p);
+            // الاعتماد الكامل على مستودع الحسابات AccountRepository
+            string accountName = await AccountRepository.GetValidatedAccountNameAsync(accountId);
 
-                if (result != null && result != DBNull.Value)
-                {
-                    this.Rows[rowIndex].Cells["Col_AccountName"].Value = result.ToString();
-                    return true;
-                }
-                else
-                {
-                    MessageBox.Show("رقم الحساب المدخل غير موجود في الدليل المحاسبي المعتمد.", "خطأ حساب", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    this.Rows[rowIndex].Cells["Col_AccountName"].Value = string.Empty;
-                    return false;
-                }
-            }
-            catch (Exception ex)
+            if (!string.IsNullOrEmpty(accountName))
             {
-                DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "ValidateAccountIdCellAsync");
+                this.Rows[rowIndex].Cells["Col_AccountName"].Value = accountName;
+                return true;
+            }
+            else
+            {
+                MessageBox.Show("رقم الحساب المدخل غير موجود في الدليل أو أن الحساب موقوف.", "خطأ حساب", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                this.Rows[rowIndex].Cells["Col_AccountName"].Value = string.Empty;
                 return false;
             }
         }

@@ -36,7 +36,6 @@
             this.txtCompanyNameEn = new System.Windows.Forms.TextBox();
             this.txtEmail = new System.Windows.Forms.TextBox();
             this.picLogo = new System.Windows.Forms.PictureBox();
-            this.alRowadToolBar1 = new AlRowad_ERP.UI.Controls.AlRowadToolBar();
             this.label1 = new System.Windows.Forms.Label();
             this.label2 = new System.Windows.Forms.Label();
             this.label3 = new System.Windows.Forms.Label();
@@ -46,6 +45,7 @@
             this.label6 = new System.Windows.Forms.Label();
             this.label7 = new System.Windows.Forms.Label();
             this.txtActivityDesc = new System.Windows.Forms.TextBox();
+            this.alRowadSettingsToolBar1 = new AlRowad_ERP.Controls.AlRowadSettingsToolBar();
             ((System.ComponentModel.ISupportInitialize)(this.picLogo)).BeginInit();
             this.SuspendLayout();
             // 
@@ -107,15 +107,6 @@
             this.picLogo.SizeMode = System.Windows.Forms.PictureBoxSizeMode.StretchImage;
             this.picLogo.TabIndex = 7;
             this.picLogo.TabStop = false;
-            // 
-            // alRowadToolBar1
-            // 
-            this.alRowadToolBar1.BackColor = System.Drawing.Color.Transparent;
-            this.alRowadToolBar1.Cursor = System.Windows.Forms.Cursors.PanNW;
-            this.alRowadToolBar1.Location = new System.Drawing.Point(12, 35);
-            this.alRowadToolBar1.Name = "alRowadToolBar1";
-            this.alRowadToolBar1.Size = new System.Drawing.Size(966, 53);
-            this.alRowadToolBar1.TabIndex = 8;
             // 
             // label1
             // 
@@ -195,11 +186,21 @@
             this.txtActivityDesc.Size = new System.Drawing.Size(336, 30);
             this.txtActivityDesc.TabIndex = 17;
             // 
+            // alRowadSettingsToolBar1
+            // 
+            this.alRowadSettingsToolBar1.Location = new System.Drawing.Point(170, 14);
+            this.alRowadSettingsToolBar1.Margin = new System.Windows.Forms.Padding(5, 5, 5, 5);
+            this.alRowadSettingsToolBar1.Name = "alRowadSettingsToolBar1";
+            this.alRowadSettingsToolBar1.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            this.alRowadSettingsToolBar1.Size = new System.Drawing.Size(739, 80);
+            this.alRowadSettingsToolBar1.TabIndex = 18;
+            // 
             // Frm_CompanyInfo
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(978, 744);
+            this.Controls.Add(this.alRowadSettingsToolBar1);
             this.Controls.Add(this.txtActivityDesc);
             this.Controls.Add(this.label7);
             this.Controls.Add(this.label6);
@@ -209,7 +210,6 @@
             this.Controls.Add(this.label3);
             this.Controls.Add(this.label2);
             this.Controls.Add(this.label1);
-            this.Controls.Add(this.alRowadToolBar1);
             this.Controls.Add(this.picLogo);
             this.Controls.Add(this.txtEmail);
             this.Controls.Add(this.txtCompanyNameEn);
@@ -236,7 +236,6 @@
         private System.Windows.Forms.TextBox txtCompanyNameEn;
         private System.Windows.Forms.TextBox txtEmail;
         private System.Windows.Forms.PictureBox picLogo;
-        private AlRowad_ERP.UI.Controls.AlRowadToolBar alRowadToolBar1;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.Label label2;
         private System.Windows.Forms.Label label3;
@@ -246,5 +245,6 @@
         private System.Windows.Forms.Label label6;
         private System.Windows.Forms.Label label7;
         private System.Windows.Forms.TextBox txtActivityDesc;
+        private AlRowad_ERP.Controls.AlRowadSettingsToolBar alRowadSettingsToolBar1;
     }
 }

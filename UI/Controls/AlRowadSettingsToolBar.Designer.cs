@@ -17,11 +17,13 @@
 
         private void InitializeComponent()
         {
+            this.components = new System.ComponentModel.Container();
             this.pnlContainer = new System.Windows.Forms.Panel();
-            this.btn_Close = new System.Windows.Forms.Button();
-            this.btn_Cancel = new System.Windows.Forms.Button();
-            this.btn_Save = new System.Windows.Forms.Button();
-            this.btn_Edit = new System.Windows.Forms.Button();
+            this.btn_Edit = new FontAwesome.Sharp.IconButton();
+            this.btn_Save = new FontAwesome.Sharp.IconButton();
+            this.btn_Cancel = new FontAwesome.Sharp.IconButton();
+            this.btn_Close = new FontAwesome.Sharp.IconButton();
+            this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
             this.pnlContainer.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -38,60 +40,56 @@
             this.pnlContainer.Name = "pnlContainer";
             this.pnlContainer.Padding = new System.Windows.Forms.Padding(8, 7, 8, 7);
             this.pnlContainer.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            this.pnlContainer.Size = new System.Drawing.Size(563, 0);
+            this.pnlContainer.Size = new System.Drawing.Size(563, 66);
             this.pnlContainer.TabIndex = 0;
-            // 
-            // btn_Close
-            // 
-            this.btn_Close.Dock = System.Windows.Forms.DockStyle.Left;
-            this.btn_Close.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btn_Close.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
-            this.btn_Close.Location = new System.Drawing.Point(8, 7);
-            this.btn_Close.Margin = new System.Windows.Forms.Padding(4);
-            this.btn_Close.Name = "btn_Close";
-            this.btn_Close.Size = new System.Drawing.Size(122, 0);
-            this.btn_Close.TabIndex = 3;
-            this.btn_Close.Text = "خروج (Esc)";
-            this.btn_Close.UseVisualStyleBackColor = true;
-            // 
-            // btn_Cancel
-            // 
-            this.btn_Cancel.Dock = System.Windows.Forms.DockStyle.Right;
-            this.btn_Cancel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btn_Cancel.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
-            this.btn_Cancel.Location = new System.Drawing.Point(202, 7);
-            this.btn_Cancel.Margin = new System.Windows.Forms.Padding(4);
-            this.btn_Cancel.Name = "btn_Cancel";
-            this.btn_Cancel.Size = new System.Drawing.Size(109, 0);
-            this.btn_Cancel.TabIndex = 2;
-            this.btn_Cancel.Text = "إلغاء";
-            this.btn_Cancel.UseVisualStyleBackColor = true;
-            // 
-            // btn_Save
-            // 
-            this.btn_Save.Dock = System.Windows.Forms.DockStyle.Right;
-            this.btn_Save.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btn_Save.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
-            this.btn_Save.Location = new System.Drawing.Point(311, 7);
-            this.btn_Save.Margin = new System.Windows.Forms.Padding(4);
-            this.btn_Save.Name = "btn_Save";
-            this.btn_Save.Size = new System.Drawing.Size(122, 0);
-            this.btn_Save.TabIndex = 1;
-            this.btn_Save.Text = "حفظ (F10)";
-            this.btn_Save.UseVisualStyleBackColor = true;
             // 
             // btn_Edit
             // 
-            this.btn_Edit.Dock = System.Windows.Forms.DockStyle.Right;
-            this.btn_Edit.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btn_Edit.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
-            this.btn_Edit.Location = new System.Drawing.Point(433, 7);
-            this.btn_Edit.Margin = new System.Windows.Forms.Padding(4);
+            this.btn_Edit.AccessibleName = "تعديل";
+            this.btn_Edit.IconChar = FontAwesome.Sharp.IconChar.FilePen;
+            this.btn_Edit.IconColor = System.Drawing.Color.Blue;
+            this.btn_Edit.IconFont = FontAwesome.Sharp.IconFont.Auto;
+            this.btn_Edit.Location = new System.Drawing.Point(470, 9);
             this.btn_Edit.Name = "btn_Edit";
-            this.btn_Edit.Size = new System.Drawing.Size(122, 0);
-            this.btn_Edit.TabIndex = 0;
-            this.btn_Edit.Text = "تعديل (F4)";
+            this.btn_Edit.Size = new System.Drawing.Size(53, 48);
+            this.btn_Edit.TabIndex = 5;
             this.btn_Edit.UseVisualStyleBackColor = true;
+            // 
+            // btn_Save
+            // 
+            this.btn_Save.AccessibleName = "حفظ";
+            this.btn_Save.IconChar = FontAwesome.Sharp.IconChar.FloppyDisk;
+            this.btn_Save.IconColor = System.Drawing.Color.Blue;
+            this.btn_Save.IconFont = FontAwesome.Sharp.IconFont.Auto;
+            this.btn_Save.Location = new System.Drawing.Point(398, 9);
+            this.btn_Save.Name = "btn_Save";
+            this.btn_Save.Size = new System.Drawing.Size(53, 48);
+            this.btn_Save.TabIndex = 6;
+            this.btn_Save.UseVisualStyleBackColor = true;
+            // 
+            // btn_Cancel
+            // 
+            this.btn_Cancel.AccessibleName = "تراجع";
+            this.btn_Cancel.IconChar = FontAwesome.Sharp.IconChar.FileUpload;
+            this.btn_Cancel.IconColor = System.Drawing.Color.Blue;
+            this.btn_Cancel.IconFont = FontAwesome.Sharp.IconFont.Auto;
+            this.btn_Cancel.Location = new System.Drawing.Point(328, 9);
+            this.btn_Cancel.Name = "btn_Cancel";
+            this.btn_Cancel.Size = new System.Drawing.Size(53, 48);
+            this.btn_Cancel.TabIndex = 8;
+            this.btn_Cancel.UseVisualStyleBackColor = true;
+            // 
+            // btn_Close
+            // 
+            this.btn_Close.AccessibleName = "خروج";
+            this.btn_Close.IconChar = FontAwesome.Sharp.IconChar.Minus;
+            this.btn_Close.IconColor = System.Drawing.Color.Blue;
+            this.btn_Close.IconFont = FontAwesome.Sharp.IconFont.Auto;
+            this.btn_Close.Location = new System.Drawing.Point(30, 9);
+            this.btn_Close.Name = "btn_Close";
+            this.btn_Close.Size = new System.Drawing.Size(53, 48);
+            this.btn_Close.TabIndex = 10;
+            this.btn_Close.UseVisualStyleBackColor = true;
             // 
             // AlRowadSettingsToolBar
             // 
@@ -101,7 +99,7 @@
             this.Margin = new System.Windows.Forms.Padding(4);
             this.Name = "AlRowadSettingsToolBar";
             this.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            this.Size = new System.Drawing.Size(563, 0);
+            this.Size = new System.Drawing.Size(563, 66);
             this.pnlContainer.ResumeLayout(false);
             this.ResumeLayout(false);
 
@@ -110,9 +108,10 @@
         #endregion
 
         private System.Windows.Forms.Panel pnlContainer;
-        public System.Windows.Forms.Button btn_Edit;
-        public System.Windows.Forms.Button btn_Save;
-        public System.Windows.Forms.Button btn_Cancel;
-        public System.Windows.Forms.Button btn_Close;
+        public FontAwesome.Sharp.IconButton btn_Edit;
+        public FontAwesome.Sharp.IconButton btn_Save;
+        public FontAwesome.Sharp.IconButton btn_Cancel;
+        public FontAwesome.Sharp.IconButton btn_Close;
+        private System.Windows.Forms.ToolTip toolTip1;
     }
 }

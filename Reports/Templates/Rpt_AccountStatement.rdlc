@@ -1162,7 +1162,7 @@
               </TablixMembers>
             </TablixRowHierarchy>
             <DataSetName>Rpt_AccountStatement</DataSetName>
-            <Top>0.3cm</Top>
+            <Top>1.01472cm</Top>
             <Left>0.2cm</Left>
             <Height>4.17611cm</Height>
             <Width>18.6cm</Width>
@@ -1174,13 +1174,13 @@
             </Style>
           </Tablix>
         </ReportItems>
-        <Height>4.47611cm</Height>
+        <Height>5.22611cm</Height>
         <Style />
       </Body>
       <Width>19cm</Width>
       <Page>
         <PageHeader>
-          <Height>5.4cm</Height>
+          <Height>6.08792cm</Height>
           <PrintOnFirstPage>true</PrintOnFirstPage>
           <PrintOnLastPage>true</PrintOnLastPage>
           <ReportItems>

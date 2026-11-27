@@ -1,5 +1,6 @@
 ﻿using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
+using AlRowad_ERP.UI.Base;
 using System;
 using System.Globalization;
 using System.Linq;
@@ -176,7 +177,18 @@ namespace AlRowad_ERP.Forms
         }
 
         #endregion
-    
+
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+
+            string currentEnv = DatabaseHelper.GetCurrentEnvironmentName();
+            if (currentEnv == "DEV")
+            {
+                this.Text += " [*** بيئة التطوير التجريبية - DEV ***]";
+                // يمكنك هنا تغيير لون شريط العنوان للون تحذيري (برتقالي مثلاً)
+            }
+        }
 
         // الحدث النبضي للـ Timer
         private void time_day_Tick(object sender, EventArgs e)

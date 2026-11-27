@@ -612,33 +612,38 @@ namespace AlRowad_ERP.Forms
             }
         }
 
-        // 🌟 حذف مخصص يلتزم بـ async 
+        // 🌟 التعديل الدستوري: التحويل إلى async Task مع استخدام DeleteAccountAsync الآمنة
         public override async void OnDelete()
         {
-            if (string.IsNullOrEmpty(acc_ID.Text) || CurrentMode != FormMode.View && CurrentMode != FormMode.RecordSelected)
+            if (string.IsNullOrEmpty(acc_ID.Text) || (CurrentMode != FormMode.View && CurrentMode != FormMode.RecordSelected))
             {
-                MessageBox.Show("يجب استعراض الحساب المراد حذفه أولاً.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning); return;
+                MessageBox.Show("يجب استعراض الحساب المراد حذفه أولاً.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             }
 
             if (MessageBox.Show($"هل أنت متأكد من حذف الحساب: ({acc_Name.Text})؟", "تأكيد", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
             {
                 try
                 {
-                    // الحذف يتم بداخل الـ Repository
-                    await Task.Run(() => AccountRepository.DeleteAccount(acc_ID.Text.Trim()));
+                    // 🚀 الاستدعاء المباشر وغير المتزامن للـ Repository الجديد (بدون حاجة لـ Task.Run الوهمية)
+                    await AccountRepository.DeleteAccountAsync(acc_ID.Text.Trim());
+
                     MessageBox.Show("تم حذف الحساب بنجاح.", "نجاح", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-                    acc_ID.Clear(); acc_Name.Clear();
+                    acc_ID.Clear();
+                    acc_Name.Clear();
                     ChangeFormMode(FormMode.View);
+
+                    // تحديث الشجرة بشكل لامتزامن سلس
                     await BuildAccountsTreeStructureAsync();
                 }
                 catch (Exception ex)
                 {
+                    // حماية النظام وعرض رسالة الخطأ السيادي الواردة من الـ Repository
                     MessageBox.Show(ex.Message, "حماية النظام", MessageBoxButtons.OK, MessageBoxIcon.Stop);
                 }
             }
         }
-
         private async void parent_ID_TextChanged(object sender, EventArgs e)
         {
             if (string.IsNullOrWhiteSpace(parent_ID.Text)) return;
