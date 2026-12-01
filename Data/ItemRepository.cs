@@ -187,5 +187,89 @@ namespace AlRowad_ERP.Data
                 await DatabaseHelper.ExecuteNonQueryAsync(insertQuery, parameters, transaction);
             }
         }
+        // =========================================================================
+        // القسم الثالث: إدارة وحدات الصنف وعبواته (Item_Units)
+        // =========================================================================
+
+        public async Task<DataTable> GetItemUnitsByItemIdAsync(int itemId)
+        {
+            string query = $@"
+                SELECT IU.{SystemConstants.Columns.Item_ID},
+                       IU.{SystemConstants.Columns.Unit_ID},
+                       U.{SystemConstants.Columns.Unit_Name},
+                       IU.Conversion_Factor,
+                       IU.Barcode,
+                       IU.Sales_Price,
+                       IU.Is_Default_Sale,
+                       IU.Is_Default_Purchase,
+                       IU.Is_Active
+                FROM {SystemConstants.Tables.Item_Units} IU
+                INNER JOIN {SystemConstants.Tables.Units} U ON IU.{SystemConstants.Columns.Unit_ID} = U.{SystemConstants.Columns.Unit_ID}
+                WHERE IU.{SystemConstants.Columns.Item_ID} = @ItemId
+                ORDER BY IU.Conversion_Factor ASC, U.{SystemConstants.Columns.Unit_Name} ASC";
+
+            return await DatabaseHelper.GetTableAsync(query, new[] { new SqlParameter("@ItemId", SqlDbType.Int) { Value = itemId } });
+        }
+
+        public async Task<bool> SaveItemUnitsAsync(int itemId, DataTable unitsTable, SqlTransaction transaction)
+        {
+            if (transaction == null || transaction.Connection == null)
+                throw new ArgumentNullException(nameof(transaction));
+
+            string deleteQuery = $"DELETE FROM {SystemConstants.Tables.Item_Units} WHERE {SystemConstants.Columns.Item_ID} = @ItemId";
+            SqlParameter[] deleteParams = { new SqlParameter("@ItemId", SqlDbType.Int) { Value = itemId } };
+            await DatabaseHelper.ExecuteNonQueryAsync(deleteQuery, deleteParams, transaction);
+
+            if (unitsTable == null || unitsTable.Rows.Count == 0)
+                return true;
+
+            string insertQuery = $@"
+                INSERT INTO {SystemConstants.Tables.Item_Units}
+                ({SystemConstants.Columns.Item_ID}, {SystemConstants.Columns.Unit_ID}, Conversion_Factor, Barcode, Sales_Price, Is_Default_Sale, Is_Default_Purchase, Is_Active)
+                VALUES
+                (@ItemId, @UnitId, @ConversionFactor, @Barcode, @SalesPrice, @IsDefaultSale, @IsDefaultPurchase, @IsActive)";
+
+            foreach (DataRow row in unitsTable.Rows)
+            {
+                int unitId = Convert.ToInt32(row["Unit_ID"]);
+                decimal conversionFactor = Convert.ToDecimal(row["Conversion_Factor"]);
+                string barcode = row["Barcode"] != DBNull.Value ? row["Barcode"].ToString().Trim() : string.Empty;
+                decimal salesPrice = row["Sales_Price"] != DBNull.Value ? Convert.ToDecimal(row["Sales_Price"]) : 0m;
+                bool isDefaultSale = row["Is_Default_Sale"] != DBNull.Value && Convert.ToBoolean(row["Is_Default_Sale"]);
+                bool isDefaultPurchase = row["Is_Default_Purchase"] != DBNull.Value && Convert.ToBoolean(row["Is_Default_Purchase"]);
+                bool isActive = row["Is_Active"] == DBNull.Value || Convert.ToBoolean(row["Is_Active"]);
+
+                SqlParameter[] insertParams =
+                {
+                    new SqlParameter("@ItemId", SqlDbType.Int) { Value = itemId },
+                    new SqlParameter("@UnitId", SqlDbType.Int) { Value = unitId },
+                    new SqlParameter("@ConversionFactor", SqlDbType.Decimal) { Value = conversionFactor },
+                    new SqlParameter("@Barcode", SqlDbType.NVarChar, 100) { Value = string.IsNullOrWhiteSpace(barcode) ? (object)DBNull.Value : barcode },
+                    new SqlParameter("@SalesPrice", SqlDbType.Decimal) { Value = salesPrice },
+                    new SqlParameter("@IsDefaultSale", SqlDbType.Bit) { Value = isDefaultSale },
+                    new SqlParameter("@IsDefaultPurchase", SqlDbType.Bit) { Value = isDefaultPurchase },
+                    new SqlParameter("@IsActive", SqlDbType.Bit) { Value = isActive }
+                };
+
+                await DatabaseHelper.ExecuteNonQueryAsync(insertQuery, insertParams, transaction);
+            }
+
+            return true;
+        }
+        public async Task<DataTable> GetUnitByNameAsync(string unitName)
+        {
+            string query = $@"
+                SELECT TOP 1 {SystemConstants.Columns.Unit_ID}, {SystemConstants.Columns.Unit_Name}
+                FROM {SystemConstants.Tables.Units}
+                WHERE {SystemConstants.Columns.Is_Deleted} = 0
+                  AND LTRIM(RTRIM({SystemConstants.Columns.Unit_Name})) = @UnitName";
+
+            SqlParameter[] parameters =
+            {
+                new SqlParameter("@UnitName", SqlDbType.NVarChar, 100) { Value = unitName.Trim() }
+            };
+
+            return await DatabaseHelper.GetTableAsync(query, parameters);
+        }
     }
 }

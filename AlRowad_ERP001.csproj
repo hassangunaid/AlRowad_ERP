@@ -209,6 +209,7 @@
     <Compile Include="Infrastructure\Database\DatabasePatcher.cs" />
     <Compile Include="Infrastructure\Services\AutoBackupScheduler.cs" />
     <Compile Include="Infrastructure\Services\BackupEngine.cs" />
+    <Compile Include="Models\AgentModules\ShipmentReceiptModel.cs" />
     <Compile Include="Models\CompanyInfoDto.cs" />
     <Compile Include="Reports\Data\ReportAccountRepository.cs" />
     <Compile Include="Data\SupplierRepository.cs" />
@@ -416,6 +417,9 @@
       <DependentUpon>UnitsForm.cs</DependentUpon>
     </Compile>
     <Compile Include="UI\Helpers\ShortcutManager.cs" />
+    <Compile Include="UI\HelpForms\DevelopmentLauncherForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="UI\HelpForms\UniversalSearchForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -612,6 +616,7 @@
     </BootstrapperPackage>
   </ItemGroup>
   <ItemGroup>
+    <Folder Include="cood\" />
     <Folder Include="UI\Reports\" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

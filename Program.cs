@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Windows.Forms;
 using AlRowad_ERP.Core;
-using AlRowad_ERP.Core.Constants; // الدستور: استدعاء الثوابت المركزية لمنع النصوص الثابتة
+using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Forms;
 using AlRowad_ERP.Infrastructure.Database;
@@ -23,13 +23,8 @@ namespace AlRowad_ERP.Core
             // =========================================================
             // 1. تفعيل الحارس الأخير (الاصطياد الشامل للأخطاء)
             // =========================================================
-            // إجبار التطبيق على توجيه كافة الأخطاء إلى المعالج الخاص بنا لمنع رسائل الويندوز الافتراضية
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-
-            // اصطياد أخطاء واجهة المستخدم
             Application.ThreadException += new System.Threading.ThreadExceptionEventHandler(Application_ThreadException);
-
-            // اصطياد الأخطاء العميقة وأخطاء المهام في الخلفية
             AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler(CurrentDomain_UnhandledException);
 
             // =========================================================
@@ -45,7 +40,6 @@ namespace AlRowad_ERP.Core
             // =========================================================
             try
             {
-                // فحص وإنشاء الجداول والحقول الرقابية النواقص بصمت قبل إقلاع المنظومة
                 DatabasePatcher.EnsureSchemaIntegrityAsync().GetAwaiter().GetResult();
             }
             catch (Exception ex)
@@ -58,6 +52,23 @@ namespace AlRowad_ERP.Core
                     MessageBoxIcon.Error);
                 return;
             }
+
+#if DEBUG
+            // =========================================================
+            // بيئة التطوير: شاشة الإطلاق السريع للمطورين
+            // =========================================================
+            // هذه الشاشة تظهر للمطور فقط ولا يتم تجميعها في نسخة العميل
+            using (var launcher = new DevelopmentLauncherForm())
+            {
+                var result = launcher.ShowDialog();
+
+                // إذا قام المطور بإغلاق شاشة الإطلاق (X) ولم يختر "فتح النظام كاملاً"، ننهي البرنامج
+                if (result != DialogResult.OK)
+                {
+                    return;
+                }
+            }
+#endif
 
             // =========================================================
             // 4. بوابة المصادقة (Security Gate)
@@ -121,15 +132,13 @@ namespace AlRowad_ERP.Core
 
             try
             {
-                // 1. تسجيل الخطأ بصمت في قاعدة البيانات لتتم مراجعته من قبل المطورين
                 DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, threadType);
             }
             catch
             {
-                // إذا فشل الاتصال بقاعدة البيانات أثناء تسجيل الخطأ، نتجاهله كي لا يتسبب في خطأ مزدوج
+                // إذا فشل الاتصال نتجاهله منعاً لخطأ مزدوج
             }
 
-            // 2. تطبيق الدستور: منع النصوص الثابتة (Magic Strings)
             MessageBox.Show(
                 SystemConstants.Messages.UnexpectedSystemError,
                 SystemConstants.Messages.SystemProtectionTitle,
@@ -139,7 +148,6 @@ namespace AlRowad_ERP.Core
 
         #endregion
 
-        // استدعاء المنهج السيادي من الويندوز لمنع تصادم الـ Scaling
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern bool SetProcessDPIAware();
     }

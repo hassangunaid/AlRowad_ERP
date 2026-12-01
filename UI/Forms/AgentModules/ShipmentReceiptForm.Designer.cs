@@ -28,14 +28,17 @@
         /// </summary>
         private void InitializeComponent()
         {
+            this.components = new System.ComponentModel.Container();
             System.Windows.Forms.Label label4;
             System.Windows.Forms.Label label3;
             System.Windows.Forms.Label label2;
             System.Windows.Forms.Label label5;
             System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
             System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle3 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle4 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle5 = new System.Windows.Forms.DataGridViewCellStyle();
             this.dtp_Receipt_Date = new AlRowad_ERP.UI.Controls.AlRowadDateTextBox();
-            this.alRowadToolBar1 = new AlRowad_ERP.UI.Controls.AlRowadToolBar();
             this.txt_Shipment_ID = new System.Windows.Forms.TextBox();
             this.رقم_المستند = new System.Windows.Forms.Label();
             this.comboBox1 = new System.Windows.Forms.ComboBox();
@@ -56,18 +59,19 @@
             this.txt_Total_Estimated = new System.Windows.Forms.TextBox();
             this.AlRowadToolBar = new AlRowad_ERP.UI.Controls.AlRowadToolBar();
             this.object_5ff8d5d3_0f9b_4a07_9152_ce98e5e1eeef = new AlRowad_ERP.UI.Controls.AlRowadToolBar();
-            this.Col_Notes = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.Col_Estimated_Total = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.Col_Estimated_Price = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.Col_Estimated_Discount = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.Col_Quantity = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.Col_Unit_ID = new System.Windows.Forms.DataGridViewComboBoxColumn();
-            this.Col_Item_ID = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.Col_Item_Name = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.Col_Farmer_ID = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.Col_Farmer_Name = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.Col_Serial = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.dgv_Details = new AlRowad_ERP.UI.Controls.AlRowadDataGridView();
+            this.Col_Serial = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Col_Farmer_Name = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Col_Farmer_ID = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Col_Item_Name = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Col_Item_ID = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Col_Unit_ID = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Col_Unit_Name = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Col_Quantity = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Col_Estimated_Discount = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Col_Estimated_Price = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Col_Estimated_Total = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Col_Notes = new System.Windows.Forms.DataGridViewTextBoxColumn();
             label4 = new System.Windows.Forms.Label();
             label3 = new System.Windows.Forms.Label();
             label2 = new System.Windows.Forms.Label();
@@ -146,16 +150,6 @@
             this.dtp_Receipt_Date.TabIndex = 0;
             this.dtp_Receipt_Date.Text = "05/10/2026";
             this.dtp_Receipt_Date.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
-            // 
-            // alRowadToolBar1
-            // 
-            this.alRowadToolBar1.BackColor = System.Drawing.Color.Transparent;
-            this.alRowadToolBar1.Cursor = System.Windows.Forms.Cursors.PanNW;
-            this.alRowadToolBar1.Location = new System.Drawing.Point(485, 32);
-            this.alRowadToolBar1.Margin = new System.Windows.Forms.Padding(4);
-            this.alRowadToolBar1.Name = "alRowadToolBar1";
-            this.alRowadToolBar1.Size = new System.Drawing.Size(964, 52);
-            this.alRowadToolBar1.TabIndex = 1;
             // 
             // txt_Shipment_ID
             // 
@@ -330,90 +324,9 @@
             this.object_5ff8d5d3_0f9b_4a07_9152_ce98e5e1eeef.TabIndex = 1;
             this.object_5ff8d5d3_0f9b_4a07_9152_ce98e5e1eeef.Visible = false;
             // 
-            // Col_Notes
-            // 
-            this.Col_Notes.HeaderText = "ملاحظات";
-            this.Col_Notes.MinimumWidth = 8;
-            this.Col_Notes.Name = "Col_Notes";
-            this.Col_Notes.Width = 170;
-            // 
-            // Col_Estimated_Total
-            // 
-            this.Col_Estimated_Total.HeaderText = "الاجمالي[تقديري]";
-            this.Col_Estimated_Total.MinimumWidth = 8;
-            this.Col_Estimated_Total.Name = "Col_Estimated_Total";
-            this.Col_Estimated_Total.Width = 171;
-            // 
-            // Col_Estimated_Price
-            // 
-            this.Col_Estimated_Price.HeaderText = "السعر[تقديري]";
-            this.Col_Estimated_Price.MinimumWidth = 8;
-            this.Col_Estimated_Price.Name = "Col_Estimated_Price";
-            this.Col_Estimated_Price.Width = 170;
-            // 
-            // Col_Estimated_Discount
-            // 
-            this.Col_Estimated_Discount.HeaderText = "الخصم";
-            this.Col_Estimated_Discount.MinimumWidth = 8;
-            this.Col_Estimated_Discount.Name = "Col_Estimated_Discount";
-            this.Col_Estimated_Discount.Width = 171;
-            // 
-            // Col_Quantity
-            // 
-            this.Col_Quantity.HeaderText = "الكمية";
-            this.Col_Quantity.MinimumWidth = 8;
-            this.Col_Quantity.Name = "Col_Quantity";
-            this.Col_Quantity.Width = 170;
-            // 
-            // Col_Unit_ID
-            // 
-            this.Col_Unit_ID.HeaderText = "الوحدة";
-            this.Col_Unit_ID.MinimumWidth = 8;
-            this.Col_Unit_ID.Name = "Col_Unit_ID";
-            this.Col_Unit_ID.Resizable = System.Windows.Forms.DataGridViewTriState.True;
-            this.Col_Unit_ID.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.Automatic;
-            this.Col_Unit_ID.Width = 171;
-            // 
-            // Col_Item_ID
-            // 
-            this.Col_Item_ID.HeaderText = "رقم الصنف";
-            this.Col_Item_ID.MinimumWidth = 8;
-            this.Col_Item_ID.Name = "Col_Item_ID";
-            this.Col_Item_ID.Visible = false;
-            this.Col_Item_ID.Width = 150;
-            // 
-            // Col_Item_Name
-            // 
-            this.Col_Item_Name.HeaderText = "الصنف";
-            this.Col_Item_Name.MinimumWidth = 8;
-            this.Col_Item_Name.Name = "Col_Item_Name";
-            this.Col_Item_Name.Width = 170;
-            // 
-            // Col_Farmer_ID
-            // 
-            this.Col_Farmer_ID.HeaderText = "رقم حساب المزارع";
-            this.Col_Farmer_ID.MinimumWidth = 8;
-            this.Col_Farmer_ID.Name = "Col_Farmer_ID";
-            this.Col_Farmer_ID.Visible = false;
-            this.Col_Farmer_ID.Width = 150;
-            // 
-            // Col_Farmer_Name
-            // 
-            this.Col_Farmer_Name.HeaderText = "اسم المزارع";
-            this.Col_Farmer_Name.MinimumWidth = 8;
-            this.Col_Farmer_Name.Name = "Col_Farmer_Name";
-            this.Col_Farmer_Name.Width = 171;
-            // 
-            // Col_Serial
-            // 
-            this.Col_Serial.FillWeight = 1F;
-            this.Col_Serial.HeaderText = "▣";
-            this.Col_Serial.MinimumWidth = 8;
-            this.Col_Serial.Name = "Col_Serial";
-            this.Col_Serial.Width = 30;
-            // 
             // dgv_Details
             // 
+            this.dgv_Details.BackgroundColor = System.Drawing.SystemColors.Control;
             this.dgv_Details.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
             this.dgv_Details.CellBorderStyle = System.Windows.Forms.DataGridViewCellBorderStyle.Sunken;
             this.dgv_Details.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.Single;
@@ -433,6 +346,7 @@
             this.Col_Item_Name,
             this.Col_Item_ID,
             this.Col_Unit_ID,
+            this.Col_Unit_Name,
             this.Col_Quantity,
             this.Col_Estimated_Discount,
             this.Col_Estimated_Price,
@@ -446,6 +360,107 @@
             this.dgv_Details.RowTemplate.Height = 29;
             this.dgv_Details.Size = new System.Drawing.Size(1536, 602);
             this.dgv_Details.TabIndex = 83;
+            // 
+            // Col_Serial
+            // 
+            this.Col_Serial.FillWeight = 1F;
+            this.Col_Serial.HeaderText = "▣";
+            this.Col_Serial.MinimumWidth = 8;
+            this.Col_Serial.Name = "Col_Serial";
+            this.Col_Serial.Width = 30;
+            // 
+            // Col_Farmer_Name
+            // 
+            this.Col_Farmer_Name.HeaderText = "اسم المزارع";
+            this.Col_Farmer_Name.MinimumWidth = 8;
+            this.Col_Farmer_Name.Name = "Col_Farmer_Name";
+            this.Col_Farmer_Name.Width = 171;
+            // 
+            // Col_Farmer_ID
+            // 
+            this.Col_Farmer_ID.HeaderText = "رقم حساب المزارع";
+            this.Col_Farmer_ID.MinimumWidth = 8;
+            this.Col_Farmer_ID.Name = "Col_Farmer_ID";
+            this.Col_Farmer_ID.Visible = false;
+            this.Col_Farmer_ID.Width = 150;
+            // 
+            // Col_Item_Name
+            // 
+            this.Col_Item_Name.HeaderText = "الصنف";
+            this.Col_Item_Name.MinimumWidth = 8;
+            this.Col_Item_Name.Name = "Col_Item_Name";
+            this.Col_Item_Name.Width = 170;
+            // 
+            // Col_Item_ID
+            // 
+            this.Col_Item_ID.HeaderText = "رقم الصنف";
+            this.Col_Item_ID.MinimumWidth = 8;
+            this.Col_Item_ID.Name = "Col_Item_ID";
+            this.Col_Item_ID.Visible = false;
+            this.Col_Item_ID.Width = 150;
+            // 
+            // Col_Unit_ID
+            // 
+            this.Col_Unit_ID.HeaderText = "الوحدة";
+            this.Col_Unit_ID.MinimumWidth = 8;
+            this.Col_Unit_ID.Name = "Col_Unit_ID";
+            this.Col_Unit_ID.Resizable = System.Windows.Forms.DataGridViewTriState.True;
+            this.Col_Unit_ID.Visible = false;
+            this.Col_Unit_ID.Width = 171;
+            // 
+            // Col_Unit_Name
+            // 
+            this.Col_Unit_Name.HeaderText = "الوحدة";
+            this.Col_Unit_Name.MinimumWidth = 8;
+            this.Col_Unit_Name.Name = "Col_Unit_Name";
+            this.Col_Unit_Name.Width = 150;
+            // 
+            // Col_Quantity
+            // 
+            dataGridViewCellStyle2.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle2.Format = "N2";
+            this.Col_Quantity.DefaultCellStyle = dataGridViewCellStyle2;
+            this.Col_Quantity.HeaderText = "الكمية";
+            this.Col_Quantity.MinimumWidth = 8;
+            this.Col_Quantity.Name = "Col_Quantity";
+            this.Col_Quantity.Width = 170;
+            // 
+            // Col_Estimated_Discount
+            // 
+            dataGridViewCellStyle3.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle3.Format = "N2";
+            this.Col_Estimated_Discount.DefaultCellStyle = dataGridViewCellStyle3;
+            this.Col_Estimated_Discount.HeaderText = "الخصم";
+            this.Col_Estimated_Discount.MinimumWidth = 8;
+            this.Col_Estimated_Discount.Name = "Col_Estimated_Discount";
+            this.Col_Estimated_Discount.Width = 171;
+            // 
+            // Col_Estimated_Price
+            // 
+            dataGridViewCellStyle4.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle4.Format = "N2";
+            this.Col_Estimated_Price.DefaultCellStyle = dataGridViewCellStyle4;
+            this.Col_Estimated_Price.HeaderText = "السعر[تقديري]";
+            this.Col_Estimated_Price.MinimumWidth = 8;
+            this.Col_Estimated_Price.Name = "Col_Estimated_Price";
+            this.Col_Estimated_Price.Width = 170;
+            // 
+            // Col_Estimated_Total
+            // 
+            dataGridViewCellStyle5.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle5.Format = "N2";
+            this.Col_Estimated_Total.DefaultCellStyle = dataGridViewCellStyle5;
+            this.Col_Estimated_Total.HeaderText = "الاجمالي[تقديري]";
+            this.Col_Estimated_Total.MinimumWidth = 8;
+            this.Col_Estimated_Total.Name = "Col_Estimated_Total";
+            this.Col_Estimated_Total.Width = 171;
+            // 
+            // Col_Notes
+            // 
+            this.Col_Notes.HeaderText = "ملاحظات";
+            this.Col_Notes.MinimumWidth = 8;
+            this.Col_Notes.Name = "Col_Notes";
+            this.Col_Notes.Width = 170;
             // 
             // ShipmentReceiptForm
             // 
@@ -475,7 +490,6 @@
             this.Controls.Add(this.comboBox1);
             this.Controls.Add(this.رقم_المستند);
             this.Controls.Add(this.txt_Shipment_ID);
-            this.Controls.Add(this.alRowadToolBar1);
             this.Controls.Add(this.dtp_Receipt_Date);
             this.Margin = new System.Windows.Forms.Padding(4);
             this.Name = "ShipmentReceiptForm";
@@ -490,7 +504,6 @@
         #endregion
 
         private UI.Controls.AlRowadDateTextBox dtp_Receipt_Date;
-        private UI.Controls.AlRowadToolBar alRowadToolBar1;
         private System.Windows.Forms.TextBox txt_Shipment_ID;
         private System.Windows.Forms.Label رقم_المستند;
         private System.Windows.Forms.ComboBox comboBox1;
@@ -512,17 +525,18 @@
         private System.Windows.Forms.TextBox txt_Total_Estimated;
         private UI.Controls.AlRowadToolBar AlRowadToolBar;
         private UI.Controls.AlRowadToolBar object_5ff8d5d3_0f9b_4a07_9152_ce98e5e1eeef;
-        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Notes;
-        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Estimated_Total;
-        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Estimated_Price;
-        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Estimated_Discount;
-        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Quantity;
-        private System.Windows.Forms.DataGridViewComboBoxColumn Col_Unit_ID;
-        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Item_ID;
-        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Item_Name;
-        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Farmer_ID;
-        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Farmer_Name;
-        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Serial;
         private UI.Controls.AlRowadDataGridView dgv_Details;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Serial;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Farmer_Name;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Farmer_ID;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Item_Name;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Item_ID;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Unit_ID;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Unit_Name;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Quantity;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Estimated_Discount;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Estimated_Price;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Estimated_Total;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Notes;
     }
 }

@@ -40,18 +40,27 @@ namespace AlRowad_ERP.Data.Reports
                 accNameVal = dtAccount.Rows[0]["Acc_Name"]?.ToString() ?? string.Empty;
             }
 
-            // 2. تحديد الإجراء المخزن عبر SystemConstants (منع Magic Strings)
-            string spName = includeUnposted
+            // 2. بناء استعلام التنفيذ (EXEC) لأن DatabaseHelper يتعامل مع النصوص (CommandType.Text)
+            string baseSpName = includeUnposted
                 ? SystemConstants.StoredProcedures.GetUnpostedAccountStatement
                 : SystemConstants.StoredProcedures.GetAccountStatement;
 
-            SqlParameter[] spParams = {
-                new SqlParameter("@AccID", accountId),
-                new SqlParameter("@FromDate", fromDate),
-                new SqlParameter("@ToDate", toDate),
-                new SqlParameter("@CurrencyID", (currencyId.HasValue && currencyId.Value > 0) ? (object)currencyId.Value : DBNull.Value)
-            };
+            // ربط أسماء المعلمات بالنص ليقوم ADO.NET بإرسال قيمها فعلياً إلى SQL Server
+            string spName = $"EXEC {baseSpName} @AccID, @FromDate, @ToDate, @CurrencyID";
 
+
+            // في ملف ReportAccountRepository.cs، استبدل هذا الجزء:
+            SqlParameter[] spParams = {
+    // 🌟 تعريف صريح لنوع البيانات (NVarChar) والحجم (100) ليطابق قاعدة البيانات تماماً
+    new SqlParameter("@AccID", SqlDbType.NVarChar, 100) {
+        Value = string.IsNullOrWhiteSpace(accountId) ? (object)DBNull.Value : accountId
+    },
+    new SqlParameter("@FromDate", SqlDbType.DateTime) { Value = fromDate },
+    new SqlParameter("@ToDate", SqlDbType.DateTime) { Value = toDate },
+    new SqlParameter("@CurrencyID", SqlDbType.Int) {
+        Value = (currencyId.HasValue && currencyId.Value > 0) ? (object)currencyId.Value : DBNull.Value
+    }
+};
             // 3. تنفيذ الاستعلام عبر الإجراء المخزن وجلب النتائج بجدول آمن
             DataTable dtStatement = await DatabaseHelper.GetTableAsync(spName, spParams);
 
@@ -61,16 +70,23 @@ namespace AlRowad_ERP.Data.Reports
                 {
                     statementList.Add(new AccountStatementDto
                     {
+                        // 1. الحقول المخفية (للتجميع والتقارير)
                         Currency_ID = r["Currency_ID"] != DBNull.Value ? Convert.ToInt32(r["Currency_ID"]) : 0,
-                        Currency_Name = r["Currency_Name"]?.ToString() ?? string.Empty,
                         Sub_Currency_Name = r.Table.Columns.Contains("Sub_Currency_Name") && r["Sub_Currency_Name"] != DBNull.Value ? r["Sub_Currency_Name"].ToString() : string.Empty,
+
+                        // 2. الحقول الظاهرة في الشبكة
+                        Currency_Name = r["Currency_Name"]?.ToString() ?? string.Empty,
                         Debit = r["Debit"] != DBNull.Value ? Convert.ToDecimal(r["Debit"]) : 0,
                         Credit = r["Credit"] != DBNull.Value ? Convert.ToDecimal(r["Credit"]) : 0,
-                        // تعبئة باقي الخصائص المعيارية حسب هيكل الـ DTO لديك
+
+                        // 3. الحقول التي كانت مفقودة (تم ربطها الآن بالأسماء الدقيقة)
+                        Trans_Date = r["Trans_Date"] != DBNull.Value ? Convert.ToDateTime(r["Trans_Date"]) : DateTime.MinValue,
+                        Description = r["Description"]?.ToString() ?? string.Empty,
+                        Source_ID = r["Source_ID"] != DBNull.Value ? Convert.ToInt32(r["Source_ID"]) : 0, // تم التعديل إلى ToInt32
+                        Post_Status = r.Table.Columns.Contains("Post_Status") && r["Post_Status"] != DBNull.Value ? r["Post_Status"].ToString() : string.Empty
                     });
                 }
             }
-
             if (statementList.Count > 0)
             {
                 // 4. التجميع المحاسبي حسب العملة (يمنع خلط عملات مختلفة في إجمالي واحد)

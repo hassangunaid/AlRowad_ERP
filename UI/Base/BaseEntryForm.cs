@@ -358,6 +358,8 @@ namespace AlRowad_ERP.UI.Base
             return null;
         }
 
+        private readonly Dictionary<string, System.Drawing.Color> _originalBackColors = new Dictionary<string, System.Drawing.Color>();
+
         protected virtual void LockControls(Control parent, bool isReadOnly)
         {
             bool finalReadOnlyStatus = isReadOnly;
@@ -366,13 +368,29 @@ namespace AlRowad_ERP.UI.Base
             foreach (Control c in parent.Controls)
             {
                 if (c == MainToolBar || c == SettingsToolBar) continue;
+
                 if (c is TextBox txt)
                 {
-                    txt.ReadOnly = finalReadOnlyStatus;
                     string name = txt.Name.ToLower();
-                    if (name.Contains("createdby") || name.Contains("updatedby") || name.Contains("createdat") || name.Contains("updatedat")) txt.ReadOnly = true;
+                    bool fieldReadOnly = finalReadOnlyStatus ||
+                        name.Contains("createdby") || name.Contains("updatedby") ||
+                        name.Contains("createdat") || name.Contains("updatedat");
+
+                    txt.ReadOnly = fieldReadOnly;
+
+                    if (!_originalBackColors.ContainsKey(txt.Name))
+                    {
+                        _originalBackColors[txt.Name] = txt.BackColor;
+                    }
+
+                    txt.BackColor = fieldReadOnly
+                        ? System.Drawing.SystemColors.Control
+                        : _originalBackColors[txt.Name];
                 }
-                else if (c is ComboBox || c is CheckBox || c is DateTimePicker || c is DataGridView) c.Enabled = !finalReadOnlyStatus;
+                else if (c is ComboBox || c is CheckBox || c is DateTimePicker || c is DataGridView)
+                {
+                    c.Enabled = !finalReadOnlyStatus;
+                }
 
                 if (c.HasChildren) LockControls(c, finalReadOnlyStatus);
             }

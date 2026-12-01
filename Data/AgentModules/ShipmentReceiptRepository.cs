@@ -1,11 +1,13 @@
 ﻿using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
+using AlRowad_ERP.Models;
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Threading.Tasks;
-using System.Windows.Forms; // تمت الإضافة للسماح بإظهار رسالة التنبيه البسيطة
+using System.Windows.Forms;
 
 namespace AlRowad_ERP.Data
 {
@@ -14,29 +16,23 @@ namespace AlRowad_ERP.Data
         public string GetShipmentsSearchQuery()
         {
             return @"SELECT Shipment_ID AS [رقم الحمولة], 
-            Shipment_Code AS [رقم المستند], 
-            Receipt_Date AS [التاريخ], 
-            Driver_Name AS [اسم السائق] 
-     FROM Shipment_Receipt_Headers 
-     WHERE Is_Deleted = 0";
+                            Shipment_Code AS [رقم المستند], 
+                            Receipt_Date AS [التاريخ], 
+                            Driver_Name AS [اسم السائق] 
+                     FROM Shipment_Receipt_Headers 
+                     WHERE Is_Deleted = 0";
         }
+
         public async Task<string> GenerateNextShipmentCodeAsync()
         {
-            // استعلام SQL يعتمد على الدالة TRY_CAST لتجنب أخطاء التحويل 
-            // وجلب أعلى رقم تسلسلي، ثم إضافة 1. إذا كان الجدول فارغاً سيبدأ من 1.
             string query = @"
-        SELECT ISNULL(MAX(TRY_CAST(Shipment_Code AS INT)), 0) + 1 Install-Package CrystalReports.Engine -Version 13.0.4003
-Install-Package CrystalReports.Windows.Forms -Version 13.0.4003
-Install-Package CrystalReports.Shared -Version 13.0.4003
-
-        FROM Shipment_Receipt_Headers 
-        WHERE TRY_CAST(Shipment_Code AS INT) IS NOT NULL";
+                SELECT ISNULL(MAX(TRY_CAST(Shipment_Code AS INT)), 0) + 1 
+                FROM Shipment_Receipt_Headers 
+                WHERE TRY_CAST(Shipment_Code AS INT) IS NOT NULL";
 
             try
             {
-                // استخدام DatabaseHelper حسب دستور النظام المعماري
                 object result = await DatabaseHelper.ExecuteScalarAsync(query, null);
-
                 if (result != null && result != DBNull.Value)
                 {
                     return result.ToString();
@@ -45,53 +41,24 @@ Install-Package CrystalReports.Shared -Version 13.0.4003
             }
             catch (Exception ex)
             {
-                // 1. تسجيل الخطأ بصمت في قاعدة البيانات عبر المسجل المركزي (للمطورين)
                 GlobalExceptionHandler.LogError(ex, "ShipmentReceiptRepository.GenerateNextShipmentCode");
-
-                // 2. إظهار رسالة تنبيه بسيطة لا تعيق عمل المستخدم (كما طلبت)
                 MessageBox.Show("حدث خطأ طفيف أثناء جلب التسلسل التلقائي للمستند. سيتم استخدام رقم افتراضي مؤقتاً.", "تنبيه نظام الرواد", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                return "1"; // رقم افتراضي في حالة الفشل لضمان استمرار العمل
+                return "1";
             }
         }
 
-
-        public async Task<DataTable> GetShipmentHeaderAsync(int shipmentId)
+        public async Task<int> GetNextExpectedShipmentIdAsync()
         {
-            string query = @"SELECT Shipment_ID, Shipment_Code, Shipment_Date, Driver_Name, Vehicle_Number, Driver_Phone, Notes, Total_Estimated 
-                     FROM Shipment_Receipt_Headers 
-                     WHERE Shipment_ID = @ShipmentID AND Is_Deleted = 0";
-
-            SqlParameter[] parameters = new[] {
-        new SqlParameter("@ShipmentID", SqlDbType.Int) { Value = shipmentId }
-    };
-
-            return await DatabaseHelper.ExecuteQueryAsync(query, parameters);
+            string query = $"ISNULL(MAX(Shipment_ID), 0) + 1 FROM {SystemConstants.Tables.Shipment_Receipt_Headers}";
+            object result = await DatabaseHelper.ExecuteScalarAsync($"SELECT {query}");
+            return Convert.ToInt32(result);
         }
 
-        public async Task<DataTable> GetShipmentDetailsAsync(int shipmentId)
+        public async Task<int> SaveHeaderAsync(ShipmentReceiptHeaderDto header, bool isNew, SqlTransaction trans)
         {
-            string query = @"SELECT D.Supp_ID, S.Supp_Name, D.Item_ID, I.Item_Name, D.Unit_ID, D.Quantity, D.Estimated_Discount, D.Estimated_Price, D.Estimated_Total, D.Notes
-                     FROM Shipment_Receipt_Details D
-                     LEFT JOIN Suppliers S ON D.Supp_ID = S.Supp_ID
-                     LEFT JOIN Items I ON D.Item_ID = I.Item_ID
-                     WHERE D.Shipment_ID = @ShipmentID";
-
-            SqlParameter[] parameters = new[] {
-        new SqlParameter("@ShipmentID", SqlDbType.Int) { Value = shipmentId }
-    };
-
-            return await DatabaseHelper.ExecuteQueryAsync(query, parameters);
-        }
-        public async Task<int> SaveShipmentReceiptAsync(
-            int shipmentId, string shipmentCode, DateTime receiptDate,
-            string driverName, string vehicleNumber, string driverPhone, string notes,
-            decimal totalEstimated, DataTable dtDetails, int userId, bool isNew, SqlTransaction trans)
-        {
+            int currentShipmentId = header.Shipment_ID;
             SqlCommand cmd = new SqlCommand { Connection = trans.Connection, Transaction = trans };
-            int currentShipmentId = shipmentId;
 
-            // حفظ الرأس (Master)
             if (isNew)
             {
                 cmd.CommandText = $@"
@@ -116,17 +83,17 @@ Install-Package CrystalReports.Shared -Version 13.0.4003
                         {SystemConstants.Columns.Updated_By} = @UserId, 
                         {SystemConstants.Columns.Updated_At} = GETDATE()
                     WHERE {SystemConstants.Columns.Shipment_ID} = @ShipmentID";
-                cmd.Parameters.AddWithValue("@ShipmentID", shipmentId);
+                cmd.Parameters.AddWithValue("@ShipmentID", header.Shipment_ID);
             }
 
-            cmd.Parameters.AddWithValue("@Code", shipmentCode);
-            cmd.Parameters.AddWithValue("@Date", receiptDate);
-            cmd.Parameters.AddWithValue("@Driver", string.IsNullOrWhiteSpace(driverName) ? (object)DBNull.Value : driverName);
-            cmd.Parameters.AddWithValue("@Vehicle", string.IsNullOrWhiteSpace(vehicleNumber) ? (object)DBNull.Value : vehicleNumber);
-            cmd.Parameters.AddWithValue("@Phone", string.IsNullOrWhiteSpace(driverPhone) ? (object)DBNull.Value : driverPhone);
-            cmd.Parameters.AddWithValue("@TotalEst", totalEstimated);
-            cmd.Parameters.AddWithValue("@Notes", string.IsNullOrWhiteSpace(notes) ? (object)DBNull.Value : notes);
-            cmd.Parameters.AddWithValue("@UserId", userId);
+            cmd.Parameters.AddWithValue("@Code", header.Shipment_Code);
+            cmd.Parameters.AddWithValue("@Date", header.Shipment_Date);
+            cmd.Parameters.AddWithValue("@Driver", string.IsNullOrWhiteSpace(header.Driver_Name) ? (object)DBNull.Value : header.Driver_Name);
+            cmd.Parameters.AddWithValue("@Vehicle", string.IsNullOrWhiteSpace(header.Vehicle_Number) ? (object)DBNull.Value : header.Vehicle_Number);
+            cmd.Parameters.AddWithValue("@Phone", string.IsNullOrWhiteSpace(header.Driver_Phone) ? (object)DBNull.Value : header.Driver_Phone);
+            cmd.Parameters.AddWithValue("@TotalEst", header.Total_Estimated);
+            cmd.Parameters.AddWithValue("@Notes", string.IsNullOrWhiteSpace(header.Notes) ? (object)DBNull.Value : header.Notes);
+            cmd.Parameters.AddWithValue("@UserId", isNew ? header.Created_By : header.Updated_By);
 
             if (isNew)
             {
@@ -139,132 +106,232 @@ Install-Package CrystalReports.Shared -Version 13.0.4003
                 await cmd.ExecuteNonQueryAsync();
             }
 
-            // حفظ التفاصيل (Details) مع تضمين الخصم الكمي
-            if (dtDetails != null && dtDetails.Rows.Count > 0)
-            {
-                cmd.CommandText = $@"
-                    INSERT INTO {SystemConstants.Tables.Shipment_Receipt_Details} 
-                    ({SystemConstants.Columns.Shipment_ID}, {SystemConstants.Columns.Farmer_ID}, {SystemConstants.Columns.Item_ID}, 
-                     {SystemConstants.Columns.Unit_ID}, {SystemConstants.Columns.Quantity}, 
-                     {SystemConstants.Columns.Estimated_Discount}, {SystemConstants.Columns.Estimated_Price}, {SystemConstants.Columns.Notes})
-                    VALUES 
-                    (@H_ShipmentID, @D_FarmerID, @D_ItemID, @D_UnitID, @D_Qty, @D_EstDisc, @D_EstPrice, @D_Notes)";
-
-                cmd.Parameters.Clear();
-                cmd.Parameters.AddWithValue("@H_ShipmentID", currentShipmentId);
-                cmd.Parameters.Add("@D_FarmerID", SqlDbType.NVarChar);
-                cmd.Parameters.Add("@D_ItemID", SqlDbType.Int);
-                cmd.Parameters.Add("@D_UnitID", SqlDbType.Int);
-                cmd.Parameters.Add("@D_Qty", SqlDbType.Decimal);
-                cmd.Parameters.Add("@D_EstDisc", SqlDbType.Decimal);
-                cmd.Parameters.Add("@D_EstPrice", SqlDbType.Decimal);
-                cmd.Parameters.Add("@D_Notes", SqlDbType.NVarChar);
-
-                foreach (DataRow row in dtDetails.Rows)
-                {
-                    cmd.Parameters["@D_FarmerID"].Value = row[SystemConstants.Columns.Farmer_ID].ToString();
-                    cmd.Parameters["@D_ItemID"].Value = Convert.ToInt32(row[SystemConstants.Columns.Item_ID]);
-                    cmd.Parameters["@D_UnitID"].Value = Convert.ToInt32(row[SystemConstants.Columns.Unit_ID]);
-                    cmd.Parameters["@D_Qty"].Value = Convert.ToDecimal(row[SystemConstants.Columns.Quantity]);
-                    cmd.Parameters["@D_EstDisc"].Value = Convert.ToDecimal(row[SystemConstants.Columns.Estimated_Discount]);
-                    cmd.Parameters["@D_EstPrice"].Value = Convert.ToDecimal(row[SystemConstants.Columns.Estimated_Price]);
-                    cmd.Parameters["@D_Notes"].Value = row[SystemConstants.Columns.Notes].ToString();
-
-                    await cmd.ExecuteNonQueryAsync();
-                }
-            }
             return currentShipmentId;
         }
-        public async Task<DataTable> GetItemUnitsDataTableAsync(int itemId)
+
+        public async Task<bool> SaveDetailsAsync(int headerId, List<ShipmentReceiptDetailDto> details, bool isNew, SqlTransaction trans)
         {
-            // نفذ استعلام يجلب الوحدات الخاصة بالصنف الممرر فقط. مثال:
-            string query = @"
-        SELECT U.Unit_ID, U.Unit_Name 
-        FROM Units U
-        INNER JOIN Item_Units IU ON U.Unit_ID = IU.Unit_ID
-        WHERE IU.Item_ID = @ItemID AND U.Is_Deleted = 0";
+            if (details == null || details.Count == 0) return true;
 
-            SqlParameter[] parameters = new[] {
-        new SqlParameter("@ItemID", SqlDbType.Int) { Value = itemId }
-    };
+            SqlCommand cmd = new SqlCommand { Connection = trans.Connection, Transaction = trans };
+            cmd.CommandText = $@"
+                INSERT INTO {SystemConstants.Tables.Shipment_Receipt_Details} 
+                ({SystemConstants.Columns.Shipment_ID}, {SystemConstants.Columns.Farmer_ID}, {SystemConstants.Columns.Item_ID}, 
+                 {SystemConstants.Columns.Unit_ID}, {SystemConstants.Columns.Quantity}, 
+                 {SystemConstants.Columns.Estimated_Discount}, {SystemConstants.Columns.Estimated_Price}, {SystemConstants.Columns.Notes})
+                VALUES 
+                (@H_ShipmentID, @D_FarmerID, @D_ItemID, @D_UnitID, @D_Qty, @D_EstDisc, @D_EstPrice, @D_Notes)";
 
+            cmd.Parameters.AddWithValue("@H_ShipmentID", headerId);
+            cmd.Parameters.Add("@D_FarmerID", SqlDbType.NVarChar);
+            cmd.Parameters.Add("@D_ItemID", SqlDbType.Int);
+            cmd.Parameters.Add("@D_UnitID", SqlDbType.Int);
+            cmd.Parameters.Add("@D_Qty", SqlDbType.Decimal);
+            cmd.Parameters.Add("@D_EstDisc", SqlDbType.Decimal);
+            cmd.Parameters.Add("@D_EstPrice", SqlDbType.Decimal);
+            cmd.Parameters.Add("@D_Notes", SqlDbType.NVarChar);
+
+            foreach (var detail in details)
+            {
+                cmd.Parameters["@D_FarmerID"].Value = detail.Farmer_ID;
+                cmd.Parameters["@D_ItemID"].Value = detail.Item_ID;
+                cmd.Parameters["@D_UnitID"].Value = detail.Unit_ID;
+                cmd.Parameters["@D_Qty"].Value = detail.Quantity;
+                cmd.Parameters["@D_EstDisc"].Value = detail.Estimated_Discount;
+                cmd.Parameters["@D_EstPrice"].Value = detail.Estimated_Price;
+                cmd.Parameters["@D_Notes"].Value = string.IsNullOrWhiteSpace(detail.Notes) ? (object)DBNull.Value : detail.Notes;
+
+                await cmd.ExecuteNonQueryAsync();
+            }
+
+            return true;
+        }
+        // الجلب الجذري للرأس كـ DTO وفق البنية الفعلية لجدول Shipment_Receipt_Headers
+        public async Task<ShipmentReceiptHeaderDto> GetShipmentHeaderDtoAsync(int shipmentId)
+        {
+            string query = @"SELECT 
+                                Shipment_ID,
+                                Shipment_Code,
+                                Receipt_Date,
+                                Driver_Name,
+                                Vehicle_Number,
+                                Driver_Phone,
+                                Notes,
+                                Total_Estimated_Value AS Total_Estimated
+                             FROM Shipment_Receipt_Headers 
+                             WHERE Shipment_ID = @ShipmentID AND Is_Deleted = 0";
+
+            SqlParameter[] parameters = new[] { new SqlParameter("@ShipmentID", SqlDbType.Int) { Value = shipmentId } };
+            DataTable dt = await DatabaseHelper.ExecuteQueryAsync(query, parameters);
+
+            if (dt == null || dt.Rows.Count == 0) return null;
+
+            DataRow row = dt.Rows[0];
+            return new ShipmentReceiptHeaderDto
+            {
+                Shipment_ID = row["Shipment_ID"] != DBNull.Value ? Convert.ToInt32(row["Shipment_ID"]) : 0,
+                Shipment_Code = row["Shipment_Code"] != DBNull.Value ? row["Shipment_Code"].ToString() : string.Empty,
+                Shipment_Date = row["Receipt_Date"] != DBNull.Value ? Convert.ToDateTime(row["Receipt_Date"]) : DateTime.Now,
+                Driver_Name = row["Driver_Name"] != DBNull.Value ? row["Driver_Name"].ToString() : string.Empty,
+                Vehicle_Number = row["Vehicle_Number"] != DBNull.Value ? row["Vehicle_Number"].ToString() : string.Empty,
+                Driver_Phone = row["Driver_Phone"] != DBNull.Value ? row["Driver_Phone"].ToString() : string.Empty,
+                Notes = row["Notes"] != DBNull.Value ? row["Notes"].ToString() : string.Empty,
+                Total_Estimated = row["Total_Estimated"] != DBNull.Value ? Convert.ToDecimal(row["Total_Estimated"]) : 0m
+            };
+        }
+
+        // الجلب الجذري للتفاصيل كقائمة DTOs وفق البنية الفعلية لجداول التفاصيل والمزارعين والأصناف والوحدات
+        public async Task<List<ShipmentReceiptDetailDto>> GetShipmentDetailsDtoAsync(int shipmentId)
+        {
+            string query = @"SELECT 
+                                D.Farmer_ID,
+                                S.Supp_Name AS Farmer_Name,
+                                D.Item_ID,
+                                I.Item_Name,
+                                D.Unit_ID,
+                                U.Unit_Name,
+                                D.Quantity,
+                                D.Estimated_Discount,
+                                D.Estimated_Price,
+                                D.Estimated_Total,
+                                D.Notes
+                             FROM Shipment_Receipt_Details D
+                             LEFT JOIN Suppliers S ON D.Farmer_ID = S.Supp_ID
+                             LEFT JOIN Items I ON D.Item_ID = I.Item_ID
+                             LEFT JOIN Units U ON D.Unit_ID = U.Unit_ID
+                             WHERE D.Shipment_ID = @ShipmentID
+                             ORDER BY D.Detail_ID";
+
+            SqlParameter[] parameters = new[] { new SqlParameter("@ShipmentID", SqlDbType.Int) { Value = shipmentId } };
+            DataTable dt = await DatabaseHelper.ExecuteQueryAsync(query, parameters);
+
+            var result = new List<ShipmentReceiptDetailDto>();
+            if (dt == null) return result;
+
+            foreach (DataRow dr in dt.Rows)
+            {
+                result.Add(new ShipmentReceiptDetailDto
+                {
+                    Shipment_ID = shipmentId,
+                    Farmer_ID = dr["Farmer_ID"] != DBNull.Value ? dr["Farmer_ID"].ToString() : string.Empty,
+                    Farmer_Name = dr["Farmer_Name"] != DBNull.Value ? dr["Farmer_Name"].ToString() : string.Empty,
+                    Item_ID = dr["Item_ID"] != DBNull.Value ? Convert.ToInt32(dr["Item_ID"]) : 0,
+                    Item_Name = dr["Item_Name"] != DBNull.Value ? dr["Item_Name"].ToString() : string.Empty,
+                    Unit_ID = dr["Unit_ID"] != DBNull.Value ? Convert.ToInt32(dr["Unit_ID"]) : 0,
+                    Unit_Name = dr["Unit_Name"] != DBNull.Value ? dr["Unit_Name"].ToString() : string.Empty,
+                    Quantity = dr["Quantity"] != DBNull.Value ? Convert.ToDecimal(dr["Quantity"]) : 0m,
+                    Estimated_Discount = dr["Estimated_Discount"] != DBNull.Value ? Convert.ToDecimal(dr["Estimated_Discount"]) : 0m,
+                    Estimated_Price = dr["Estimated_Price"] != DBNull.Value ? Convert.ToDecimal(dr["Estimated_Price"]) : 0m,
+                    Estimated_Total = dr["Estimated_Total"] != DBNull.Value ? Convert.ToDecimal(dr["Estimated_Total"]) : 0m,
+                    Notes = dr["Notes"] != DBNull.Value ? dr["Notes"].ToString() : string.Empty
+                });
+            }
+
+            return result;
+        }
+
+        public async Task<DataTable> GetShipmentHeaderAsync(int shipmentId)
+        {
+            string query = @"SELECT Shipment_ID, Shipment_Code, Receipt_Date, Driver_Name, Vehicle_Number, Driver_Phone, Notes, Total_Estimated 
+                             FROM Shipment_Receipt_Headers 
+                             WHERE Shipment_ID = @ShipmentID AND Is_Deleted = 0";
+            SqlParameter[] parameters = new[] { new SqlParameter("@ShipmentID", SqlDbType.Int) { Value = shipmentId } };
             return await DatabaseHelper.ExecuteQueryAsync(query, parameters);
         }
+
+        public async Task<DataTable> GetShipmentDetailsAsync(int shipmentId)
+        {
+            string query = @"SELECT D.Supp_ID, S.Supp_Name, D.Item_ID, I.Item_Name, D.Unit_ID, U.Unit_Name, D.Quantity, D.Estimated_Discount, D.Estimated_Price, D.Estimated_Total, D.Notes
+                             FROM Shipment_Receipt_Details D
+                             LEFT JOIN Suppliers S ON D.Supp_ID = S.Supp_ID
+                             LEFT JOIN Items I ON D.Item_ID = I.Item_ID
+                             LEFT JOIN Units U ON D.Unit_ID = U.Unit_ID
+                             WHERE D.Shipment_ID = @ShipmentID";
+            SqlParameter[] parameters = new[] { new SqlParameter("@ShipmentID", SqlDbType.Int) { Value = shipmentId } };
+            return await DatabaseHelper.ExecuteQueryAsync(query, parameters);
+        }
+
+        public async Task<DataTable> GetItemUnitsDataTableAsync(int itemId)
+        {
+            string query = @"
+                SELECT U.Unit_ID, U.Unit_Name 
+                FROM Units U
+                INNER JOIN Item_Units IU ON U.Unit_ID = IU.Unit_ID
+                WHERE IU.Item_ID = @ItemID AND U.Is_Deleted = 0";
+            SqlParameter[] parameters = new[] { new SqlParameter("@ItemID", SqlDbType.Int) { Value = itemId } };
+            return await DatabaseHelper.ExecuteQueryAsync(query, parameters);
+        }
+
+        public DataTable GetItemUnitsDataTableSync(int itemId)
+        {
+            string query = @"
+                SELECT U.Unit_ID, U.Unit_Name 
+                FROM Units U
+                INNER JOIN Item_Units IU ON U.Unit_ID = IU.Unit_ID
+                WHERE IU.Item_ID = @ItemID AND U.Is_Deleted = 0";
+            SqlParameter[] parameters = new[] { new SqlParameter("@ItemID", SqlDbType.Int) { Value = itemId } };
+            return DatabaseHelper.ExecuteQuery(query, parameters);
+        }
+
         public string GetDriversSearchQuery()
         {
-            // يمكن استبدال القيم الثابتة بمتغيرات SystemConstants
             return "SELECT Driver_ID AS [رقم السائق], Driver_Name AS [اسم السائق] FROM Drivers WHERE Is_Deleted = 0";
         }
 
         public string GetFarmersSearchQuery(string searchText = "")
         {
             string query = "SELECT Supp_ID AS [رقم المزارع], Supp_Name AS [اسم المزارع] FROM Suppliers WHERE Is_Farmer = 1 AND Is_Deleted = 0";
-
-            // الفلترة الذكية
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 query += $" AND Supp_Name LIKE N'%{searchText}%'";
             }
-
             return query;
         }
-        public DataTable GetItemUnitsDataTableSync(int itemId)
-        {
-            string query = @"
-        SELECT U.Unit_ID, U.Unit_Name 
-        FROM Units U
-        INNER JOIN Item_Units IU ON U.Unit_ID = IU.Unit_ID
-        WHERE IU.Item_ID = @ItemID AND U.Is_Deleted = 0";
 
-            SqlParameter[] parameters = new[] {
-        new SqlParameter("@ItemID", SqlDbType.Int) { Value = itemId }
-    };
-
-            // استخدام دالة تنفيذ متزامنة مباشرة من DatabaseHelper
-            // (يرجى التأكد من توفر دالة ExecuteQuery متزامنة في كلاس DatabaseHelper لديك)
-            return DatabaseHelper.ExecuteQuery(query, parameters);
-        }
         public string GetItemsSearchQuery(string searchText = "")
         {
             string query = "SELECT Item_ID AS [رقم الصنف], Item_Name AS [اسم الصنف] FROM Items WHERE Is_Deleted = 0";
-
-            // الفلترة الذكية
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 query += $" AND Item_Name LIKE N'%{searchText}%'";
             }
+            return query;
+        }
+
+        public string GetItemUnitsSearchQuery(int itemId, string searchText = "")
+        {
+            string query = $@"
+                SELECT 
+                    U.Unit_ID AS [رقم الوحدة], 
+                    U.Unit_Name + ' (' + CAST(CAST(IU.Conversion_Factor AS FLOAT) AS NVARCHAR) + ')' AS [العبوة (معامل التحويل)],
+                    CASE WHEN IU.Is_Default_Purchase = 1 THEN N'نعم' ELSE N'' END AS [افتراضي شراء]
+                FROM Units U
+                INNER JOIN Item_Units IU ON U.Unit_ID = IU.Unit_ID
+                WHERE IU.Item_ID = {itemId} 
+                  AND U.Is_Deleted = 0 
+                  AND IU.Is_Active = 1";
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                query += $" AND U.Unit_Name LIKE N'%{searchText}%'";
+            }
+
+            query += " ORDER BY IU.Is_Default_Purchase DESC, IU.Conversion_Factor ASC";
 
             return query;
         }
 
-        public async Task<int> GetNextExpectedShipmentIdAsync()
-        {
-            string query = $"ISNULL(MAX(Shipment_ID), 0) + 1 FROM {SystemConstants.Tables.Shipment_Receipt_Headers}";
-            // استخدم الدالة المناسبة لديك لجلب قيمة مفردة Scalar
-            object result = await DatabaseHelper.ExecuteScalarAsync($"SELECT {query}");
-            return Convert.ToInt32(result);
-        }
-        public string GetFarmersSearchQuery()
-        {
-            return "SELECT Supp_ID AS [رقم المزارع], Supp_Name AS [اسم المزارع] FROM Suppliers WHERE Is_Farmer = 1 AND Is_Deleted = 0";
-        }
-
-        public string GetItemsSearchQuery()
-        {
-            return "SELECT Item_ID AS [رقم الصنف], Item_Name AS [اسم الصنف] FROM Items WHERE Is_Deleted = 0";
-        }
-
         public async Task<bool> DeleteShipmentReceiptAsync(int shipmentId, int currentUserId, SqlTransaction trans)
         {
-            // منطق الحذف المؤقت (Soft Delete) عبر الإجراء المخزن داخل المعاملة
-            // باستخدام DatabaseHelper و SqlTransaction لضمان الـ ACID
             return true;
         }
+
         public DataTable GetUnitsDataTable()
         {
             string query = "SELECT Unit_ID, Unit_Name FROM Units WHERE Is_Deleted = 0";
             return DatabaseHelper.ExecuteQuery(query, null);
         }
+
         public async Task<DataTable> GetUnitsDataTableAsync()
         {
             string query = "SELECT Unit_ID, Unit_Name FROM Units WHERE Is_Deleted = 0";

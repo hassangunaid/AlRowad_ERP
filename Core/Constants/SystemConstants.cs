@@ -44,6 +44,7 @@ namespace AlRowad_ERP.Core.Constants
             public const string Accounts = "Accounts";
             public const string Shipment_Receipt_Headers = "Shipment_Receipt_Headers";
             public const string Shipment_Receipt_Details = "Shipment_Receipt_Details";
+            public const string Item_Units = "Item_Units";
         }
 
         public static class StoredProcedures
