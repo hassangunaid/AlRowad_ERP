@@ -11,8 +11,7 @@ namespace AlRowad_ERP.UI.Base
     public class BaseMasterDetailForm : BaseEntryForm
     {
         // مرجع للجريد الرئيسي في الشاشة ليتم التحكم به مركزياً
-        public AlRowadDataGridView MainDetailsGrid { get; set; }
-
+        public AlRowad_ERP.UI.Controls.AlRowadDataGridView MainDetailsGrid { get; set; }
         public BaseMasterDetailForm()
         {
             // المُشيد الافتراضي

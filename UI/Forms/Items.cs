@@ -72,6 +72,8 @@ namespace AlRowad_ERP.Forms
             dgv_ItemUnits.AllowUserToOrderColumns = false;
             dgv_ItemUnits.AllowUserToResizeRows = false;
             dgv_ItemUnits.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            dgv_ItemUnits.CellValueChanged -= dgv_ItemUnits_CellValueChanged;
+            dgv_ItemUnits.CellValueChanged += dgv_ItemUnits_CellValueChanged;
 
             if (dgv_ItemUnits.Columns.Contains("Unit_ID"))
             {
@@ -125,7 +127,37 @@ namespace AlRowad_ERP.Forms
                 dgv_ItemUnits.CommitEdit(DataGridViewDataErrorContexts.Commit);
             }
         }
+        private bool _isUpdatingDefaultFlags = false;
 
+        private void dgv_ItemUnits_CellValueChanged(object sender, DataGridViewCellEventArgs e)
+        {
+            if (_isLoadingItemData || _isValidatingUnitCell || _isUpdatingDefaultFlags || dgv_ItemUnits == null) return;
+            if (CurrentMode != FormMode.New && CurrentMode != FormMode.Edit) return;
+            if (e.RowIndex < 0 || e.RowIndex >= dgv_ItemUnits.Rows.Count || e.ColumnIndex < 0) return;
+
+            var changedRow = dgv_ItemUnits.Rows[e.RowIndex];
+            if (changedRow.IsNewRow) return;
+
+            string colName = dgv_ItemUnits.Columns[e.ColumnIndex].Name;
+            if (colName != "Is_Default_Sale" && colName != "Is_Default_Purchase") return;
+
+            bool isChecked = changedRow.Cells[colName]?.Value != null && Convert.ToBoolean(changedRow.Cells[colName].Value);
+            if (!isChecked) return;
+
+            _isUpdatingDefaultFlags = true;
+            try
+            {
+                foreach (DataGridViewRow row in dgv_ItemUnits.Rows)
+                {
+                    if (row.IsNewRow || row.Index == e.RowIndex) continue;
+                    row.Cells[colName].Value = false;
+                }
+            }
+            finally
+            {
+                _isUpdatingDefaultFlags = false;
+            }
+        }
         private void OpenUnitSearchForGridRow(int rowIndex)
         {
             if (dgv_ItemUnits == null || rowIndex < 0 || rowIndex >= dgv_ItemUnits.Rows.Count) return;
@@ -165,68 +197,96 @@ namespace AlRowad_ERP.Forms
 
         private async void dgv_ItemUnits_CellValidating(object sender, DataGridViewCellValidatingEventArgs e)
         {
-            if (_isLoadingItemData || _isSyncingBaseUnit || _isValidatingUnitCell || dgv_ItemUnits == null) return;
+            if (_isLoadingItemData || _isValidatingUnitCell || dgv_ItemUnits == null) return;
             if (CurrentMode != FormMode.New && CurrentMode != FormMode.Edit) return;
             if (e.RowIndex < 0 || e.RowIndex >= dgv_ItemUnits.Rows.Count) return;
 
             var row = dgv_ItemUnits.Rows[e.RowIndex];
             if (row.IsNewRow) return;
 
-            if (dgv_ItemUnits.Columns[e.ColumnIndex].Name != "Unit_Name") return;
+            string colName = dgv_ItemUnits.Columns[e.ColumnIndex].Name;
 
-            string enteredText = e.FormattedValue?.ToString()?.Trim() ?? string.Empty;
-            var idCell = row.Cells["Unit_ID"];
-            var nameCell = row.Cells["Unit_Name"];
-
-            if (string.IsNullOrWhiteSpace(enteredText))
+            if (colName == "Unit_Name")
             {
-                idCell.Value = DBNull.Value;
-                return;
-            }
+                string enteredText = e.FormattedValue?.ToString()?.Trim() ?? string.Empty;
+                var idCell = row.Cells["Unit_ID"];
+                var nameCell = row.Cells["Unit_Name"];
 
-            int currentUnitId = GetRowUnitId(row);
-            if (currentUnitId > 0 && string.Equals(nameCell.Value?.ToString()?.Trim(), enteredText, StringComparison.OrdinalIgnoreCase))
-            {
-                if (IsUnitDuplicateInGrid(currentUnitId, e.RowIndex))
+                if (string.IsNullOrWhiteSpace(enteredText))
                 {
-                    MessageBox.Show("لا يمكن تكرار نفس الوحدة لنفس الصنف داخل جدول العبوات.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    e.Cancel = true;
+                    idCell.Value = DBNull.Value;
+                    return;
                 }
-                return;
-            }
 
-            _isValidatingUnitCell = true;
-            try
-            {
-                DataTable dtUnit = await _itemRepo.GetUnitByNameAsync(enteredText);
-                if (dtUnit != null && dtUnit.Rows.Count > 0)
+                int currentUnitId = GetRowUnitId(row);
+                if (currentUnitId > 0 && string.Equals(nameCell.Value?.ToString()?.Trim(), enteredText, StringComparison.OrdinalIgnoreCase))
                 {
-                    int foundUnitId = Convert.ToInt32(dtUnit.Rows[0][SystemConstants.Columns.Unit_ID]);
-                    string canonicalUnitName = dtUnit.Rows[0][SystemConstants.Columns.Unit_Name].ToString();
-
-                    if (IsUnitDuplicateInGrid(foundUnitId, e.RowIndex))
+                    if (IsUnitDuplicateInGrid(currentUnitId, e.RowIndex))
                     {
                         MessageBox.Show("لا يمكن تكرار نفس الوحدة لنفس الصنف داخل جدول العبوات.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        e.Cancel = true;
+                    }
+                    return;
+                }
+
+                _isValidatingUnitCell = true;
+                try
+                {
+                    DataTable dtUnit = await _itemRepo.GetUnitByNameAsync(enteredText);
+                    if (dtUnit != null && dtUnit.Rows.Count > 0)
+                    {
+                        int foundUnitId = Convert.ToInt32(dtUnit.Rows[0][SystemConstants.Columns.Unit_ID]);
+                        string canonicalUnitName = dtUnit.Rows[0][SystemConstants.Columns.Unit_Name].ToString();
+
+                        if (IsUnitDuplicateInGrid(foundUnitId, e.RowIndex))
+                        {
+                            MessageBox.Show("لا يمكن تكرار نفس الوحدة لنفس الصنف داخل جدول العبوات.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            idCell.Value = DBNull.Value;
+                            nameCell.Value = string.Empty;
+                            e.Cancel = true;
+                            return;
+                        }
+
+                        idCell.Value = foundUnitId;
+                        nameCell.Value = canonicalUnitName;
+                    }
+                    else
+                    {
+                        MessageBox.Show("هذه الوحدة غير متوفرة", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         idCell.Value = DBNull.Value;
                         nameCell.Value = string.Empty;
                         e.Cancel = true;
-                        return;
                     }
-
-                    idCell.Value = foundUnitId;
-                    nameCell.Value = canonicalUnitName;
                 }
-                else
+                finally
                 {
-                    MessageBox.Show("هذه الوحدة غير متوفرة", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    idCell.Value = DBNull.Value;
-                    nameCell.Value = string.Empty;
-                    e.Cancel = true;
+                    _isValidatingUnitCell = false;
                 }
             }
-            finally
+            else if (colName == "Conversion_Factor")
             {
-                _isValidatingUnitCell = false;
+                int baseUnitId = GetSelectedBaseUnitId();
+                int rowUnitId = GetRowUnitId(row);
+
+                if (!decimal.TryParse(e.FormattedValue?.ToString(), out decimal factor) || factor <= 0m)
+                {
+                    MessageBox.Show("يجب إدخال معامل تحويل صحيح أكبر من الصفر.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    e.Cancel = true;
+                    return;
+                }
+
+                if (baseUnitId > 0 && rowUnitId == baseUnitId && factor != 1m)
+                {
+                    MessageBox.Show("معامل الوحدة الرئيسية ثابت ويساوي 1 ولا يمكن تغييره.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    e.Cancel = true;
+                    return;
+                }
+
+                if (rowUnitId != baseUnitId && factor == 1m)
+                {
+                    MessageBox.Show("معامل التحويل (1) مخصص للوحدة الرئيسية فقط ولا يجوز إعطاؤه لوحدة أخرى.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    e.Cancel = true;
+                }
             }
         }
 
@@ -487,14 +547,11 @@ namespace AlRowad_ERP.Forms
             }
 
             int baseUnitId = GetSelectedBaseUnitId();
-            string baseUnitName = cmb_BaseUnit?.Text?.Trim() ?? string.Empty;
             if (baseUnitId <= 0)
             {
                 MessageBox.Show("يجب اختيار الوحدة الأساسية للصنف.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
-
-            EnsureBaseUnitRowInGrid(baseUnitId, baseUnitName);
 
             HashSet<int> seenUnits = new HashSet<int>();
             DataTable unitsTable = new DataTable();
@@ -505,6 +562,11 @@ namespace AlRowad_ERP.Forms
             unitsTable.Columns.Add("Is_Default_Sale", typeof(bool));
             unitsTable.Columns.Add("Is_Default_Purchase", typeof(bool));
             unitsTable.Columns.Add("Is_Active", typeof(bool));
+
+            bool hasBaseUnitRow = false;
+            decimal? previousSubUnitFactor = null;
+            bool hasAssignedDefaultSale = false;
+            bool hasAssignedDefaultPurchase = false;
 
             foreach (DataGridViewRow row in dgv_ItemUnits.Rows)
             {
@@ -519,17 +581,57 @@ namespace AlRowad_ERP.Forms
                 }
 
                 decimal.TryParse(row.Cells["Conversion_Factor"]?.Value?.ToString(), out decimal factor);
-                if (factor <= 0)
+                if (factor <= 0m)
                 {
                     MessageBox.Show("يجب أن يكون معامل التحويل أكبر من الصفر.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return false;
                 }
 
+                bool isBaseRow = (uId == baseUnitId);
+                if (isBaseRow)
+                {
+                    hasBaseUnitRow = true;
+                    factor = 1m;
+                }
+                else
+                {
+                    if (factor == 1m)
+                    {
+                        MessageBox.Show("معامل التحويل (1) مخصص للوحدة الرئيسية فقط ولا يجوز إعطاؤه لوحدة أخرى.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return false;
+                    }
+
+                    if (previousSubUnitFactor.HasValue && factor < previousSubUnitFactor.Value)
+                    {
+                        MessageBox.Show("لا يمكن أن يكون معامل التحويل لوحدة أقل من معامل الوحدة السابقة لها.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return false;
+                    }
+                    previousSubUnitFactor = factor;
+                }
+
                 decimal.TryParse(row.Cells["Sales_Price"]?.Value?.ToString(), out decimal salePrice);
                 string barcode = row.Cells["Barcode"]?.Value?.ToString()?.Trim() ?? string.Empty;
+
                 bool defSale = row.Cells["Is_Default_Sale"]?.Value != null && Convert.ToBoolean(row.Cells["Is_Default_Sale"].Value);
                 bool defPur = row.Cells["Is_Default_Purchase"]?.Value != null && Convert.ToBoolean(row.Cells["Is_Default_Purchase"].Value);
-                bool isActive = row.Cells["Is_Active"]?.Value == null || Convert.ToBoolean(row.Cells["Is_Active"].Value);
+                // خاصية الإيقاف مستقلة تماماً ولا يتم تعديلها أو تقييدها تلقائياً
+                bool isActive = row.Cells["Is_Active"]?.Value != null && Convert.ToBoolean(row.Cells["Is_Active"].Value);
+
+                if (defSale)
+                {
+                    if (hasAssignedDefaultSale)
+                        defSale = false;
+                    else
+                        hasAssignedDefaultSale = true;
+                }
+
+                if (defPur)
+                {
+                    if (hasAssignedDefaultPurchase)
+                        defPur = false;
+                    else
+                        hasAssignedDefaultPurchase = true;
+                }
 
                 DataRow dr = unitsTable.NewRow();
                 dr["Unit_ID"] = uId;
@@ -540,6 +642,20 @@ namespace AlRowad_ERP.Forms
                 dr["Is_Default_Purchase"] = defPur;
                 dr["Is_Active"] = isActive;
                 unitsTable.Rows.Add(dr);
+            }
+
+            if (!hasBaseUnitRow)
+            {
+                decimal.TryParse(default_PriceTextBox?.Text, out decimal defPrice);
+                DataRow baseDr = unitsTable.NewRow();
+                baseDr["Unit_ID"] = baseUnitId;
+                baseDr["Conversion_Factor"] = 1m;
+                baseDr["Barcode"] = string.Empty;
+                baseDr["Sales_Price"] = defPrice;
+                baseDr["Is_Default_Sale"] = !hasAssignedDefaultSale;
+                baseDr["Is_Default_Purchase"] = !hasAssignedDefaultPurchase;
+                baseDr["Is_Active"] = true;
+                unitsTable.Rows.InsertAt(baseDr, 0);
             }
 
             int.TryParse(item_IDTextBox.Text, out int itemId);
@@ -557,7 +673,6 @@ namespace AlRowad_ERP.Forms
             }
             return false;
         }
-
         protected override async Task<bool> ExecuteDeleteFromDatabaseAsync(SqlTransaction transaction)
         {
             if (string.IsNullOrWhiteSpace(item_IDTextBox.Text) || item_IDTextBox.Text == "تلقائي") return false;

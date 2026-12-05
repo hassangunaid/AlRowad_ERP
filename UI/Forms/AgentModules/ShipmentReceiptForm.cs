@@ -2,9 +2,11 @@
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
 using AlRowad_ERP.Models;
+using AlRowad_ERP.Reports.Form;
 using AlRowad_ERP.UI.Base;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Data.SqlClient;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -25,7 +27,7 @@ namespace AlRowad_ERP.Forms
             this.MainDetailsGrid = this.dgv_Details;
         }
 
-        protected override void OnLoad(EventArgs e)
+        protected override async void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
             try
@@ -69,6 +71,7 @@ namespace AlRowad_ERP.Forms
                     }
                 }
 
+                await LoadShipmentStatusesAsync();
                 ChangeFormMode(FormMode.View);
             }
             catch (Exception ex)
@@ -77,6 +80,19 @@ namespace AlRowad_ERP.Forms
             }
         }
 
+        private async Task LoadShipmentStatusesAsync()
+        {
+            if (Status_Code == null) return;
+
+            DataTable dtStatuses = await _shipmentRepo.GetShipmentStatusesAsync();
+            if (dtStatuses != null && dtStatuses.Rows.Count > 0)
+            {
+                Status_Code.DataSource = dtStatuses;
+                Status_Code.DisplayMember = "Status_Name_Ar";
+                Status_Code.ValueMember = "Status_Code";
+                Status_Code.DropDownStyle = ComboBoxStyle.DropDownList;
+            }
+        }
         private void Dgv_Details_RowsRemoved(object sender, DataGridViewRowsRemovedEventArgs e)
         {
             CalculateGridTotals();
@@ -102,6 +118,10 @@ namespace AlRowad_ERP.Forms
             dtp_Receipt_Date.DateValue = DateTime.Now;
             if (txt_Total_Estimated != null) txt_Total_Estimated.Text = "0.00";
             txt_Driver_Name.Focus();
+            if (Status_Code != null && Status_Code.DataSource != null)
+            {
+                Status_Code.SelectedValue = "ESTIMATED";
+            }
         }
 
         protected override bool ValidateMasterData()
@@ -154,8 +174,9 @@ namespace AlRowad_ERP.Forms
                 Notes = txt_Notes.Text?.Trim() ?? string.Empty,
                 Total_Estimated = totalEst,
                 Created_By = this.CurrentUserId,
-                Updated_By = this.CurrentUserId
-            };
+                Updated_By = this.CurrentUserId,
+                Status_Code = Status_Code?.SelectedValue?.ToString() ?? "ESTIMATED"
+            }; 
 
             int savedId = await _shipmentRepo.SaveHeaderAsync(headerDto, CurrentMode == FormMode.New, trans);
             if (savedId > 0)
@@ -372,6 +393,7 @@ namespace AlRowad_ERP.Forms
 
         private async Task LoadShipmentDataAsync(int shipmentId)
         {
+
             try
             {
                 ShipmentReceiptHeaderDto header = await _shipmentRepo.GetShipmentHeaderDtoAsync(shipmentId);
@@ -393,6 +415,13 @@ namespace AlRowad_ERP.Forms
                 List<ShipmentReceiptDetailDto> details = await _shipmentRepo.GetShipmentDetailsDtoAsync(shipmentId);
 
                 isHandlingGridCalculation = true;
+
+                if (Status_Code != null && Status_Code.DataSource != null && !string.IsNullOrWhiteSpace(header.Status_Code))
+                {
+                    Status_Code.SelectedValue = header.Status_Code;
+                }
+
+
                 try
                 {
                     dgv_Details.Rows.Clear();
@@ -439,5 +468,54 @@ namespace AlRowad_ERP.Forms
                 MessageBox.Show($"حدث خطأ أثناء تحميل بيانات الحمولة: {ex.Message}", "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
+        protected override async void OnPrint()
+        {
+            if (CurrentMode == FormMode.New ||
+                string.IsNullOrWhiteSpace(txt_Shipment_ID.Text) ||
+                !int.TryParse(txt_Shipment_ID.Text.Trim(), out int shipmentId) ||
+                shipmentId <= 0)
+            {
+                MessageBox.Show("يرجى استدعاء حمولة محفوظة أولاً لطباعة كشفها.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                List<ShipmentReceiptReportDto> reportData = await _shipmentRepo.GetShipmentReportDataAsync(shipmentId);
+                if (reportData == null || reportData.Count == 0)
+                {
+                    MessageBox.Show("لا توجد سطور تفاصيل في هذه الحمولة لطباعتها.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                string officialTitle = "كشف تحميل الحمولة";
+                string tabTitle = $"حمولة رقم: {txt_Shipment_Code.Text.Trim()}";
+
+                var extraParams = new Dictionary<string, string>
+                {
+                    ["ShipmentCode"] = txt_Shipment_Code.Text.Trim(),
+                    ["ReceiptDate"] = dtp_Receipt_Date.DateValue.ToString("yyyy/MM/dd"),
+                    ["StatusName"] = Status_Code?.Text ?? string.Empty,
+                    ["DriverName"] = txt_Driver_Name.Text.Trim(),
+                    ["VehicleNumber"] = txt_Vehicle_Number.Text.Trim(),
+                    ["DriverPhone"] = txt_Driver_Phone.Text.Trim(),
+                    ["Notes"] = txt_Notes.Text.Trim()
+                };
+
+                await Frm_ReportViewer.OpenReportTabAsync(
+                    "Rpt_ShipmentReceipt.rdlc",
+                    "Rpt_ShipmentReceipt",
+                    reportData,
+                    officialTitle,
+                    extraParams,
+                    tabTitle);
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.LogError(ex, "ShipmentReceiptForm_OnPrint");
+                MessageBox.Show($"حدث خطأ أثناء فتح تقرير الحمولة: {ex.Message}", "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
     }
 }

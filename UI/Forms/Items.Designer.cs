@@ -49,7 +49,7 @@
             this.txt_UpdatedBy = new System.Windows.Forms.TextBox();
             this.txt_CreatedBy = new System.Windows.Forms.TextBox();
             this.txt_CreatedAt = new System.Windows.Forms.TextBox();
-            this.dgv_ItemUnits = new System.Windows.Forms.DataGridView();
+            this.dgv_ItemUnits = new AlRowad_ERP.UI.Controls.AlRowadDataGridView();
             this.Unit_ID = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Unit_Name = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Conversion_Factor = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -394,7 +394,7 @@
         private System.Windows.Forms.TextBox txt_UpdatedBy;
         private System.Windows.Forms.TextBox txt_CreatedBy;
         private System.Windows.Forms.TextBox txt_CreatedAt;
-        private System.Windows.Forms.DataGridView dgv_ItemUnits;
+        private AlRowad_ERP.UI.Controls.AlRowadDataGridView dgv_ItemUnits;
         private System.Windows.Forms.DataGridViewTextBoxColumn Unit_ID;
         private System.Windows.Forms.DataGridViewTextBoxColumn Unit_Name;
         private System.Windows.Forms.DataGridViewTextBoxColumn Conversion_Factor;

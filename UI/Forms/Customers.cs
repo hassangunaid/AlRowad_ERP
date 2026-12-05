@@ -83,6 +83,7 @@ namespace AlRowad_ERP.Forms
             base.OnNew();
 
             acc_ID.Clear();
+            if (chk_IsAuctionBuyer != null) chk_IsAuctionBuyer.Checked = false;
             if (cmb_parent_ID != null) cmb_parent_ID.SelectedIndex = -1;
             dgv_currencies.Rows.Clear();
             cust_Name.Focus();
@@ -176,13 +177,15 @@ namespace AlRowad_ERP.Forms
                 return false;
             }
 
+            bool isAuctionBuyer = chk_IsAuctionBuyer != null && chk_IsAuctionBuyer.Checked;
+
             try
             {
                 // الدستور: استدعاء دالة الحفظ من المستودع للحفاظ على الفصل المعماري وحماية ACID
                 await CustomerRepository.SaveCustomerTransactionAsync(
                     CurrentMode, cust_ID.Text.Trim(), cust_Name.Text.Trim(), cust_Phone.Text.Trim(),
                     cust_Address.Text.Trim(), acc_ID.Text.Trim(), cmb_parent_ID.SelectedValue,
-                    _currentRowVersion, UserSession.UserId, currencies, trans);
+                    _currentRowVersion, UserSession.UserId, currencies, trans, isAuctionBuyer);
 
                 return true;
             }

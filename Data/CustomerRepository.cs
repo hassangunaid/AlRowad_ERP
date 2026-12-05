@@ -17,7 +17,8 @@ namespace AlRowad_ERP.Data
         public static async Task<DataTable> GetCustomerDetailsAsync(string customerCode)
         {
             string query = $@"
-                SELECT c.Cust_ID, c.Cust_Name, c.Cust_Phone, c.Cust_Address, c.Acc_ID, c.RowVersion,
+                SELECT c.Cust_ID, c.Cust_Name, c.Cust_Phone, c.Cust_Address, c.Acc_ID,
+                       ISNULL(c.Is_Auction_Buyer, 0) AS Is_Auction_Buyer, c.RowVersion,
                        c.{SystemConstants.AuditFields.CreatedBy}, c.{SystemConstants.AuditFields.CreatedAt}, 
                        c.{SystemConstants.AuditFields.UpdatedBy}, c.{SystemConstants.AuditFields.UpdatedAt},
                        ISNULL(uc.Full_Name, uc.Username) AS CreatedByName,
@@ -34,7 +35,7 @@ namespace AlRowad_ERP.Data
         public static async Task SaveCustomerTransactionAsync(
             FormMode mode, string custId, string custName, string custPhone, string custAddress,
             string accId, object parentId, byte[] rowVersion, int currentUserId,
-            List<CustomerCurrencyDto> currencies, SqlTransaction trans)
+            List<CustomerCurrencyDto> currencies, SqlTransaction trans, bool isAuctionBuyer = false)
         {
             if (mode == FormMode.New)
             {
@@ -47,14 +48,14 @@ namespace AlRowad_ERP.Data
                     new SqlParameter("@Created_By", currentUserId), new SqlParameter("@Created_At", DateTime.Now)
                 }, trans);
 
-                // إدراج بيانات العميل
-                string custSql = $@"INSERT INTO Customers (Cust_ID, Cust_Name, Cust_Phone, Cust_Address, Acc_ID, {SystemConstants.AuditFields.CreatedBy}, {SystemConstants.AuditFields.CreatedAt}) 
-                                    VALUES (@Code, @Name, @Phone, @Address, @AccNo, @Created_By, @Created_At)";
+                // إدراج بيانات العميل مع شرط وحدة الوكالات (Is_Auction_Buyer)
+                string custSql = $@"INSERT INTO Customers (Cust_ID, Cust_Name, Cust_Phone, Cust_Address, Acc_ID, Is_Auction_Buyer, {SystemConstants.AuditFields.CreatedBy}, {SystemConstants.AuditFields.CreatedAt}) 
+                                    VALUES (@Code, @Name, @Phone, @Address, @AccNo, @IsAuctionBuyer, @Created_By, @Created_At)";
                 await DatabaseHelper.ExecuteNonQueryAsync(custSql, new[] {
                     new SqlParameter("@Code", custId), new SqlParameter("@Name", custName),
                     new SqlParameter("@Phone", custPhone), new SqlParameter("@Address", custAddress),
-                    new SqlParameter("@AccNo", accId), new SqlParameter("@Created_By", currentUserId),
-                    new SqlParameter("@Created_At", DateTime.Now)
+                    new SqlParameter("@AccNo", accId), new SqlParameter("@IsAuctionBuyer", isAuctionBuyer),
+                    new SqlParameter("@Created_By", currentUserId), new SqlParameter("@Created_At", DateTime.Now)
                 }, trans);
             }
             else if (mode == FormMode.Edit)
@@ -66,20 +67,21 @@ namespace AlRowad_ERP.Data
                     new SqlParameter("@Updated_By", currentUserId), new SqlParameter("@Updated_At", DateTime.Now)
                 }, trans);
 
-                // تحديث بيانات العميل مع فحص تضارب التزامن (Concurrency)
-                string updateCust = $@"UPDATE Customers SET Cust_Name = @Name, Cust_Phone = @Phone, Cust_Address = @Address, {SystemConstants.AuditFields.UpdatedBy} = @Updated_By, {SystemConstants.AuditFields.UpdatedAt} = @Updated_At 
+                // تحديث بيانات العميل مع فحص تضارب التزامن (Concurrency) وتحديث Is_Auction_Buyer
+                string updateCust = $@"UPDATE Customers SET Cust_Name = @Name, Cust_Phone = @Phone, Cust_Address = @Address, Is_Auction_Buyer = @IsAuctionBuyer, {SystemConstants.AuditFields.UpdatedBy} = @Updated_By, {SystemConstants.AuditFields.UpdatedAt} = @Updated_At 
                                        WHERE Cust_ID = @Code AND RowVersion = @OldRowVersion";
 
                 int rowsAffected = await DatabaseHelper.ExecuteNonQueryAsync(updateCust, new[] {
                     new SqlParameter("@Name", custName), new SqlParameter("@Phone", custPhone),
-                    new SqlParameter("@Address", custAddress), new SqlParameter("@Code", custId),
+                    new SqlParameter("@Address", custAddress), new SqlParameter("@IsAuctionBuyer", isAuctionBuyer),
+                    new SqlParameter("@Code", custId),
                     new SqlParameter("@Updated_By", currentUserId), new SqlParameter("@Updated_At", DateTime.Now),
                     new SqlParameter("@OldRowVersion", SqlDbType.Timestamp) { Value = rowVersion ?? (object)DBNull.Value }
                 }, trans);
 
                 if (rowsAffected == 0) throw new InvalidOperationException("تضارب بيانات: تم تعديل بيانات هذا العميل من قبل مستخدم آخر أثناء استعراضك لها.");
 
-                DatabaseHelper.LogAuditTransaction(trans, "Customers", custId, "UPDATE", "تم الحفظ المسبق", $"الاسم: {custName}", "تعديل عميل");
+                DatabaseHelper.LogAuditTransaction(trans, "Customers", custId, "UPDATE", "تم الحفظ المسبق", $"الاسم: {custName} | الوكالات: {isAuctionBuyer}", "تعديل عميل");
             }
 
             // تحديث عملات العميل
@@ -96,7 +98,6 @@ namespace AlRowad_ERP.Data
                 }
             }
         }
-
         // 🌟 3. الحذف المنطقي (Soft Delete)
         // 🌟 الحذف المنطقي (Soft Delete) المتوافق مع مبدأ المسؤولية الفردية (SRP)
         public static async Task SoftDeleteCustomerAsync(string custId, int currentUserId, SqlTransaction trans)

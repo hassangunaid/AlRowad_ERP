@@ -56,6 +56,7 @@
             this.txt_UpdatedBy = new System.Windows.Forms.TextBox();
             this.txt_CreatedBy = new System.Windows.Forms.TextBox();
             this.txt_CreatedAt = new System.Windows.Forms.TextBox();
+            this.chk_IsAuctionBuyer = new System.Windows.Forms.CheckBox();
             acc_IDLabel = new System.Windows.Forms.Label();
             cust_AddressLabel = new System.Windows.Forms.Label();
             cust_PhoneLabel = new System.Windows.Forms.Label();
@@ -73,7 +74,7 @@
             // acc_IDLabel
             // 
             acc_IDLabel.AutoSize = true;
-            acc_IDLabel.ForeColor = System.Drawing.Color.Linen;
+            acc_IDLabel.ForeColor = System.Drawing.Color.Black;
             acc_IDLabel.Location = new System.Drawing.Point(603, 148);
             acc_IDLabel.Name = "acc_IDLabel";
             acc_IDLabel.Size = new System.Drawing.Size(124, 25);
@@ -83,7 +84,7 @@
             // cust_AddressLabel
             // 
             cust_AddressLabel.AutoSize = true;
-            cust_AddressLabel.ForeColor = System.Drawing.Color.Linen;
+            cust_AddressLabel.ForeColor = System.Drawing.Color.Black;
             cust_AddressLabel.Location = new System.Drawing.Point(202, 294);
             cust_AddressLabel.Name = "cust_AddressLabel";
             cust_AddressLabel.Size = new System.Drawing.Size(100, 25);
@@ -93,7 +94,7 @@
             // cust_PhoneLabel
             // 
             cust_PhoneLabel.AutoSize = true;
-            cust_PhoneLabel.ForeColor = System.Drawing.Color.Linen;
+            cust_PhoneLabel.ForeColor = System.Drawing.Color.Black;
             cust_PhoneLabel.Location = new System.Drawing.Point(202, 258);
             cust_PhoneLabel.Name = "cust_PhoneLabel";
             cust_PhoneLabel.Size = new System.Drawing.Size(72, 25);
@@ -103,7 +104,7 @@
             // cust_NameLabel
             // 
             cust_NameLabel.AutoSize = true;
-            cust_NameLabel.ForeColor = System.Drawing.Color.Linen;
+            cust_NameLabel.ForeColor = System.Drawing.Color.Black;
             cust_NameLabel.Location = new System.Drawing.Point(202, 222);
             cust_NameLabel.Name = "cust_NameLabel";
             cust_NameLabel.Size = new System.Drawing.Size(78, 25);
@@ -113,7 +114,7 @@
             // cust_IDLabel
             // 
             cust_IDLabel.AutoSize = true;
-            cust_IDLabel.ForeColor = System.Drawing.Color.Linen;
+            cust_IDLabel.ForeColor = System.Drawing.Color.Black;
             cust_IDLabel.Location = new System.Drawing.Point(202, 186);
             cust_IDLabel.Name = "cust_IDLabel";
             cust_IDLabel.Size = new System.Drawing.Size(78, 25);
@@ -123,7 +124,7 @@
             // parent_IDLabel
             // 
             parent_IDLabel.AutoSize = true;
-            parent_IDLabel.ForeColor = System.Drawing.Color.Linen;
+            parent_IDLabel.ForeColor = System.Drawing.Color.Black;
             parent_IDLabel.Location = new System.Drawing.Point(202, 148);
             parent_IDLabel.Name = "parent_IDLabel";
             parent_IDLabel.Size = new System.Drawing.Size(87, 25);
@@ -134,7 +135,7 @@
             // 
             label4.AutoSize = true;
             label4.Cursor = System.Windows.Forms.Cursors.Default;
-            label4.ForeColor = System.Drawing.Color.BlanchedAlmond;
+            label4.ForeColor = System.Drawing.Color.Black;
             label4.ImeMode = System.Windows.Forms.ImeMode.NoControl;
             label4.Location = new System.Drawing.Point(51, 683);
             label4.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
@@ -149,7 +150,7 @@
             // 
             label3.AutoSize = true;
             label3.Cursor = System.Windows.Forms.Cursors.Default;
-            label3.ForeColor = System.Drawing.Color.BlanchedAlmond;
+            label3.ForeColor = System.Drawing.Color.Black;
             label3.ImeMode = System.Windows.Forms.ImeMode.NoControl;
             label3.Location = new System.Drawing.Point(558, 639);
             label3.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
@@ -164,7 +165,7 @@
             // 
             label2.AutoSize = true;
             label2.Cursor = System.Windows.Forms.Cursors.Default;
-            label2.ForeColor = System.Drawing.Color.BlanchedAlmond;
+            label2.ForeColor = System.Drawing.Color.Black;
             label2.ImeMode = System.Windows.Forms.ImeMode.NoControl;
             label2.Location = new System.Drawing.Point(558, 683);
             label2.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
@@ -179,7 +180,7 @@
             // 
             label1.AutoSize = true;
             label1.Cursor = System.Windows.Forms.Cursors.Default;
-            label1.ForeColor = System.Drawing.Color.BlanchedAlmond;
+            label1.ForeColor = System.Drawing.Color.Black;
             label1.ImeMode = System.Windows.Forms.ImeMode.NoControl;
             label1.Location = new System.Drawing.Point(51, 639);
             label1.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
@@ -359,12 +360,24 @@
             this.txt_CreatedAt.TabIndex = 55;
             this.txt_CreatedAt.Tag = "Created_At";
             // 
+            // chk_IsAuctionBuyer
+            // 
+            this.chk_IsAuctionBuyer.AutoSize = true;
+            this.chk_IsAuctionBuyer.CheckAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.chk_IsAuctionBuyer.Location = new System.Drawing.Point(761, 221);
+            this.chk_IsAuctionBuyer.Name = "chk_IsAuctionBuyer";
+            this.chk_IsAuctionBuyer.Size = new System.Drawing.Size(127, 29);
+            this.chk_IsAuctionBuyer.TabIndex = 63;
+            this.chk_IsAuctionBuyer.Text = "حساب مزارع";
+            this.chk_IsAuctionBuyer.UseVisualStyleBackColor = true;
+            // 
             // Customers
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.BackColor = System.Drawing.Color.MediumBlue;
+            this.BackColor = System.Drawing.SystemColors.ActiveCaption;
             this.ClientSize = new System.Drawing.Size(1067, 744);
+            this.Controls.Add(this.chk_IsAuctionBuyer);
             this.Controls.Add(label4);
             this.Controls.Add(label3);
             this.Controls.Add(label2);
@@ -387,6 +400,7 @@
             this.Controls.Add(this.cust_Address);
             this.Controls.Add(acc_IDLabel);
             this.Controls.Add(this.acc_ID);
+            this.Cursor = System.Windows.Forms.Cursors.Default;
             this.Margin = new System.Windows.Forms.Padding(4);
             this.Name = "Customers";
             this.Text = "نهيئة العملاء";
@@ -417,5 +431,6 @@
         private System.Windows.Forms.DataGridViewCheckBoxColumn Is_Default;
         private System.Windows.Forms.DataGridViewCheckBoxColumn Is_Frozen;
         private System.Windows.Forms.DataGridViewTextBoxColumn Cur_ID;
+        private System.Windows.Forms.CheckBox chk_IsAuctionBuyer;
     }
 }

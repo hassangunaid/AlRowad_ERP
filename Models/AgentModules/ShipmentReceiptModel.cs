@@ -14,7 +14,34 @@ namespace AlRowad_ERP.Models
         public decimal Total_Estimated { get; set; }
         public int Created_By { get; set; }
         public int Updated_By { get; set; }
+        public string Status_Code { get; set; }
     }
+    public class ShipmentReceiptReportDto
+    {
+        public int Shipment_ID { get; set; }
+        public string Shipment_Code { get; set; }
+        public DateTime Receipt_Date { get; set; }
+        public string Status_Code { get; set; }
+        public string Driver_Name { get; set; }
+        public string Vehicle_Number { get; set; }
+        public string Driver_Phone { get; set; }
+        public string Header_Notes { get; set; }
+        public decimal Total_Estimated_Value { get; set; }
+
+        public string Farmer_ID { get; set; }
+        public string Farmer_Name { get; set; }
+        public int Item_ID { get; set; }
+        public string Item_Name { get; set; }
+        public int Unit_ID { get; set; }
+        public string Unit_Name { get; set; }
+        public decimal Quantity { get; set; }
+        public decimal Estimated_Discount { get; set; }
+        public decimal Net_Quantity { get; set; }
+        public decimal Estimated_Price { get; set; }
+        public decimal Estimated_Total { get; set; }
+        public string Line_Notes { get; set; }
+    }
+
 
     public class ShipmentReceiptDetailDto
     {

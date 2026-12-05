@@ -310,7 +310,7 @@ namespace AlRowad_ERP.UI.Reports
                     Tag = currencyTitle
                 };
 
-                AlRowadDataGridView dgvCurrency = new AlRowadDataGridView
+                AlRowad_ERP.UI.Controls.AlRowadDataGridView dgvCurrency = new AlRowad_ERP.UI.Controls.AlRowadDataGridView
                 {
                     Dock = DockStyle.Fill,
                     ReadOnly = true,

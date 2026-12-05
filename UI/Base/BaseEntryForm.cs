@@ -209,6 +209,8 @@ namespace AlRowad_ERP.UI.Base
                 }
             }
         }
+        // داخل العقود السيادية (Async Contracts) أو العمليات الأساسية:
+        protected virtual void OnPrint() { }
 
         public virtual async void OnDelete()
         {
@@ -270,6 +272,7 @@ namespace AlRowad_ERP.UI.Base
                 MainToolBar.btn_Search.Click += (s, ev) => OnSearch();
                 MainToolBar.btn_Close.Click += (s, ev) => OnClose();
                 MainToolBar.btn_AddFrom.Click += (s, ev) => OnAddFrom();
+                MainToolBar.btn_Print.Click += (s, ev) => OnPrint();
             }
 
             if (SettingsToolBar != null)

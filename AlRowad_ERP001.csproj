@@ -196,6 +196,7 @@
     <Reference Include="WindowsBase" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="AlRowadERP\UI\Controls.cs" />
     <Compile Include="AlRowad_ERPDataSet.Designer.cs">
       <AutoGen>True</AutoGen>
       <DesignTime>True</DesignTime>
@@ -223,6 +224,7 @@
     <Compile Include="Models\JournalHeaderModel.cs" />
     <Compile Include="Models\CustomerCurrencyDto.cs" />
     <Compile Include="Models\Reports\AccountStatementDto.cs" />
+    <Compile Include="System\Windows\Forms\AlRowadDataGridView.cs" />
     <Compile Include="UI\Controls\AlRowadAccountsGrid.cs">
       <SubType>Component</SubType>
     </Compile>
@@ -498,6 +500,7 @@
     <EmbeddedResource Include="Reports\Templates\121213.rdlc">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </EmbeddedResource>
+    <EmbeddedResource Include="Reports\Templates\Rpt_ShipmentReceipt.rdlc" />
     <EmbeddedResource Include="Reports\Templates\Rpt_AccountStatement.rdlc">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </EmbeddedResource>

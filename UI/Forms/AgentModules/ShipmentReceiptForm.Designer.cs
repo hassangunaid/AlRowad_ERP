@@ -41,7 +41,7 @@
             this.dtp_Receipt_Date = new AlRowad_ERP.UI.Controls.AlRowadDateTextBox();
             this.txt_Shipment_ID = new System.Windows.Forms.TextBox();
             this.رقم_المستند = new System.Windows.Forms.Label();
-            this.comboBox1 = new System.Windows.Forms.ComboBox();
+            this.Status_Code = new System.Windows.Forms.ComboBox();
             this.اسم_السائق = new System.Windows.Forms.Label();
             this.التاريخ = new System.Windows.Forms.Label();
             this.حالة_المستند = new System.Windows.Forms.Label();
@@ -72,6 +72,7 @@
             this.Col_Estimated_Price = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Col_Estimated_Total = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Col_Notes = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.alRowadToolBar1 = new AlRowad_ERP.UI.Controls.AlRowadToolBar();
             label4 = new System.Windows.Forms.Label();
             label3 = new System.Windows.Forms.Label();
             label2 = new System.Windows.Forms.Label();
@@ -170,14 +171,14 @@
             this.رقم_المستند.TabIndex = 3;
             this.رقم_المستند.Text = "رقم المستند";
             // 
-            // comboBox1
+            // Status_Code
             // 
-            this.comboBox1.FormattingEnabled = true;
-            this.comboBox1.Location = new System.Drawing.Point(1359, 113);
-            this.comboBox1.Margin = new System.Windows.Forms.Padding(4);
-            this.comboBox1.Name = "comboBox1";
-            this.comboBox1.Size = new System.Drawing.Size(160, 33);
-            this.comboBox1.TabIndex = 4;
+            this.Status_Code.FormattingEnabled = true;
+            this.Status_Code.Location = new System.Drawing.Point(1359, 113);
+            this.Status_Code.Margin = new System.Windows.Forms.Padding(4);
+            this.Status_Code.Name = "Status_Code";
+            this.Status_Code.Size = new System.Drawing.Size(160, 33);
+            this.Status_Code.TabIndex = 4;
             // 
             // اسم_السائق
             // 
@@ -462,11 +463,21 @@
             this.Col_Notes.Name = "Col_Notes";
             this.Col_Notes.Width = 170;
             // 
+            // alRowadToolBar1
+            // 
+            this.alRowadToolBar1.BackColor = System.Drawing.Color.Transparent;
+            this.alRowadToolBar1.Cursor = System.Windows.Forms.Cursors.PanNW;
+            this.alRowadToolBar1.Location = new System.Drawing.Point(285, 23);
+            this.alRowadToolBar1.Name = "alRowadToolBar1";
+            this.alRowadToolBar1.Size = new System.Drawing.Size(984, 53);
+            this.alRowadToolBar1.TabIndex = 84;
+            // 
             // ShipmentReceiptForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1613, 1050);
+            this.Controls.Add(this.alRowadToolBar1);
             this.Controls.Add(this.dgv_Details);
             this.Controls.Add(this.txt_Total_Estimated);
             this.Controls.Add(this.txt_Driver_Phone);
@@ -487,7 +498,7 @@
             this.Controls.Add(this.حالة_المستند);
             this.Controls.Add(this.التاريخ);
             this.Controls.Add(this.اسم_السائق);
-            this.Controls.Add(this.comboBox1);
+            this.Controls.Add(this.Status_Code);
             this.Controls.Add(this.رقم_المستند);
             this.Controls.Add(this.txt_Shipment_ID);
             this.Controls.Add(this.dtp_Receipt_Date);
@@ -506,7 +517,7 @@
         private UI.Controls.AlRowadDateTextBox dtp_Receipt_Date;
         private System.Windows.Forms.TextBox txt_Shipment_ID;
         private System.Windows.Forms.Label رقم_المستند;
-        private System.Windows.Forms.ComboBox comboBox1;
+        private System.Windows.Forms.ComboBox Status_Code;
         private System.Windows.Forms.Label اسم_السائق;
         private System.Windows.Forms.Label التاريخ;
         private System.Windows.Forms.Label حالة_المستند;
@@ -538,5 +549,6 @@
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Estimated_Price;
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Estimated_Total;
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Notes;
+        private UI.Controls.AlRowadToolBar alRowadToolBar1;
     }
 }
