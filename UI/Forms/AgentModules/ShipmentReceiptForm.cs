@@ -493,22 +493,28 @@ namespace AlRowad_ERP.Forms
 
                 var extraParams = new Dictionary<string, string>
                 {
-                    ["ShipmentCode"] = txt_Shipment_Code.Text.Trim(),
-                    ["ReceiptDate"] = dtp_Receipt_Date.DateValue.ToString("yyyy/MM/dd"),
+                    // تأكد من تمرير النص الفارغ إذا كان Null لتجنب خطأ Missing Value
+                    ["ShipmentCode"] = txt_Shipment_Code.Text.Trim() ?? string.Empty,
+                    ["ReceiptDate"] = dtp_Receipt_Date.DateValue.ToString("yyyy/MM/dd") ?? string.Empty,
                     ["StatusName"] = Status_Code?.Text ?? string.Empty,
-                    ["DriverName"] = txt_Driver_Name.Text.Trim(),
-                    ["VehicleNumber"] = txt_Vehicle_Number.Text.Trim(),
-                    ["DriverPhone"] = txt_Driver_Phone.Text.Trim(),
-                    ["Notes"] = txt_Notes.Text.Trim()
+                    ["DriverName"] = txt_Driver_Name.Text.Trim() ?? string.Empty,
+                    ["VehicleNumber"] = txt_Vehicle_Number.Text.Trim() ?? string.Empty,
+                    ["DriverPhone"] = txt_Driver_Phone.Text.Trim() ?? string.Empty,
+                    ["Notes"] = txt_Notes.Text.Trim() ?? string.Empty,
+
+                    // تمرير عنوان التبويب إذا رغبت في استخدامه في التقرير
+                    ["TabTitle"] = tabTitle
                 };
 
-                await Frm_ReportViewer.OpenReportTabAsync(
-                    "Rpt_ShipmentReceipt.rdlc",
+                // التعديل هنا: استدعاء LoadDynamicMasterReportAsync بدلاً من OpenReportTabAsync
+                // نمرر اسم التقرير الفرعي (Rpt_ShipmentContent.rdlc) الذي يحتوي على الجدول فقط
+                // استدعاء نقطة الدخول الساكنة بدلاً من الدالة النسخية
+                await Frm_ReportViewer.OpenDynamicMasterReportTabAsync(
+                    "Rpt_ShipmentContent.rdlc",
                     "Rpt_ShipmentReceipt",
                     reportData,
                     officialTitle,
-                    extraParams,
-                    tabTitle);
+                    extraParams);
             }
             catch (Exception ex)
             {

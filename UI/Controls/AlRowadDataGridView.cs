@@ -99,21 +99,22 @@ namespace AlRowad_ERP.UI.Controls
             }
         }
 
-        // ==========================================
-        // اعتراض المفاتيح (Enter للتحرك و F9 للبحث)
+// ==========================================
+        // اعتراض المفاتيح (Enter للتحرك، F9 للبحث، ومفاتيح الحذف والتعديل)
         // ==========================================
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            // 1. مفتاح الإدخال (Enter) للتنقل
             if (keyData == Keys.Enter)
             {
                 return this.ProcessTabKey(Keys.Tab);
             }
 
+            // 2. مفتاح البحث (F9)
             if (keyData == Keys.F9)
             {
                 if (this.CurrentCell != null)
                 {
-                    // إنهاء أي تعديل نصي معلق في الخلية قبل فتح شاشة البحث بقوة
                     if (this.IsCurrentCellInEditMode)
                     {
                         this.EndEdit();
@@ -121,12 +122,42 @@ namespace AlRowad_ERP.UI.Controls
 
                     OnF9Pressed?.Invoke(this, new DataGridViewCellEventArgs(this.CurrentCell.ColumnIndex, this.CurrentCell.RowIndex));
                 }
-                return true; // إيقاف السلوك الافتراضي
+                return true;
+            }
+
+            // 3. مفتاح (Delete) لإفراغ الخلية بالكامل (دون حذف السطر)
+            if (keyData == Keys.Delete && !this.IsCurrentCellInEditMode)
+            {
+                if (!this.ReadOnly && this.CurrentCell != null && !this.CurrentCell.ReadOnly)
+                {
+                    this.CurrentCell.Value = DBNull.Value;
+                    this.EndEdit();
+                    this.NotifyCurrentCellDirty(true); // لإجبار الشبكة على استشعار التفريغ وتحديث الخلايا المرتبطة
+                }
+                return true;
+            }
+
+            // 4. مفتاح (Backspace) للدخول في الخلية وحذف آخر حرف/رقم فقط
+            if ((keyData == Keys.Delete || keyData == Keys.Back) && !this.IsCurrentCellInEditMode)
+            {
+                if (!this.ReadOnly && this.CurrentCell != null && !this.CurrentCell.ReadOnly)
+                {
+                    // إجبار الدخول في وضع التعديل
+                    this.BeginEdit(true);
+
+                    // التقاط أداة التعديل (TextBox) لمعالجة النص
+                    if (this.EditingControl is TextBox txt && txt.Text.Length > 0)
+                    {
+                        // حذف آخر حرف ووضع المؤشر في نهاية النص
+                        txt.Text = txt.Text.Substring(0, txt.Text.Length - 1);
+                        txt.SelectionStart = txt.Text.Length;
+                    }
+                    return true;
+                }
             }
 
             return base.ProcessCmdKey(ref msg, keyData);
         }
-
         // أضف هذا التجاوز (Override) داخل كلاس AlRowadDataGridView
         protected override void OnColumnAdded(DataGridViewColumnEventArgs e)
         {

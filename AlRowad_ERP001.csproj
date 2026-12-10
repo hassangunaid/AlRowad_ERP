@@ -204,6 +204,7 @@
     </Compile>
     <Compile Include="Core\CurrencyTafqeetHelper.cs" />
     <Compile Include="Data\AgentModules\DriverRepository.cs" />
+    <Compile Include="Data\AgentModules\ShipmentEvaluationRepository.cs" />
     <Compile Include="Data\AgentModules\ShipmentReceiptRepository.cs" />
     <Compile Include="Data\AgentModules\AccountRepository.cs" />
     <Compile Include="Data\CompanyRepository.cs" />
@@ -239,6 +240,12 @@
     </Compile>
     <Compile Include="UI\Forms\Accounts\Frm_OpeningBalances.Designer.cs">
       <DependentUpon>Frm_OpeningBalances.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Forms\AgentModules\ShipmentEvaluationForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Forms\AgentModules\ShipmentEvaluationForm.Designer.cs">
+      <DependentUpon>ShipmentEvaluationForm.cs</DependentUpon>
     </Compile>
     <Compile Include="UI\Forms\Frm_CompanyInfo.cs">
       <SubType>Form</SubType>
@@ -497,28 +504,32 @@
     <Content Include="UI\Forms\VoucherForm.cs%27%27%27%27%27.txt" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Reports\Templates\121213.rdlc">
+    <EmbeddedResource Include="Reports\Templates\Rpt_AccountStatementContent.rdlc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports\Templates\Rpt_ShipmentEvaluationContent.rdlc" />
+    <EmbeddedResource Include="Reports\Templates\Rpt_ShipmentReceipt11.rdlc" />
+    <EmbeddedResource Include="Reports\Templates\Rpt_ShipmentContent.rdlc">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </EmbeddedResource>
-    <EmbeddedResource Include="Reports\Templates\Rpt_ShipmentReceipt.rdlc" />
     <EmbeddedResource Include="Reports\Templates\Rpt_AccountStatement.rdlc">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </EmbeddedResource>
-    <EmbeddedResource Include="Reports\Templates\Master Report Template.rdlc" />
+    <EmbeddedResource Include="Reports\Templates\Rpt_Master.rdlc" />
     <EmbeddedResource Include="UI\Controls\AlRowadSettingsToolBar.resx">
       <DependentUpon>AlRowadSettingsToolBar.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Forms\Accounts\Frm_OpeningBalances.resx">
       <DependentUpon>Frm_OpeningBalances.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="UI\Forms\AgentModules\ShipmentEvaluationForm.resx">
+      <DependentUpon>ShipmentEvaluationForm.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="UI\Forms\Frm_CompanyInfo.resx">
       <DependentUpon>Frm_CompanyInfo.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Reports\Form\Frm_ReportViewer.resx">
       <DependentUpon>Frm_ReportViewer.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Reports\Templates\1212.rdlc">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Controls\AlRowadDateTextBox.resx">
       <DependentUpon>AlRowadDateTextBox.cs</DependentUpon>

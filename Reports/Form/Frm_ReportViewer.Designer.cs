@@ -15,12 +15,14 @@
 
         private void InitializeComponent()
         {
-            this.tabControlReports = new System.Windows.Forms.TabControl();
             this.SuspendLayout();
             // 
             // tabControlReports
             // 
-            this.tabControlReports.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tabControlReports = new System.Windows.Forms.TabControl();
+
+            this.SuspendLayout();
+            
             this.tabControlReports.Font = new System.Drawing.Font("Arial", 10F, System.Drawing.FontStyle.Bold);
             this.tabControlReports.Location = new System.Drawing.Point(0, 0);
             this.tabControlReports.Name = "tabControlReports";

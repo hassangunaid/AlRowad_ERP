@@ -678,6 +678,9 @@ namespace AlRowad_ERP.UI.Reports
         // =========================================================
         // 9. الطباعة الرسمية RDLC: فصل اسم التقرير الرسمي عن عنوان التبويب ودعم تعدد التقارير غير المقيد
         // =========================================================
+        // =========================================================
+        // 9. الطباعة الرسمية RDLC عبر معمارية (التقرير الأب / التقرير الفرعي)
+        // =========================================================
         private async void btnPrintOfficial_Click(object sender, EventArgs e)
         {
             if (_currentStatementData == null || _currentStatementData.Count == 0)
@@ -688,28 +691,30 @@ namespace AlRowad_ERP.UI.Reports
 
             try
             {
-                // 1. الاسم الرسمي للتقرير (يظهر في منتصف الورقة أعلى التواريخ)
-                string officialReportTitle = "تقرير كشف حساب تفصيلي";
+                // 1. الاسم الرسمي للتقرير (يظهر في منتصف الترويسة)
+                string officialReportTitle = "كشف حساب تفصيلي";
 
-                // 2. عنوان التبويب في شاشة العارض (لتمييز التبويبات عند فتح أكثر من كشف حساب)
-                string tabHeaderTitle = $"كشف حساب: {txtAccountName.Text}";
-
+                // 2. تجهيز المعاملات الإضافية التي ستُرسل للتقرير الأب (Master)
                 var extraParams = new Dictionary<string, string>
                 {
-                    ["FromDate"] = dtpFrom.DateValue.ToString("yyyy-MM-dd"),
-                    ["ToDate"] = dtpTo.DateValue.ToString("yyyy-MM-dd")
+                    ["FromDate"] = dtpFrom.DateValue.ToString("yyyy/MM/dd"),
+                    ["ToDate"] = dtpTo.DateValue.ToString("yyyy/MM/dd"),
+                    // يمكنك تمرير اسم الحساب هنا إذا أردت ظهوره كمعلومة إضافية في الترويسة 
+                    ["AccountName"] = txtAccountName.Text.Trim()
                 };
 
+                // اسم مجموعة البيانات كما هو مُعرف في التقرير الفرعي
                 string dataSetName = "Rpt_AccountStatement";
 
-                // 🌟 استدعاء العارض المركزي غير المقيد مع تمرير اسم التقرير وعنوان التبويب منفصلين
-                await Frm_ReportViewer.OpenReportTabAsync(
-                    "Rpt_AccountStatement.rdlc",
+                // 🌟 استدعاء العارض المركزي عبر المحرك الديناميكي الجديد
+                // لاحظ أننا نمرر اسم التقرير الفرعي (Rpt_AccountStatementContent.rdlc) 
+                // الذي يحتوي على الجداول فقط.
+                await Frm_ReportViewer.OpenDynamicMasterReportTabAsync(
+                    "Rpt_AccountStatementContent.rdlc",
                     dataSetName,
                     _currentStatementData,
                     officialReportTitle,
-                    extraParams,
-                    tabHeaderTitle);
+                    extraParams);
             }
             catch (Exception ex)
             {
