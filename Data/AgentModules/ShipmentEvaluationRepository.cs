@@ -27,18 +27,46 @@ namespace AlRowad_ERP.Data
         {
             return $@"
                 SELECT 
-                    {SystemConstants.Columns.Shipment_ID} AS [المعرف],
-                    {SystemConstants.Columns.Shipment_Code} AS [رقم الحمولة],
-                    {SystemConstants.Columns.Receipt_Date} AS [التاريخ],
-                    {SystemConstants.Columns.Driver_Name} AS [اسم السائق],
-                    Status_Code AS [الحالة]
-                FROM {SystemConstants.Tables.Shipment_Receipt_Headers}
-                WHERE Is_Deleted = 0 
-                  -- 🌟 الحل هنا: تمت إضافة 'UNDER_EVALUATION' للقائمة
-                  AND Status_Code IN ('ESTIMATED', 'EVALUATED', 'UNDER_EVALUATION')
-                ORDER BY {SystemConstants.Columns.Shipment_ID} DESC";
+                    H.{SystemConstants.Columns.Shipment_ID} AS [المعرف],
+                    H.{SystemConstants.Columns.Shipment_Code} AS [رقم الحمولة],
+                    H.{SystemConstants.Columns.Receipt_Date} AS [التاريخ],
+                    H.{SystemConstants.Columns.Driver_Name} AS [اسم السائق],
+                    CASE 
+                        WHEN (
+                            SELECT COUNT(*) 
+                            FROM {SystemConstants.Tables.Shipment_Receipt_Details} D 
+                            WHERE D.{SystemConstants.Columns.Shipment_ID} = H.{SystemConstants.Columns.Shipment_ID}
+                        ) > 0
+                        AND (
+                            SELECT COUNT(*) 
+                            FROM {SystemConstants.Tables.Shipment_Receipt_Details} D 
+                            WHERE D.{SystemConstants.Columns.Shipment_ID} = H.{SystemConstants.Columns.Shipment_ID} 
+                              AND ISNULL(D.Is_Invoiced_To_Farmer, 0) = 1
+                        ) = (
+                            SELECT COUNT(*) 
+                            FROM {SystemConstants.Tables.Shipment_Receipt_Details} D 
+                            WHERE D.{SystemConstants.Columns.Shipment_ID} = H.{SystemConstants.Columns.Shipment_ID}
+                        )
+                        THEN N'تم الإنزال كلياً (INVOICED)'
+                        WHEN EXISTS (
+                            SELECT 1 
+                            FROM {SystemConstants.Tables.Shipment_Receipt_Details} D 
+                            WHERE D.{SystemConstants.Columns.Shipment_ID} = H.{SystemConstants.Columns.Shipment_ID} 
+                              AND ISNULL(D.Is_Invoiced_To_Farmer, 0) = 1
+                        ) OR H.Status_Code = N'PARTIALLY_INVOICED'
+                        THEN N'إنزال جزئي (PARTIALLY_INVOICED)'
+                        WHEN H.Status_Code = N'EVALUATED'
+                        THEN N'مقيّم فعلياً (EVALUATED)'
+                        WHEN H.Status_Code = N'UNDER_EVALUATION'
+                        THEN N'تحت التقييم (UNDER_EVALUATION)'
+                        ELSE N'تقديري (ESTIMATED)'
+                    END AS [حالة التقييم والإنزال],
+                    ISNULL(H.{SystemConstants.Columns.Total_Actual_Value}, 0) AS [الإجمالي الفعلي]
+                FROM {SystemConstants.Tables.Shipment_Receipt_Headers} H
+                WHERE ISNULL(H.Is_Deleted, 0) = 0
+                ORDER BY H.{SystemConstants.Columns.Shipment_ID} DESC";
         }
-
+            
 
         public async Task<List<ShipmentEvaluationReportDto>> GetShipmentEvaluationReportDataAsync(int shipmentId)
         {

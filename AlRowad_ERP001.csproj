@@ -203,14 +203,16 @@
       <DependentUpon>AlRowad_ERPDataSet.xsd</DependentUpon>
     </Compile>
     <Compile Include="Core\CurrencyTafqeetHelper.cs" />
+    <Compile Include="Data\AgentModules\FarmerInvoiceRepository.cs" />
     <Compile Include="Data\AgentModules\DriverRepository.cs" />
     <Compile Include="Data\AgentModules\ShipmentEvaluationRepository.cs" />
     <Compile Include="Data\AgentModules\ShipmentReceiptRepository.cs" />
-    <Compile Include="Data\AgentModules\AccountRepository.cs" />
+    <Compile Include="Data\AgentModules\AgencySettingsRepository.cs" />
     <Compile Include="Data\CompanyRepository.cs" />
     <Compile Include="Infrastructure\Database\DatabasePatcher.cs" />
     <Compile Include="Infrastructure\Services\AutoBackupScheduler.cs" />
     <Compile Include="Infrastructure\Services\BackupEngine.cs" />
+    <Compile Include="Models\AgentModules\FarmerInvoiceModel.cs" />
     <Compile Include="Models\AgentModules\ShipmentReceiptModel.cs" />
     <Compile Include="Models\CompanyInfoDto.cs" />
     <Compile Include="Reports\Data\ReportAccountRepository.cs" />
@@ -246,6 +248,12 @@
     </Compile>
     <Compile Include="UI\Forms\AgentModules\ShipmentEvaluationForm.Designer.cs">
       <DependentUpon>ShipmentEvaluationForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Forms\AgentModules\FarmerInvoiceForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Forms\AgentModules\FarmerInvoiceForm.Designer.cs">
+      <DependentUpon>FarmerInvoiceForm.cs</DependentUpon>
     </Compile>
     <Compile Include="UI\Forms\Frm_CompanyInfo.cs">
       <SubType>Form</SubType>
@@ -429,6 +437,12 @@
     <Compile Include="UI\HelpForms\DevelopmentLauncherForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="UI\HelpForms\Frm_FarmerInvoiceSourceDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\HelpForms\Frm_FarmerInvoiceSourceDialog.Designer.cs">
+      <DependentUpon>Frm_FarmerInvoiceSourceDialog.cs</DependentUpon>
+    </Compile>
     <Compile Include="UI\HelpForms\UniversalSearchForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -525,6 +539,9 @@
     <EmbeddedResource Include="UI\Forms\AgentModules\ShipmentEvaluationForm.resx">
       <DependentUpon>ShipmentEvaluationForm.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="UI\Forms\AgentModules\FarmerInvoiceForm.resx">
+      <DependentUpon>FarmerInvoiceForm.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="UI\Forms\Frm_CompanyInfo.resx">
       <DependentUpon>Frm_CompanyInfo.cs</DependentUpon>
     </EmbeddedResource>
@@ -606,6 +623,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Reports\Views\Frm_AccountStatement.resx">
       <DependentUpon>Frm_AccountStatement.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\HelpForms\Frm_FarmerInvoiceSourceDialog.resx">
+      <DependentUpon>Frm_FarmerInvoiceSourceDialog.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Settings\FrmBackupSettings.resx">
       <DependentUpon>FrmBackupSettings.cs</DependentUpon>

@@ -37,6 +37,7 @@
             this.btn_Print = new FontAwesome.Sharp.IconButton();
             this.btn_Close = new FontAwesome.Sharp.IconButton();
             this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
+            this.tree_form = new FontAwesome.Sharp.IconButton();
             this.SuspendLayout();
             // 
             // btn_Save
@@ -158,9 +159,23 @@
             this.toolTip1.SetToolTip(this.btn_Close, "خروج");
             this.btn_Close.UseVisualStyleBackColor = true;
             // 
+            // tree_form
+            // 
+            this.tree_form.AccessibleName = "شجرة النظام";
+            this.tree_form.IconChar = FontAwesome.Sharp.IconChar.Flipboard;
+            this.tree_form.IconColor = System.Drawing.Color.Blue;
+            this.tree_form.IconFont = FontAwesome.Sharp.IconFont.Auto;
+            this.tree_form.Location = new System.Drawing.Point(174, 3);
+            this.tree_form.Name = "tree_form";
+            this.tree_form.Size = new System.Drawing.Size(53, 48);
+            this.tree_form.TabIndex = 10;
+            this.toolTip1.SetToolTip(this.tree_form, " شجرة النظام");
+            this.tree_form.UseVisualStyleBackColor = true;
+            // 
             // AlRowadToolBar
             // 
             this.BackColor = System.Drawing.Color.Transparent;
+            this.Controls.Add(this.tree_form);
             this.Controls.Add(this.btn_Close);
             this.Controls.Add(this.btn_Print);
             this.Controls.Add(this.btn_Cancel);
@@ -177,5 +192,7 @@
             this.ResumeLayout(false);
 
         }
+
+        public FontAwesome.Sharp.IconButton tree_form;
     }
 }

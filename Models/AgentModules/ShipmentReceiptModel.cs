@@ -46,27 +46,6 @@ namespace AlRowad_ERP.Models
     }
 
 
-    public class ShipmentEvaluationDetailDto
-    {
-        public int Shipment_ID { get; set; }
-        public string Farmer_ID { get; set; }
-        public string Farmer_Name { get; set; }
-        public int Item_ID { get; set; }
-        public string Item_Name { get; set; }
-        public int Unit_ID { get; set; }
-        public string Unit_Name { get; set; }
-        public decimal Quantity { get; set; }
-
-        // للعرض والمراجعة
-        public decimal Estimated_Price { get; set; }
-
-        // للإدخال والتقييم
-        public decimal Actual_Price { get; set; }
-        public decimal Discount_Numeric { get; set; }
-        public decimal Extra_Expense { get; set; }
-        public decimal Net_Amount { get; set; }
-        public string Notes { get; set; }
-    }
 
 
     public class ShipmentReceiptReportDto
@@ -94,7 +73,30 @@ namespace AlRowad_ERP.Models
         public decimal Estimated_Total { get; set; }
         public string Line_Notes { get; set; }
     }
+    public class ShipmentEvaluationDetailDto
+    {
+        public int Shipment_ID { get; set; }
+        public string Farmer_ID { get; set; }
+        public string Farmer_Name { get; set; }
+        public int Item_ID { get; set; }
+        public string Item_Name { get; set; }
+        public int Unit_ID { get; set; }
+        public string Unit_Name { get; set; }
+        public decimal Quantity { get; set; }
 
+        // للعرض والمراجعة
+        public decimal Estimated_Price { get; set; }
+
+        // للإدخال والتقييم
+        public decimal Actual_Price { get; set; }
+        public decimal Discount_Numeric { get; set; }
+        public decimal Extra_Expense { get; set; }
+        public decimal Net_Amount { get; set; }
+        public string Notes { get; set; }
+
+        // مؤشر الفوترة لتلوين السطر المنزّل في فاتورة المزارع
+        public bool Is_Invoiced_To_Farmer { get; set; }
+    }
 
     public class ShipmentReceiptDetailDto
     {
@@ -110,5 +112,10 @@ namespace AlRowad_ERP.Models
         public decimal Estimated_Price { get; set; }
         public decimal Estimated_Total { get; set; }
         public string Notes { get; set; }
+
+        // حقول التتبع البصري من مرحلة التقييم الفعلي وفاتورة المزارع
+        public decimal Actual_Price { get; set; }
+        public bool Is_Invoiced_To_Farmer { get; set; }
     }
+
 }

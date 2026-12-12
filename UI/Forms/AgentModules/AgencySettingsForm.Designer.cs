@@ -2,15 +2,8 @@
 {
     partial class AgencySettingsForm
     {
-        /// <summary>
-        /// Required designer variable.
-        /// </summary>
         private System.ComponentModel.IContainer components = null;
 
-        /// <summary>
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -22,10 +15,6 @@
 
         #region Windows Form Designer generated code
 
-        /// <summary>
-        /// Required method for Designer support - do not modify
-        /// the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
             System.Windows.Forms.Label label18;
@@ -66,12 +55,53 @@
             this.txt_AccFarmerName = new System.Windows.Forms.TextBox();
             this.label15 = new System.Windows.Forms.Label();
             this.num_OfficeFee = new System.Windows.Forms.TextBox();
-            this.label13 = new System.Windows.Forms.Label();
-            this.label12 = new System.Windows.Forms.Label();
             this.label11 = new System.Windows.Forms.Label();
             this.num_BuyerFee = new System.Windows.Forms.TextBox();
             this.label10 = new System.Windows.Forms.Label();
             this.num_FarmerComm = new System.Windows.Forms.TextBox();
+            this.cmb_Office_Fee_Type = new System.Windows.Forms.ComboBox();
+            this.cmb_Buyer_Fee_Type = new System.Windows.Forms.ComboBox();
+            this.cmb_Farmer_Comm_Type = new System.Windows.Forms.ComboBox();
+            this.tabPage3 = new System.Windows.Forms.TabPage();
+            this.cmb_Marketer_Buyer_Commission_Type = new System.Windows.Forms.ComboBox();
+            this.cmb_Marketer_Other_Disc_Type = new System.Windows.Forms.ComboBox();
+            this.cmb_Marketer_Office_Disc_Type = new System.Windows.Forms.ComboBox();
+            this.cmb_Marketer_Agency_Disc_Type = new System.Windows.Forms.ComboBox();
+            this.lbl_Marketer_Buyer_Commission = new System.Windows.Forms.Label();
+            this.txt_Marketer_Buyer_Commission = new System.Windows.Forms.TextBox();
+            this.txt_Acc_Marketer_Buyer_Commission_ID = new System.Windows.Forms.TextBox();
+            this.txt_Acc_Marketer_Buyer_Commission_Name = new System.Windows.Forms.TextBox();
+            this.txt_Acc_Marketer_Other_Discount_ID = new System.Windows.Forms.TextBox();
+            this.txt_Acc_Marketer_Other_Discount_Name = new System.Windows.Forms.TextBox();
+            this.label34 = new System.Windows.Forms.Label();
+            this.label33 = new System.Windows.Forms.Label();
+            this.label32 = new System.Windows.Forms.Label();
+            this.txt_Acc_Marketer_Office_Discount_ID = new System.Windows.Forms.TextBox();
+            this.txt_Acc_Marketer_Agency_Discount_ID = new System.Windows.Forms.TextBox();
+            this.txt_Acc_Marketer_Trading_ID = new System.Windows.Forms.TextBox();
+            this.label24 = new System.Windows.Forms.Label();
+            this.txt_Acc_Marketer_Office_Discount_Name = new System.Windows.Forms.TextBox();
+            this.txt_Acc_Marketer_Agency_Discount_Name = new System.Windows.Forms.TextBox();
+            this.txt_Acc_Marketer_Trading_Name = new System.Windows.Forms.TextBox();
+            this.txt_Marketer_Other_Discount = new System.Windows.Forms.TextBox();
+            this.txt_Marketer_Office_Service_Discount = new System.Windows.Forms.TextBox();
+            this.txt_Marketer_Agency_Discount = new System.Windows.Forms.TextBox();
+            this.tabPage4 = new System.Windows.Forms.TabPage();
+            this.cmb_Marketer_Extra_Disc2_Type = new System.Windows.Forms.ComboBox();
+            this.cmb_Marketer_Extra_Disc1_Type = new System.Windows.Forms.ComboBox();
+            this.cmb_Zakat_Type = new System.Windows.Forms.ComboBox();
+            this.txt_Acc_Marketer_Extra_Discount_2_ID = new System.Windows.Forms.TextBox();
+            this.txt_Acc_Marketer_Extra_Discount_2_Name = new System.Windows.Forms.TextBox();
+            this.txt_Acc_Marketer_Extra_Discount_1_ID = new System.Windows.Forms.TextBox();
+            this.txt_Acc_Marketer_Extra_Discount_1_Name = new System.Windows.Forms.TextBox();
+            this.label36 = new System.Windows.Forms.Label();
+            this.txt_Marketer_Extra_Discount_2 = new System.Windows.Forms.TextBox();
+            this.label35 = new System.Windows.Forms.Label();
+            this.txt_Marketer_Extra_Discount_1 = new System.Windows.Forms.TextBox();
+            this.txt_Acc_Zakat_ID = new System.Windows.Forms.TextBox();
+            this.txt_Acc_Zakat_Name = new System.Windows.Forms.TextBox();
+            this.label31 = new System.Windows.Forms.Label();
+            this.num_Zakat_Percent = new System.Windows.Forms.TextBox();
             this.txt_UpdatedAt = new System.Windows.Forms.TextBox();
             this.txt_UpdatedBy = new System.Windows.Forms.TextBox();
             this.txt_CreatedBy = new System.Windows.Forms.TextBox();
@@ -83,6 +113,8 @@
             this.tabControl1.SuspendLayout();
             this.tabPage1.SuspendLayout();
             this.tabPage2.SuspendLayout();
+            this.tabPage3.SuspendLayout();
+            this.tabPage4.SuspendLayout();
             this.SuspendLayout();
             // 
             // label18
@@ -159,6 +191,8 @@
             // 
             this.tabControl1.Controls.Add(this.tabPage1);
             this.tabControl1.Controls.Add(this.tabPage2);
+            this.tabControl1.Controls.Add(this.tabPage3);
+            this.tabControl1.Controls.Add(this.tabPage4);
             this.tabControl1.Location = new System.Drawing.Point(5, 103);
             this.tabControl1.Margin = new System.Windows.Forms.Padding(4);
             this.tabControl1.Name = "tabControl1";
@@ -372,19 +406,20 @@
             this.tabPage2.Controls.Add(this.txt_AccFarmerName);
             this.tabPage2.Controls.Add(this.label15);
             this.tabPage2.Controls.Add(this.num_OfficeFee);
-            this.tabPage2.Controls.Add(this.label13);
-            this.tabPage2.Controls.Add(this.label12);
             this.tabPage2.Controls.Add(this.label11);
             this.tabPage2.Controls.Add(this.num_BuyerFee);
             this.tabPage2.Controls.Add(this.label10);
             this.tabPage2.Controls.Add(this.num_FarmerComm);
+            this.tabPage2.Controls.Add(this.cmb_Office_Fee_Type);
+            this.tabPage2.Controls.Add(this.cmb_Buyer_Fee_Type);
+            this.tabPage2.Controls.Add(this.cmb_Farmer_Comm_Type);
             this.tabPage2.Location = new System.Drawing.Point(4, 34);
             this.tabPage2.Margin = new System.Windows.Forms.Padding(4);
             this.tabPage2.Name = "tabPage2";
             this.tabPage2.Padding = new System.Windows.Forms.Padding(4);
             this.tabPage2.Size = new System.Drawing.Size(1152, 434);
             this.tabPage2.TabIndex = 1;
-            this.tabPage2.Text = "تهئية الوكالة";
+            this.tabPage2.Text = "تهئية الحراجات";
             this.tabPage2.UseVisualStyleBackColor = true;
             // 
             // chk_AllowOverride
@@ -493,26 +528,6 @@
             this.num_OfficeFee.Size = new System.Drawing.Size(143, 30);
             this.num_OfficeFee.TabIndex = 20;
             // 
-            // label13
-            // 
-            this.label13.AutoSize = true;
-            this.label13.Location = new System.Drawing.Point(793, 230);
-            this.label13.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            this.label13.Name = "label13";
-            this.label13.Size = new System.Drawing.Size(86, 25);
-            this.label13.TabIndex = 18;
-            this.label13.Text = "قيمة مضافه";
-            // 
-            // label12
-            // 
-            this.label12.AutoSize = true;
-            this.label12.Location = new System.Drawing.Point(798, 160);
-            this.label12.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            this.label12.Name = "label12";
-            this.label12.Size = new System.Drawing.Size(80, 25);
-            this.label12.TabIndex = 17;
-            this.label12.Text = "نسبة مئوية";
-            // 
             // label11
             // 
             this.label11.AutoSize = true;
@@ -548,6 +563,418 @@
             this.num_FarmerComm.Name = "num_FarmerComm";
             this.num_FarmerComm.Size = new System.Drawing.Size(143, 30);
             this.num_FarmerComm.TabIndex = 14;
+            // 
+            // cmb_Office_Fee_Type
+            // 
+            this.cmb_Office_Fee_Type.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmb_Office_Fee_Type.FormattingEnabled = true;
+            this.cmb_Office_Fee_Type.Location = new System.Drawing.Point(750, 296);
+            this.cmb_Office_Fee_Type.Name = "cmb_Office_Fee_Type";
+            this.cmb_Office_Fee_Type.Size = new System.Drawing.Size(125, 33);
+            this.cmb_Office_Fee_Type.TabIndex = 33;
+            // 
+            // cmb_Buyer_Fee_Type
+            // 
+            this.cmb_Buyer_Fee_Type.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmb_Buyer_Fee_Type.FormattingEnabled = true;
+            this.cmb_Buyer_Fee_Type.Location = new System.Drawing.Point(750, 227);
+            this.cmb_Buyer_Fee_Type.Name = "cmb_Buyer_Fee_Type";
+            this.cmb_Buyer_Fee_Type.Size = new System.Drawing.Size(125, 33);
+            this.cmb_Buyer_Fee_Type.TabIndex = 32;
+            // 
+            // cmb_Farmer_Comm_Type
+            // 
+            this.cmb_Farmer_Comm_Type.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmb_Farmer_Comm_Type.FormattingEnabled = true;
+            this.cmb_Farmer_Comm_Type.Location = new System.Drawing.Point(750, 158);
+            this.cmb_Farmer_Comm_Type.Name = "cmb_Farmer_Comm_Type";
+            this.cmb_Farmer_Comm_Type.Size = new System.Drawing.Size(125, 33);
+            this.cmb_Farmer_Comm_Type.TabIndex = 31;
+            // 
+            // tabPage3
+            // 
+            this.tabPage3.Controls.Add(this.cmb_Marketer_Buyer_Commission_Type);
+            this.tabPage3.Controls.Add(this.cmb_Marketer_Other_Disc_Type);
+            this.tabPage3.Controls.Add(this.cmb_Marketer_Office_Disc_Type);
+            this.tabPage3.Controls.Add(this.cmb_Marketer_Agency_Disc_Type);
+            this.tabPage3.Controls.Add(this.lbl_Marketer_Buyer_Commission);
+            this.tabPage3.Controls.Add(this.txt_Marketer_Buyer_Commission);
+            this.tabPage3.Controls.Add(this.txt_Acc_Marketer_Buyer_Commission_ID);
+            this.tabPage3.Controls.Add(this.txt_Acc_Marketer_Buyer_Commission_Name);
+            this.tabPage3.Controls.Add(this.txt_Acc_Marketer_Other_Discount_ID);
+            this.tabPage3.Controls.Add(this.txt_Acc_Marketer_Other_Discount_Name);
+            this.tabPage3.Controls.Add(this.label34);
+            this.tabPage3.Controls.Add(this.label33);
+            this.tabPage3.Controls.Add(this.label32);
+            this.tabPage3.Controls.Add(this.txt_Acc_Marketer_Office_Discount_ID);
+            this.tabPage3.Controls.Add(this.txt_Acc_Marketer_Agency_Discount_ID);
+            this.tabPage3.Controls.Add(this.txt_Acc_Marketer_Trading_ID);
+            this.tabPage3.Controls.Add(this.label24);
+            this.tabPage3.Controls.Add(this.txt_Acc_Marketer_Office_Discount_Name);
+            this.tabPage3.Controls.Add(this.txt_Acc_Marketer_Agency_Discount_Name);
+            this.tabPage3.Controls.Add(this.txt_Acc_Marketer_Trading_Name);
+            this.tabPage3.Controls.Add(this.txt_Marketer_Other_Discount);
+            this.tabPage3.Controls.Add(this.txt_Marketer_Office_Service_Discount);
+            this.tabPage3.Controls.Add(this.txt_Marketer_Agency_Discount);
+            this.tabPage3.Location = new System.Drawing.Point(4, 34);
+            this.tabPage3.Name = "tabPage3";
+            this.tabPage3.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPage3.Size = new System.Drawing.Size(1152, 434);
+            this.tabPage3.TabIndex = 2;
+            this.tabPage3.Text = "تهية الوكيل المسوق";
+            this.tabPage3.UseVisualStyleBackColor = true;
+            // 
+            // cmb_Marketer_Buyer_Commission_Type
+            // 
+            this.cmb_Marketer_Buyer_Commission_Type.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmb_Marketer_Buyer_Commission_Type.FormattingEnabled = true;
+            this.cmb_Marketer_Buyer_Commission_Type.Location = new System.Drawing.Point(710, 278);
+            this.cmb_Marketer_Buyer_Commission_Type.Name = "cmb_Marketer_Buyer_Commission_Type";
+            this.cmb_Marketer_Buyer_Commission_Type.Size = new System.Drawing.Size(122, 33);
+            this.cmb_Marketer_Buyer_Commission_Type.TabIndex = 62;
+            // 
+            // cmb_Marketer_Other_Disc_Type
+            // 
+            this.cmb_Marketer_Other_Disc_Type.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmb_Marketer_Other_Disc_Type.FormattingEnabled = true;
+            this.cmb_Marketer_Other_Disc_Type.Location = new System.Drawing.Point(710, 240);
+            this.cmb_Marketer_Other_Disc_Type.Name = "cmb_Marketer_Other_Disc_Type";
+            this.cmb_Marketer_Other_Disc_Type.Size = new System.Drawing.Size(122, 33);
+            this.cmb_Marketer_Other_Disc_Type.TabIndex = 61;
+            // 
+            // cmb_Marketer_Office_Disc_Type
+            // 
+            this.cmb_Marketer_Office_Disc_Type.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmb_Marketer_Office_Disc_Type.FormattingEnabled = true;
+            this.cmb_Marketer_Office_Disc_Type.Location = new System.Drawing.Point(710, 202);
+            this.cmb_Marketer_Office_Disc_Type.Name = "cmb_Marketer_Office_Disc_Type";
+            this.cmb_Marketer_Office_Disc_Type.Size = new System.Drawing.Size(122, 33);
+            this.cmb_Marketer_Office_Disc_Type.TabIndex = 60;
+            // 
+            // cmb_Marketer_Agency_Disc_Type
+            // 
+            this.cmb_Marketer_Agency_Disc_Type.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmb_Marketer_Agency_Disc_Type.FormattingEnabled = true;
+            this.cmb_Marketer_Agency_Disc_Type.Location = new System.Drawing.Point(710, 165);
+            this.cmb_Marketer_Agency_Disc_Type.Name = "cmb_Marketer_Agency_Disc_Type";
+            this.cmb_Marketer_Agency_Disc_Type.Size = new System.Drawing.Size(122, 33);
+            this.cmb_Marketer_Agency_Disc_Type.TabIndex = 59;
+            // 
+            // lbl_Marketer_Buyer_Commission
+            // 
+            this.lbl_Marketer_Buyer_Commission.AutoSize = true;
+            this.lbl_Marketer_Buyer_Commission.Location = new System.Drawing.Point(978, 283);
+            this.lbl_Marketer_Buyer_Commission.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            this.lbl_Marketer_Buyer_Commission.Name = "lbl_Marketer_Buyer_Commission";
+            this.lbl_Marketer_Buyer_Commission.Size = new System.Drawing.Size(105, 25);
+            this.lbl_Marketer_Buyer_Commission.TabIndex = 58;
+            this.lbl_Marketer_Buyer_Commission.Text = "وكالة المشتري";
+            // 
+            // txt_Marketer_Buyer_Commission
+            // 
+            this.txt_Marketer_Buyer_Commission.Location = new System.Drawing.Point(838, 278);
+            this.txt_Marketer_Buyer_Commission.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Marketer_Buyer_Commission.Name = "txt_Marketer_Buyer_Commission";
+            this.txt_Marketer_Buyer_Commission.Size = new System.Drawing.Size(130, 30);
+            this.txt_Marketer_Buyer_Commission.TabIndex = 57;
+            // 
+            // txt_Acc_Marketer_Buyer_Commission_ID
+            // 
+            this.txt_Acc_Marketer_Buyer_Commission_ID.Location = new System.Drawing.Point(502, 278);
+            this.txt_Acc_Marketer_Buyer_Commission_ID.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Acc_Marketer_Buyer_Commission_ID.Name = "txt_Acc_Marketer_Buyer_Commission_ID";
+            this.txt_Acc_Marketer_Buyer_Commission_ID.Size = new System.Drawing.Size(200, 30);
+            this.txt_Acc_Marketer_Buyer_Commission_ID.TabIndex = 56;
+            // 
+            // txt_Acc_Marketer_Buyer_Commission_Name
+            // 
+            this.txt_Acc_Marketer_Buyer_Commission_Name.Location = new System.Drawing.Point(80, 278);
+            this.txt_Acc_Marketer_Buyer_Commission_Name.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Acc_Marketer_Buyer_Commission_Name.Name = "txt_Acc_Marketer_Buyer_Commission_Name";
+            this.txt_Acc_Marketer_Buyer_Commission_Name.Size = new System.Drawing.Size(415, 30);
+            this.txt_Acc_Marketer_Buyer_Commission_Name.TabIndex = 55;
+            // 
+            // txt_Acc_Marketer_Other_Discount_ID
+            // 
+            this.txt_Acc_Marketer_Other_Discount_ID.Location = new System.Drawing.Point(502, 240);
+            this.txt_Acc_Marketer_Other_Discount_ID.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Acc_Marketer_Other_Discount_ID.Name = "txt_Acc_Marketer_Other_Discount_ID";
+            this.txt_Acc_Marketer_Other_Discount_ID.Size = new System.Drawing.Size(200, 30);
+            this.txt_Acc_Marketer_Other_Discount_ID.TabIndex = 54;
+            // 
+            // txt_Acc_Marketer_Other_Discount_Name
+            // 
+            this.txt_Acc_Marketer_Other_Discount_Name.Location = new System.Drawing.Point(80, 240);
+            this.txt_Acc_Marketer_Other_Discount_Name.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Acc_Marketer_Other_Discount_Name.Name = "txt_Acc_Marketer_Other_Discount_Name";
+            this.txt_Acc_Marketer_Other_Discount_Name.Size = new System.Drawing.Size(415, 30);
+            this.txt_Acc_Marketer_Other_Discount_Name.TabIndex = 52;
+            // 
+            // label34
+            // 
+            this.label34.AutoSize = true;
+            this.label34.Location = new System.Drawing.Point(978, 246);
+            this.label34.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            this.label34.Name = "label34";
+            this.label34.Size = new System.Drawing.Size(77, 25);
+            this.label34.TabIndex = 47;
+            this.label34.Text = "خصم اخر";
+            // 
+            // label33
+            // 
+            this.label33.AutoSize = true;
+            this.label33.Location = new System.Drawing.Point(978, 205);
+            this.label33.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            this.label33.Name = "label33";
+            this.label33.Size = new System.Drawing.Size(86, 25);
+            this.label33.TabIndex = 46;
+            this.label33.Text = "خدمة مكتب";
+            // 
+            // label32
+            // 
+            this.label32.AutoSize = true;
+            this.label32.Location = new System.Drawing.Point(978, 168);
+            this.label32.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            this.label32.Name = "label32";
+            this.label32.Size = new System.Drawing.Size(93, 25);
+            this.label32.TabIndex = 45;
+            this.label32.Text = "خصم الوكالة";
+            // 
+            // txt_Acc_Marketer_Office_Discount_ID
+            // 
+            this.txt_Acc_Marketer_Office_Discount_ID.Location = new System.Drawing.Point(502, 202);
+            this.txt_Acc_Marketer_Office_Discount_ID.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Acc_Marketer_Office_Discount_ID.Name = "txt_Acc_Marketer_Office_Discount_ID";
+            this.txt_Acc_Marketer_Office_Discount_ID.Size = new System.Drawing.Size(200, 30);
+            this.txt_Acc_Marketer_Office_Discount_ID.TabIndex = 44;
+            // 
+            // txt_Acc_Marketer_Agency_Discount_ID
+            // 
+            this.txt_Acc_Marketer_Agency_Discount_ID.Location = new System.Drawing.Point(502, 165);
+            this.txt_Acc_Marketer_Agency_Discount_ID.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Acc_Marketer_Agency_Discount_ID.Name = "txt_Acc_Marketer_Agency_Discount_ID";
+            this.txt_Acc_Marketer_Agency_Discount_ID.Size = new System.Drawing.Size(200, 30);
+            this.txt_Acc_Marketer_Agency_Discount_ID.TabIndex = 43;
+            // 
+            // txt_Acc_Marketer_Trading_ID
+            // 
+            this.txt_Acc_Marketer_Trading_ID.Location = new System.Drawing.Point(502, 127);
+            this.txt_Acc_Marketer_Trading_ID.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Acc_Marketer_Trading_ID.Name = "txt_Acc_Marketer_Trading_ID";
+            this.txt_Acc_Marketer_Trading_ID.Size = new System.Drawing.Size(200, 30);
+            this.txt_Acc_Marketer_Trading_ID.TabIndex = 42;
+            // 
+            // label24
+            // 
+            this.label24.AutoSize = true;
+            this.label24.Location = new System.Drawing.Point(710, 130);
+            this.label24.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            this.label24.Name = "label24";
+            this.label24.Size = new System.Drawing.Size(111, 25);
+            this.label24.TabIndex = 39;
+            this.label24.Text = "حساب المتاجرة";
+            // 
+            // txt_Acc_Marketer_Office_Discount_Name
+            // 
+            this.txt_Acc_Marketer_Office_Discount_Name.Location = new System.Drawing.Point(80, 202);
+            this.txt_Acc_Marketer_Office_Discount_Name.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Acc_Marketer_Office_Discount_Name.Name = "txt_Acc_Marketer_Office_Discount_Name";
+            this.txt_Acc_Marketer_Office_Discount_Name.Size = new System.Drawing.Size(415, 30);
+            this.txt_Acc_Marketer_Office_Discount_Name.TabIndex = 38;
+            // 
+            // txt_Acc_Marketer_Agency_Discount_Name
+            // 
+            this.txt_Acc_Marketer_Agency_Discount_Name.Location = new System.Drawing.Point(80, 165);
+            this.txt_Acc_Marketer_Agency_Discount_Name.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Acc_Marketer_Agency_Discount_Name.Name = "txt_Acc_Marketer_Agency_Discount_Name";
+            this.txt_Acc_Marketer_Agency_Discount_Name.Size = new System.Drawing.Size(415, 30);
+            this.txt_Acc_Marketer_Agency_Discount_Name.TabIndex = 37;
+            // 
+            // txt_Acc_Marketer_Trading_Name
+            // 
+            this.txt_Acc_Marketer_Trading_Name.Location = new System.Drawing.Point(80, 127);
+            this.txt_Acc_Marketer_Trading_Name.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Acc_Marketer_Trading_Name.Name = "txt_Acc_Marketer_Trading_Name";
+            this.txt_Acc_Marketer_Trading_Name.Size = new System.Drawing.Size(415, 30);
+            this.txt_Acc_Marketer_Trading_Name.TabIndex = 36;
+            // 
+            // txt_Marketer_Other_Discount
+            // 
+            this.txt_Marketer_Other_Discount.Location = new System.Drawing.Point(838, 240);
+            this.txt_Marketer_Other_Discount.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Marketer_Other_Discount.Name = "txt_Marketer_Other_Discount";
+            this.txt_Marketer_Other_Discount.Size = new System.Drawing.Size(130, 30);
+            this.txt_Marketer_Other_Discount.TabIndex = 35;
+            // 
+            // txt_Marketer_Office_Service_Discount
+            // 
+            this.txt_Marketer_Office_Service_Discount.Location = new System.Drawing.Point(838, 202);
+            this.txt_Marketer_Office_Service_Discount.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Marketer_Office_Service_Discount.Name = "txt_Marketer_Office_Service_Discount";
+            this.txt_Marketer_Office_Service_Discount.Size = new System.Drawing.Size(130, 30);
+            this.txt_Marketer_Office_Service_Discount.TabIndex = 32;
+            // 
+            // txt_Marketer_Agency_Discount
+            // 
+            this.txt_Marketer_Agency_Discount.Location = new System.Drawing.Point(838, 165);
+            this.txt_Marketer_Agency_Discount.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Marketer_Agency_Discount.Name = "txt_Marketer_Agency_Discount";
+            this.txt_Marketer_Agency_Discount.Size = new System.Drawing.Size(130, 30);
+            this.txt_Marketer_Agency_Discount.TabIndex = 31;
+            // 
+            // tabPage4
+            // 
+            this.tabPage4.Controls.Add(this.cmb_Marketer_Extra_Disc2_Type);
+            this.tabPage4.Controls.Add(this.cmb_Marketer_Extra_Disc1_Type);
+            this.tabPage4.Controls.Add(this.cmb_Zakat_Type);
+            this.tabPage4.Controls.Add(this.txt_Acc_Marketer_Extra_Discount_2_ID);
+            this.tabPage4.Controls.Add(this.txt_Acc_Marketer_Extra_Discount_2_Name);
+            this.tabPage4.Controls.Add(this.txt_Acc_Marketer_Extra_Discount_1_ID);
+            this.tabPage4.Controls.Add(this.txt_Acc_Marketer_Extra_Discount_1_Name);
+            this.tabPage4.Controls.Add(this.label36);
+            this.tabPage4.Controls.Add(this.txt_Marketer_Extra_Discount_2);
+            this.tabPage4.Controls.Add(this.label35);
+            this.tabPage4.Controls.Add(this.txt_Marketer_Extra_Discount_1);
+            this.tabPage4.Controls.Add(this.txt_Acc_Zakat_ID);
+            this.tabPage4.Controls.Add(this.txt_Acc_Zakat_Name);
+            this.tabPage4.Controls.Add(this.label31);
+            this.tabPage4.Controls.Add(this.num_Zakat_Percent);
+            this.tabPage4.Location = new System.Drawing.Point(4, 34);
+            this.tabPage4.Name = "tabPage4";
+            this.tabPage4.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPage4.Size = new System.Drawing.Size(1152, 434);
+            this.tabPage4.TabIndex = 3;
+            this.tabPage4.Text = "الاعدادت العامة ";
+            this.tabPage4.UseVisualStyleBackColor = true;
+            // 
+            // cmb_Marketer_Extra_Disc2_Type
+            // 
+            this.cmb_Marketer_Extra_Disc2_Type.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmb_Marketer_Extra_Disc2_Type.FormattingEnabled = true;
+            this.cmb_Marketer_Extra_Disc2_Type.Location = new System.Drawing.Point(710, 263);
+            this.cmb_Marketer_Extra_Disc2_Type.Name = "cmb_Marketer_Extra_Disc2_Type";
+            this.cmb_Marketer_Extra_Disc2_Type.Size = new System.Drawing.Size(122, 33);
+            this.cmb_Marketer_Extra_Disc2_Type.TabIndex = 69;
+            // 
+            // cmb_Marketer_Extra_Disc1_Type
+            // 
+            this.cmb_Marketer_Extra_Disc1_Type.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmb_Marketer_Extra_Disc1_Type.FormattingEnabled = true;
+            this.cmb_Marketer_Extra_Disc1_Type.Location = new System.Drawing.Point(710, 225);
+            this.cmb_Marketer_Extra_Disc1_Type.Name = "cmb_Marketer_Extra_Disc1_Type";
+            this.cmb_Marketer_Extra_Disc1_Type.Size = new System.Drawing.Size(122, 33);
+            this.cmb_Marketer_Extra_Disc1_Type.TabIndex = 68;
+            // 
+            // cmb_Zakat_Type
+            // 
+            this.cmb_Zakat_Type.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmb_Zakat_Type.FormattingEnabled = true;
+            this.cmb_Zakat_Type.Location = new System.Drawing.Point(710, 187);
+            this.cmb_Zakat_Type.Name = "cmb_Zakat_Type";
+            this.cmb_Zakat_Type.Size = new System.Drawing.Size(122, 33);
+            this.cmb_Zakat_Type.TabIndex = 67;
+            // 
+            // txt_Acc_Marketer_Extra_Discount_2_ID
+            // 
+            this.txt_Acc_Marketer_Extra_Discount_2_ID.Location = new System.Drawing.Point(502, 263);
+            this.txt_Acc_Marketer_Extra_Discount_2_ID.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Acc_Marketer_Extra_Discount_2_ID.Name = "txt_Acc_Marketer_Extra_Discount_2_ID";
+            this.txt_Acc_Marketer_Extra_Discount_2_ID.Size = new System.Drawing.Size(200, 30);
+            this.txt_Acc_Marketer_Extra_Discount_2_ID.TabIndex = 66;
+            // 
+            // txt_Acc_Marketer_Extra_Discount_2_Name
+            // 
+            this.txt_Acc_Marketer_Extra_Discount_2_Name.Location = new System.Drawing.Point(80, 263);
+            this.txt_Acc_Marketer_Extra_Discount_2_Name.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Acc_Marketer_Extra_Discount_2_Name.Name = "txt_Acc_Marketer_Extra_Discount_2_Name";
+            this.txt_Acc_Marketer_Extra_Discount_2_Name.Size = new System.Drawing.Size(415, 30);
+            this.txt_Acc_Marketer_Extra_Discount_2_Name.TabIndex = 65;
+            // 
+            // txt_Acc_Marketer_Extra_Discount_1_ID
+            // 
+            this.txt_Acc_Marketer_Extra_Discount_1_ID.Location = new System.Drawing.Point(502, 225);
+            this.txt_Acc_Marketer_Extra_Discount_1_ID.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Acc_Marketer_Extra_Discount_1_ID.Name = "txt_Acc_Marketer_Extra_Discount_1_ID";
+            this.txt_Acc_Marketer_Extra_Discount_1_ID.Size = new System.Drawing.Size(200, 30);
+            this.txt_Acc_Marketer_Extra_Discount_1_ID.TabIndex = 64;
+            // 
+            // txt_Acc_Marketer_Extra_Discount_1_Name
+            // 
+            this.txt_Acc_Marketer_Extra_Discount_1_Name.Location = new System.Drawing.Point(80, 225);
+            this.txt_Acc_Marketer_Extra_Discount_1_Name.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Acc_Marketer_Extra_Discount_1_Name.Name = "txt_Acc_Marketer_Extra_Discount_1_Name";
+            this.txt_Acc_Marketer_Extra_Discount_1_Name.Size = new System.Drawing.Size(415, 30);
+            this.txt_Acc_Marketer_Extra_Discount_1_Name.TabIndex = 63;
+            // 
+            // label36
+            // 
+            this.label36.AutoSize = true;
+            this.label36.Location = new System.Drawing.Point(978, 270);
+            this.label36.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            this.label36.Name = "label36";
+            this.label36.Size = new System.Drawing.Size(111, 25);
+            this.label36.TabIndex = 62;
+            this.label36.Text = "خصم اضافي 2";
+            // 
+            // txt_Marketer_Extra_Discount_2
+            // 
+            this.txt_Marketer_Extra_Discount_2.Location = new System.Drawing.Point(838, 263);
+            this.txt_Marketer_Extra_Discount_2.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Marketer_Extra_Discount_2.Name = "txt_Marketer_Extra_Discount_2";
+            this.txt_Marketer_Extra_Discount_2.Size = new System.Drawing.Size(130, 30);
+            this.txt_Marketer_Extra_Discount_2.TabIndex = 61;
+            // 
+            // label35
+            // 
+            this.label35.AutoSize = true;
+            this.label35.Location = new System.Drawing.Point(978, 232);
+            this.label35.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            this.label35.Name = "label35";
+            this.label35.Size = new System.Drawing.Size(111, 25);
+            this.label35.TabIndex = 60;
+            this.label35.Text = "خصم اضافي 1";
+            // 
+            // txt_Marketer_Extra_Discount_1
+            // 
+            this.txt_Marketer_Extra_Discount_1.Location = new System.Drawing.Point(838, 225);
+            this.txt_Marketer_Extra_Discount_1.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Marketer_Extra_Discount_1.Name = "txt_Marketer_Extra_Discount_1";
+            this.txt_Marketer_Extra_Discount_1.Size = new System.Drawing.Size(130, 30);
+            this.txt_Marketer_Extra_Discount_1.TabIndex = 59;
+            // 
+            // txt_Acc_Zakat_ID
+            // 
+            this.txt_Acc_Zakat_ID.Location = new System.Drawing.Point(502, 187);
+            this.txt_Acc_Zakat_ID.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Acc_Zakat_ID.Name = "txt_Acc_Zakat_ID";
+            this.txt_Acc_Zakat_ID.Size = new System.Drawing.Size(200, 30);
+            this.txt_Acc_Zakat_ID.TabIndex = 42;
+            // 
+            // txt_Acc_Zakat_Name
+            // 
+            this.txt_Acc_Zakat_Name.Location = new System.Drawing.Point(80, 187);
+            this.txt_Acc_Zakat_Name.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_Acc_Zakat_Name.Name = "txt_Acc_Zakat_Name";
+            this.txt_Acc_Zakat_Name.Size = new System.Drawing.Size(415, 30);
+            this.txt_Acc_Zakat_Name.TabIndex = 36;
+            // 
+            // label31
+            // 
+            this.label31.AutoSize = true;
+            this.label31.Location = new System.Drawing.Point(978, 190);
+            this.label31.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            this.label31.Name = "label31";
+            this.label31.Size = new System.Drawing.Size(95, 25);
+            this.label31.TabIndex = 33;
+            this.label31.Text = "حساب الزكاة";
+            // 
+            // num_Zakat_Percent
+            // 
+            this.num_Zakat_Percent.Location = new System.Drawing.Point(838, 187);
+            this.num_Zakat_Percent.Margin = new System.Windows.Forms.Padding(4);
+            this.num_Zakat_Percent.Name = "num_Zakat_Percent";
+            this.num_Zakat_Percent.Size = new System.Drawing.Size(130, 30);
+            this.num_Zakat_Percent.TabIndex = 31;
             // 
             // txt_UpdatedAt
             // 
@@ -605,15 +1032,19 @@
             this.tabPage1.PerformLayout();
             this.tabPage2.ResumeLayout(false);
             this.tabPage2.PerformLayout();
+            this.tabPage3.ResumeLayout(false);
+            this.tabPage3.PerformLayout();
+            this.tabPage4.ResumeLayout(false);
+            this.tabPage4.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
 
         }
 
         #endregion
+
         private AlRowad_ERP.UI.Controls.AlRowadToolBar alRowadToolBar1;
         private System.Windows.Forms.TabControl tabControl1;
-        private System.Windows.Forms.TabPage tabPage2;
         private System.Windows.Forms.TabPage tabPage1;
         private System.Windows.Forms.TextBox txt_Notes;
         private System.Windows.Forms.Label label1;
@@ -633,27 +1064,69 @@
         private System.Windows.Forms.Label label7;
         private System.Windows.Forms.Label label6;
         private System.Windows.Forms.Label label5;
-        private System.Windows.Forms.Label label10;
-        private System.Windows.Forms.TextBox num_FarmerComm;
-        private System.Windows.Forms.Label label15;
-        private System.Windows.Forms.TextBox num_OfficeFee;
-        private System.Windows.Forms.Label label13;
-        private System.Windows.Forms.Label label12;
-        private System.Windows.Forms.Label label11;
-        private System.Windows.Forms.TextBox num_BuyerFee;
+        private System.Windows.Forms.TextBox txt_UpdatedAt;
+        private System.Windows.Forms.TextBox txt_UpdatedBy;
+        private System.Windows.Forms.TextBox txt_CreatedBy;
+        private System.Windows.Forms.TextBox txt_CreatedAt;
+        private System.Windows.Forms.TabPage tabPage2;
+        private System.Windows.Forms.CheckBox chk_AllowOverride;
+        private System.Windows.Forms.TextBox txt_AccOfficeID;
+        private System.Windows.Forms.TextBox txt_AccBuyerID;
+        private System.Windows.Forms.TextBox txt_AccFarmerID;
         private System.Windows.Forms.Label label17;
         private System.Windows.Forms.Label label16;
         private System.Windows.Forms.Label label14;
         private System.Windows.Forms.TextBox txt_AccOfficeName;
         private System.Windows.Forms.TextBox txt_AccBuyerName;
         private System.Windows.Forms.TextBox txt_AccFarmerName;
-        private System.Windows.Forms.TextBox txt_AccOfficeID;
-        private System.Windows.Forms.TextBox txt_AccBuyerID;
-        private System.Windows.Forms.TextBox txt_AccFarmerID;
-        private System.Windows.Forms.CheckBox chk_AllowOverride;
-        private System.Windows.Forms.TextBox txt_UpdatedAt;
-        private System.Windows.Forms.TextBox txt_UpdatedBy;
-        private System.Windows.Forms.TextBox txt_CreatedBy;
-        private System.Windows.Forms.TextBox txt_CreatedAt;
+        private System.Windows.Forms.Label label15;
+        private System.Windows.Forms.TextBox num_OfficeFee;
+        private System.Windows.Forms.Label label11;
+        private System.Windows.Forms.TextBox num_BuyerFee;
+        private System.Windows.Forms.Label label10;
+        private System.Windows.Forms.TextBox num_FarmerComm;
+        private System.Windows.Forms.TabPage tabPage3;
+        private System.Windows.Forms.TabPage tabPage4;
+        private System.Windows.Forms.TextBox txt_Acc_Marketer_Office_Discount_ID;
+        private System.Windows.Forms.TextBox txt_Acc_Marketer_Agency_Discount_ID;
+        private System.Windows.Forms.TextBox txt_Acc_Marketer_Trading_ID;
+        private System.Windows.Forms.Label label24;
+        private System.Windows.Forms.TextBox txt_Acc_Marketer_Office_Discount_Name;
+        private System.Windows.Forms.TextBox txt_Acc_Marketer_Agency_Discount_Name;
+        private System.Windows.Forms.TextBox txt_Acc_Marketer_Trading_Name;
+        private System.Windows.Forms.TextBox txt_Marketer_Other_Discount;
+        private System.Windows.Forms.TextBox txt_Marketer_Office_Service_Discount;
+        private System.Windows.Forms.TextBox txt_Marketer_Agency_Discount;
+        private System.Windows.Forms.TextBox txt_Acc_Zakat_ID;
+        private System.Windows.Forms.TextBox txt_Acc_Zakat_Name;
+        private System.Windows.Forms.Label label31;
+        private System.Windows.Forms.TextBox num_Zakat_Percent;
+        private System.Windows.Forms.Label label32;
+        private System.Windows.Forms.Label label33;
+        private System.Windows.Forms.Label label34;
+        private System.Windows.Forms.TextBox txt_Acc_Marketer_Other_Discount_ID;
+        private System.Windows.Forms.TextBox txt_Acc_Marketer_Other_Discount_Name;
+        private System.Windows.Forms.TextBox txt_Acc_Marketer_Extra_Discount_2_ID;
+        private System.Windows.Forms.TextBox txt_Acc_Marketer_Extra_Discount_2_Name;
+        private System.Windows.Forms.TextBox txt_Acc_Marketer_Extra_Discount_1_ID;
+        private System.Windows.Forms.TextBox txt_Acc_Marketer_Extra_Discount_1_Name;
+        private System.Windows.Forms.Label label36;
+        private System.Windows.Forms.TextBox txt_Marketer_Extra_Discount_2;
+        private System.Windows.Forms.Label label35;
+        private System.Windows.Forms.TextBox txt_Marketer_Extra_Discount_1;
+        private System.Windows.Forms.Label lbl_Marketer_Buyer_Commission;
+        private System.Windows.Forms.TextBox txt_Marketer_Buyer_Commission;
+        private System.Windows.Forms.TextBox txt_Acc_Marketer_Buyer_Commission_ID;
+        private System.Windows.Forms.TextBox txt_Acc_Marketer_Buyer_Commission_Name;
+        private System.Windows.Forms.ComboBox cmb_Marketer_Buyer_Commission_Type;
+        private System.Windows.Forms.ComboBox cmb_Marketer_Other_Disc_Type;
+        private System.Windows.Forms.ComboBox cmb_Marketer_Office_Disc_Type;
+        private System.Windows.Forms.ComboBox cmb_Marketer_Agency_Disc_Type;
+        private System.Windows.Forms.ComboBox cmb_Marketer_Extra_Disc2_Type;
+        private System.Windows.Forms.ComboBox cmb_Marketer_Extra_Disc1_Type;
+        private System.Windows.Forms.ComboBox cmb_Zakat_Type;
+        private System.Windows.Forms.ComboBox cmb_Farmer_Comm_Type;
+        private System.Windows.Forms.ComboBox cmb_Buyer_Fee_Type;
+        private System.Windows.Forms.ComboBox cmb_Office_Fee_Type;
     }
 }

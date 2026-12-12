@@ -274,6 +274,12 @@ namespace AlRowad_ERP.UI.Base
                 MainToolBar.btn_AddFrom.Click += (s, ev) => OnAddFrom();
                 MainToolBar.btn_Print.Click += (s, ev) => OnPrint();
             }
+            if (MainToolBar != null && MainToolBar.tree_form != null)
+            {
+                MainToolBar.tree_form.Click -= OnTreeFormButtonClick;
+                MainToolBar.tree_form.Click += OnTreeFormButtonClick;
+            }
+
 
             if (SettingsToolBar != null)
             {
@@ -399,6 +405,17 @@ namespace AlRowad_ERP.UI.Base
             }
         }
 
+        // في BaseEntryForm.cs
+        protected virtual void OnTreeForm()
+        {
+            MainToolBar?.OpenDevelopmentLauncher();
+        }
+
+
+private void OnTreeFormButtonClick(object sender, EventArgs e)
+        {
+            OnTreeForm();
+        }
         public virtual void OnNew()
         {
             // تم الاستغناء عن دالة ClearForm واستدعاء ClearFormFields الموروثة من BaseForm
