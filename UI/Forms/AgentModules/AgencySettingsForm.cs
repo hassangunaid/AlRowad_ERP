@@ -30,6 +30,7 @@ namespace AlRowad_ERP.Forms
             base.OnLoad(e);
             try
             {
+                InitializeDiscountTypeComboBoxes();
                 WireAccountLookupEvents();
                 await InitializeSingleAgencyRecordAsync();
             }
@@ -37,6 +38,56 @@ namespace AlRowad_ERP.Forms
             {
                 GlobalExceptionHandler.LogError(ex, "AgencySettingsForm_OnLoad");
             }
+        }
+
+        private void InitializeDiscountTypeComboBoxes()
+        {
+            // تبويب الحراجات
+            BindTypeComboBox(cmb_Farmer_Comm_Type, "PERCENT");
+            BindTypeComboBox(cmb_Buyer_Fee_Type, "FIXED");
+            BindTypeComboBox(cmb_Office_Fee_Type, "FIXED");
+
+            // تبويب الوكيل المسوق
+            BindTypeComboBox(cmb_Marketer_Agency_Disc_Type, "PERCENT");
+            BindTypeComboBox(cmb_Marketer_Office_Disc_Type, "FIXED");
+            BindTypeComboBox(cmb_Marketer_Other_Disc_Type, "FIXED");
+            BindTypeComboBox(cmb_Marketer_Buyer_Commission_Type, "FIXED");
+
+            // تبويب الإعدادات العامة
+            BindTypeComboBox(cmb_Marketer_Extra_Disc1_Type, "FIXED");
+            BindTypeComboBox(cmb_Marketer_Extra_Disc2_Type, "FIXED");
+            BindTypeComboBox(cmb_Zakat_Type, "PERCENT");
+        }
+
+        private void BindTypeComboBox(ComboBox cmb, string defaultCode)
+        {
+            if (cmb == null) return;
+
+            DataTable dt = new DataTable();
+            dt.Columns.Add("Code", typeof(string));
+            dt.Columns.Add("Name", typeof(string));
+            dt.Rows.Add("PERCENT", "نسبة مئوية (%)");
+            dt.Rows.Add("FIXED", "مبلغ ثابت");
+
+            cmb.DataSource = dt;
+            cmb.DisplayMember = "Name";
+            cmb.ValueMember = "Code";
+            cmb.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmb.SelectedValue = defaultCode;
+        }
+
+        private void SetComboTypeValue(ComboBox cmb, DataRow row, string colName, string defaultCode)
+        {
+            if (cmb == null) return;
+            string val = GetSafeValue(row, colName);
+            cmb.SelectedValue = string.Equals(val, "PERCENT", StringComparison.OrdinalIgnoreCase) ? "PERCENT" :
+                                string.Equals(val, "FIXED", StringComparison.OrdinalIgnoreCase) ? "FIXED" : defaultCode;
+        }
+
+        private string GetComboTypeValue(ComboBox cmb, string fallback)
+        {
+            string val = cmb?.SelectedValue?.ToString();
+            return string.IsNullOrWhiteSpace(val) ? fallback : val;
         }
 
         private void WireAccountLookupEvents()
@@ -161,6 +212,7 @@ namespace AlRowad_ERP.Forms
                 txt_Acc_Marketer_Agency_Discount_ID,
                 txt_Acc_Marketer_Office_Discount_ID,
                 txt_Acc_Marketer_Other_Discount_ID,
+                txt_Acc_Marketer_Buyer_Commission_ID,
                 txt_Acc_Marketer_Extra_Discount_1_ID,
                 txt_Acc_Marketer_Extra_Discount_2_ID,
                 txt_Acc_Zakat_ID
@@ -178,6 +230,7 @@ namespace AlRowad_ERP.Forms
                 txt_Acc_Marketer_Agency_Discount_Name,
                 txt_Acc_Marketer_Office_Discount_Name,
                 txt_Acc_Marketer_Other_Discount_Name,
+                txt_Acc_Marketer_Buyer_Commission_Name,
                 txt_Acc_Marketer_Extra_Discount_1_Name,
                 txt_Acc_Marketer_Extra_Discount_2_Name,
                 txt_Acc_Zakat_Name
@@ -194,6 +247,7 @@ namespace AlRowad_ERP.Forms
             if (txtId == txt_Acc_Marketer_Agency_Discount_ID) return txt_Acc_Marketer_Agency_Discount_Name;
             if (txtId == txt_Acc_Marketer_Office_Discount_ID) return txt_Acc_Marketer_Office_Discount_Name;
             if (txtId == txt_Acc_Marketer_Other_Discount_ID) return txt_Acc_Marketer_Other_Discount_Name;
+            if (txtId == txt_Acc_Marketer_Buyer_Commission_ID) return txt_Acc_Marketer_Buyer_Commission_Name;
             if (txtId == txt_Acc_Marketer_Extra_Discount_1_ID) return txt_Acc_Marketer_Extra_Discount_1_Name;
             if (txtId == txt_Acc_Marketer_Extra_Discount_2_ID) return txt_Acc_Marketer_Extra_Discount_2_Name;
             if (txtId == txt_Acc_Zakat_ID) return txt_Acc_Zakat_Name;
@@ -218,10 +272,15 @@ namespace AlRowad_ERP.Forms
             if (txt_Notes != null) txt_Notes.Text = GetSafeValue(row, SystemConstants.Columns.Agency_Notes, "Agency_Notes");
             if (Eng_txt_Notes != null) Eng_txt_Notes.Text = GetSafeValue(row, SystemConstants.Columns.Eng_Agency_Notes, "Eng_Agency_Notes");
 
-            // النسب والرسوم
+            // تبويب الحراجات
             if (num_FarmerComm != null) num_FarmerComm.Text = GetSafeDecimalText(row, SystemConstants.Columns.Farmer_Commission_Percent);
+            SetComboTypeValue(cmb_Farmer_Comm_Type, row, "Farmer_Commission_Type", "PERCENT");
+
             if (num_BuyerFee != null) num_BuyerFee.Text = GetSafeDecimalText(row, SystemConstants.Columns.Buyer_Fee_Per_Package);
+            SetComboTypeValue(cmb_Buyer_Fee_Type, row, "Buyer_Fee_Type", "FIXED");
+
             if (num_OfficeFee != null) num_OfficeFee.Text = GetSafeDecimalText(row, SystemConstants.Columns.Office_Service_Fee);
+            SetComboTypeValue(cmb_Office_Fee_Type, row, "Office_Service_Fee_Type", "FIXED");
 
             if (chk_AllowOverride != null)
             {
@@ -229,7 +288,6 @@ namespace AlRowad_ERP.Forms
                 chk_AllowOverride.Checked = bool.TryParse(allowStr, out bool bVal) ? bVal : (allowStr == "1");
             }
 
-            // حسابات الحراجات
             if (txt_AccFarmerID != null) txt_AccFarmerID.Text = GetSafeValue(row, SystemConstants.Columns.Acc_Farmer_Commission, "Acc_Farmer_ID");
             if (txt_AccFarmerName != null) txt_AccFarmerName.Text = GetSafeValue(row, "FarmerAccName");
 
@@ -239,13 +297,22 @@ namespace AlRowad_ERP.Forms
             if (txt_AccOfficeID != null) txt_AccOfficeID.Text = GetSafeValue(row, SystemConstants.Columns.Acc_Additional_Discount, "Acc_Office_ID");
             if (txt_AccOfficeName != null) txt_AccOfficeName.Text = GetSafeValue(row, "OfficeAccName");
 
-            // خصومات وحسابات الوكيل المسوق
+            // تبويب الوكيل المسوق
             if (txt_Marketer_Agency_Discount != null)
                 txt_Marketer_Agency_Discount.Text = GetSafeDecimalText(row, "Marketer_Agency_Discount");
+            SetComboTypeValue(cmb_Marketer_Agency_Disc_Type, row, "Marketer_Agency_Discount_Type", "PERCENT");
+
             if (txt_Marketer_Office_Service_Discount != null)
                 txt_Marketer_Office_Service_Discount.Text = GetSafeDecimalText(row, "Marketer_Office_Service_Discount");
+            SetComboTypeValue(cmb_Marketer_Office_Disc_Type, row, "Marketer_Office_Service_Discount_Type", "FIXED");
+
             if (txt_Marketer_Other_Discount != null)
                 txt_Marketer_Other_Discount.Text = GetSafeDecimalText(row, "Marketer_Other_Discount");
+            SetComboTypeValue(cmb_Marketer_Other_Disc_Type, row, "Marketer_Other_Discount_Type", "FIXED");
+
+            if (txt_Marketer_Buyer_Commission != null)
+                txt_Marketer_Buyer_Commission.Text = GetSafeDecimalText(row, "Marketer_Buyer_Commission");
+            SetComboTypeValue(cmb_Marketer_Buyer_Commission_Type, row, "Marketer_Buyer_Commission_Type", "FIXED");
 
             if (txt_Acc_Marketer_Trading_ID != null)
                 txt_Acc_Marketer_Trading_ID.Text = GetSafeValue(row, "Marketer_Trading_Acc_ID");
@@ -267,9 +334,15 @@ namespace AlRowad_ERP.Forms
             if (txt_Acc_Marketer_Other_Discount_Name != null)
                 txt_Acc_Marketer_Other_Discount_Name.Text = GetSafeValue(row, "MarketerOtherDiscAccName");
 
-            // الخصمان الإضافيان وحساباتهما + الزكاة
+            if (txt_Acc_Marketer_Buyer_Commission_ID != null)
+                txt_Acc_Marketer_Buyer_Commission_ID.Text = GetSafeValue(row, "Marketer_Buyer_Commission_Acc_ID");
+            if (txt_Acc_Marketer_Buyer_Commission_Name != null)
+                txt_Acc_Marketer_Buyer_Commission_Name.Text = GetSafeValue(row, "MarketerBuyerCommAccName");
+
+            // تبويب الإعدادات العامة (الخصومات الإضافية + الزكاة)
             if (txt_Marketer_Extra_Discount_1 != null)
                 txt_Marketer_Extra_Discount_1.Text = GetSafeDecimalText(row, "Marketer_Extra_Discount_1");
+            SetComboTypeValue(cmb_Marketer_Extra_Disc1_Type, row, "Marketer_Extra_Discount_1_Type", "FIXED");
             if (txt_Acc_Marketer_Extra_Discount_1_ID != null)
                 txt_Acc_Marketer_Extra_Discount_1_ID.Text = GetSafeValue(row, "Marketer_Extra_Discount_1_Acc_ID");
             if (txt_Acc_Marketer_Extra_Discount_1_Name != null)
@@ -277,6 +350,7 @@ namespace AlRowad_ERP.Forms
 
             if (txt_Marketer_Extra_Discount_2 != null)
                 txt_Marketer_Extra_Discount_2.Text = GetSafeDecimalText(row, "Marketer_Extra_Discount_2");
+            SetComboTypeValue(cmb_Marketer_Extra_Disc2_Type, row, "Marketer_Extra_Discount_2_Type", "FIXED");
             if (txt_Acc_Marketer_Extra_Discount_2_ID != null)
                 txt_Acc_Marketer_Extra_Discount_2_ID.Text = GetSafeValue(row, "Marketer_Extra_Discount_2_Acc_ID");
             if (txt_Acc_Marketer_Extra_Discount_2_Name != null)
@@ -284,6 +358,7 @@ namespace AlRowad_ERP.Forms
 
             if (num_Zakat_Percent != null)
                 num_Zakat_Percent.Text = GetSafeDecimalText(row, "Zakat_Percent");
+            SetComboTypeValue(cmb_Zakat_Type, row, "Zakat_Type", "PERCENT");
             if (txt_Acc_Zakat_ID != null)
                 txt_Acc_Zakat_ID.Text = GetSafeValue(row, "Zakat_Acc_ID");
             if (txt_Acc_Zakat_Name != null)
@@ -340,12 +415,25 @@ namespace AlRowad_ERP.Forms
                 chk_AllowOverride.Checked = true;
                 _hasFinancialMovements = false;
 
+                if (cmb_Farmer_Comm_Type != null) cmb_Farmer_Comm_Type.SelectedValue = "PERCENT";
+                if (cmb_Buyer_Fee_Type != null) cmb_Buyer_Fee_Type.SelectedValue = "FIXED";
+                if (cmb_Office_Fee_Type != null) cmb_Office_Fee_Type.SelectedValue = "FIXED";
+
                 if (txt_Marketer_Agency_Discount != null) txt_Marketer_Agency_Discount.Text = "0.00";
                 if (txt_Marketer_Office_Service_Discount != null) txt_Marketer_Office_Service_Discount.Text = "0.00";
                 if (txt_Marketer_Other_Discount != null) txt_Marketer_Other_Discount.Text = "0.00";
+                if (txt_Marketer_Buyer_Commission != null) txt_Marketer_Buyer_Commission.Text = "0.00";
                 if (txt_Marketer_Extra_Discount_1 != null) txt_Marketer_Extra_Discount_1.Text = "0.00";
                 if (txt_Marketer_Extra_Discount_2 != null) txt_Marketer_Extra_Discount_2.Text = "0.00";
                 if (num_Zakat_Percent != null) num_Zakat_Percent.Text = "0.00";
+
+                if (cmb_Marketer_Agency_Disc_Type != null) cmb_Marketer_Agency_Disc_Type.SelectedValue = "PERCENT";
+                if (cmb_Marketer_Office_Disc_Type != null) cmb_Marketer_Office_Disc_Type.SelectedValue = "FIXED";
+                if (cmb_Marketer_Other_Disc_Type != null) cmb_Marketer_Other_Disc_Type.SelectedValue = "FIXED";
+                if (cmb_Marketer_Buyer_Commission_Type != null) cmb_Marketer_Buyer_Commission_Type.SelectedValue = "FIXED";
+                if (cmb_Marketer_Extra_Disc1_Type != null) cmb_Marketer_Extra_Disc1_Type.SelectedValue = "FIXED";
+                if (cmb_Marketer_Extra_Disc2_Type != null) cmb_Marketer_Extra_Disc2_Type.SelectedValue = "FIXED";
+                if (cmb_Zakat_Type != null) cmb_Zakat_Type.SelectedValue = "PERCENT";
 
                 foreach (var accIdTxt in GetAllLinkedAccountIdTextBoxes())
                     if (accIdTxt != null) accIdTxt.Clear();
@@ -388,6 +476,7 @@ namespace AlRowad_ERP.Forms
             decimal marketerAgencyDisc = ParseDecimalOrZero(txt_Marketer_Agency_Discount);
             decimal marketerOfficeDisc = ParseDecimalOrZero(txt_Marketer_Office_Service_Discount);
             decimal marketerOtherDisc = ParseDecimalOrZero(txt_Marketer_Other_Discount);
+            decimal marketerBuyerComm = ParseDecimalOrZero(txt_Marketer_Buyer_Commission);
             decimal marketerExtraDisc1 = ParseDecimalOrZero(txt_Marketer_Extra_Discount_1);
             decimal marketerExtraDisc2 = ParseDecimalOrZero(txt_Marketer_Extra_Discount_2);
             decimal zakatPercent = ParseDecimalOrZero(num_Zakat_Percent);
@@ -405,24 +494,36 @@ namespace AlRowad_ERP.Forms
                 notes: txt_Notes.Text.Trim(),
                 engNotes: Eng_txt_Notes.Text.Trim(),
                 farmerComm: farmerComm,
+                farmerCommType: GetComboTypeValue(cmb_Farmer_Comm_Type, "PERCENT"),
                 buyerFee: buyerFee,
+                buyerFeeType: GetComboTypeValue(cmb_Buyer_Fee_Type, "FIXED"),
                 officeFee: officeFee,
+                officeFeeType: GetComboTypeValue(cmb_Office_Fee_Type, "FIXED"),
                 allowOverride: chk_AllowOverride.Checked,
                 accFarmerId: txt_AccFarmerID.Text.Trim(),
                 accBuyerId: txt_AccBuyerID.Text.Trim(),
                 accOfficeId: txt_AccOfficeID.Text.Trim(),
                 marketerAgencyDiscount: marketerAgencyDisc,
+                marketerAgencyDiscountType: GetComboTypeValue(cmb_Marketer_Agency_Disc_Type, "PERCENT"),
                 marketerOfficeServiceDiscount: marketerOfficeDisc,
+                marketerOfficeServiceDiscountType: GetComboTypeValue(cmb_Marketer_Office_Disc_Type, "FIXED"),
                 marketerOtherDiscount: marketerOtherDisc,
+                marketerOtherDiscountType: GetComboTypeValue(cmb_Marketer_Other_Disc_Type, "FIXED"),
+                marketerBuyerCommission: marketerBuyerComm,
+                marketerBuyerCommissionType: GetComboTypeValue(cmb_Marketer_Buyer_Commission_Type, "FIXED"),
                 marketerExtraDiscount1: marketerExtraDisc1,
+                marketerExtraDiscount1Type: GetComboTypeValue(cmb_Marketer_Extra_Disc1_Type, "FIXED"),
                 marketerExtraDiscount2: marketerExtraDisc2,
+                marketerExtraDiscount2Type: GetComboTypeValue(cmb_Marketer_Extra_Disc2_Type, "FIXED"),
                 marketerTradingAccId: txt_Acc_Marketer_Trading_ID?.Text?.Trim() ?? string.Empty,
                 marketerAgencyDiscountAccId: txt_Acc_Marketer_Agency_Discount_ID?.Text?.Trim() ?? string.Empty,
                 marketerOfficeDiscountAccId: txt_Acc_Marketer_Office_Discount_ID?.Text?.Trim() ?? string.Empty,
                 marketerOtherDiscountAccId: txt_Acc_Marketer_Other_Discount_ID?.Text?.Trim() ?? string.Empty,
+                marketerBuyerCommissionAccId: txt_Acc_Marketer_Buyer_Commission_ID?.Text?.Trim() ?? string.Empty,
                 marketerExtraDiscount1AccId: txt_Acc_Marketer_Extra_Discount_1_ID?.Text?.Trim() ?? string.Empty,
                 marketerExtraDiscount2AccId: txt_Acc_Marketer_Extra_Discount_2_ID?.Text?.Trim() ?? string.Empty,
                 zakatPercent: zakatPercent,
+                zakatType: GetComboTypeValue(cmb_Zakat_Type, "PERCENT"),
                 zakatAccId: txt_Acc_Zakat_ID?.Text?.Trim() ?? string.Empty,
                 userId: this.CurrentUserId,
                 isNew: isNew,

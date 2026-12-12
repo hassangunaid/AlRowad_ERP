@@ -40,19 +40,23 @@ namespace AlRowad_ERP.Data
                   AND D.Is_Invoiced_To_Farmer = 0 
                   AND H.Status_Code IN ('EVALUATED', 'PARTIALLY_INVOICED')
                   AND H.Is_Deleted = 0";
-            SqlParameter[] parameters = new[]
-                {
-        new SqlParameter("@FarmerID", SqlDbType.NVarChar) { Value = farmerId }
-    };
+
+            SqlParameter[] parameters =
+            {
+                new SqlParameter("@FarmerID", SqlDbType.NVarChar) { Value = farmerId }
+            };
 
             return await DatabaseHelper.ExecuteQueryAsync(query, parameters);
-              }
+        }
 
         // ==========================================
         // 2. حفظ رأس الفاتورة
         // ==========================================
         public async Task<int> SaveInvoiceHeaderAsync(FarmerInvoiceHeaderDto header, bool isNew, SqlTransaction trans)
         {
+            if (trans == null || trans.Connection == null)
+                throw new ArgumentNullException(nameof(trans));
+
             int currentInvoiceId = header.Invoice_ID;
             SqlCommand cmd = new SqlCommand { Connection = trans.Connection, Transaction = trans };
 
@@ -64,7 +68,7 @@ namespace AlRowad_ERP.Data
                      Total_Extra_Expenses, Net_Payable_Amount, Notes, Created_By, Created_At) 
                     VALUES 
                     (@Code, @Date, @FarmerID, @Gross, @Disc, @Exp, @Net, @Notes, @UserId, GETDATE());
-                    SELECT SCOPE_IDENTITY();";
+                    SELECT CAST(SCOPE_IDENTITY() AS INT);";
             }
             else
             {
@@ -89,7 +93,8 @@ namespace AlRowad_ERP.Data
 
             if (isNew)
             {
-                currentInvoiceId = Convert.ToInt32(await cmd.ExecuteScalarAsync());
+                object idObj = await cmd.ExecuteScalarAsync();
+                currentInvoiceId = (idObj != null && idObj != DBNull.Value) ? Convert.ToInt32(idObj) : 0;
             }
             else
             {
@@ -122,8 +127,6 @@ namespace AlRowad_ERP.Data
             long nextNum = (result != null && result != DBNull.Value) ? Convert.ToInt64(result) : 1L;
             return nextNum.ToString();
         }
-
-
 
         // ==========================================
         // 3. حفظ تفاصيل الفاتورة وإقفال سطور الحمولة
@@ -290,21 +293,61 @@ namespace AlRowad_ERP.Data
         }
 
         // ==========================================
-        // 4. إنشاء/تحديث القيد المحاسبي وربطه برأس الفاتورة
+        // 4. احتساب الخصومات/الزكاة والتحقق من الحسابات وإنشاء/تحديث القيد المحاسبي
         // ==========================================
+        private static decimal CalculateConfiguredAmount(decimal baseAmount, decimal configuredValue, string calcType)
+        {
+            if (baseAmount <= 0m || configuredValue <= 0m)
+                return 0m;
+
+            if (string.Equals(calcType?.Trim(), "PERCENT", StringComparison.OrdinalIgnoreCase))
+                return Math.Round(baseAmount * (configuredValue / 100m), 2, MidpointRounding.AwayFromZero);
+
+            return Math.Round(configuredValue, 2, MidpointRounding.AwayFromZero);
+        }
+
+        private async Task<string> ValidateAndResolveActiveAccountAsync(string accId, string fieldLabel, SqlTransaction trans)
+        {
+            if (string.IsNullOrWhiteSpace(accId))
+                return string.Empty;
+
+            string sql = @"
+                SELECT TOP 1 Acc_ID
+                FROM dbo.Accounts
+                WHERE Acc_ID = @AccId
+                  AND ISNULL(Is_Stopped, 0) = 0";
+
+            using (var cmd = new SqlCommand(sql, trans.Connection, trans))
+            {
+                cmd.Parameters.Add("@AccId", SqlDbType.NVarChar, 200).Value = accId.Trim();
+                object res = await cmd.ExecuteScalarAsync();
+                string resolved = (res != null && res != DBNull.Value) ? res.ToString().Trim() : string.Empty;
+
+                if (string.IsNullOrWhiteSpace(resolved))
+                    throw new InvalidOperationException($"الحساب المرتبط بـ ({fieldLabel}) برقم [{accId}] غير موجود أو موقوف في دليل الحسابات.");
+
+                return resolved;
+            }
+        }
+
         public async Task<int> LinkJournalEntryToInvoiceAsync(
             int invoiceId,
             string invoiceCode,
             DateTime invoiceDate,
             string farmerId,
+            decimal grossAmount,
             decimal netPayableAmount,
             int userId,
             SqlTransaction trans)
         {
+            if (trans == null || trans.Connection == null)
+                throw new ArgumentNullException(nameof(trans));
+
+            // 1. التحقق من عدم ترحيل القيد السابق إن وجد
             string checkSql = @"
                 SELECT H.Ledger_Journal_ID, ISNULL(J.Is_Posted, 0) AS Is_Posted
-                FROM Farmer_Invoices_Header H
-                LEFT JOIN Journal_Header J ON H.Ledger_Journal_ID = J.Journal_ID
+                FROM dbo.Farmer_Invoices_Header H
+                LEFT JOIN dbo.Journal_Entries J ON H.Ledger_Journal_ID = J.Journal_ID
                 WHERE H.Invoice_ID = @InvoiceID";
 
             int? existingJournalId = null;
@@ -312,7 +355,7 @@ namespace AlRowad_ERP.Data
 
             using (var checkCmd = new SqlCommand(checkSql, trans.Connection, trans))
             {
-                checkCmd.Parameters.AddWithValue("@InvoiceID", invoiceId);
+                checkCmd.Parameters.Add("@InvoiceID", SqlDbType.Int).Value = invoiceId;
                 using (var reader = await checkCmd.ExecuteReaderAsync())
                 {
                     if (await reader.ReadAsync())
@@ -326,103 +369,168 @@ namespace AlRowad_ERP.Data
             }
 
             if (isPosted)
-            {
                 throw new InvalidOperationException("الفاتورة مرتبطة بقيد محاسبي مُرحّل؛ يجب فك الترحيل أولاً قبل تعديلها.");
+
+            // 2. قراءة إعدادات الوكالة والخصومات وأنواع الاحتساب والزكاة من Agency_Settings
+            string settingsSql = "SELECT TOP 1 * FROM dbo.Agency_Settings ORDER BY Agency_ID ASC";
+            DataTable dtSettings = new DataTable();
+            using (var sCmd = new SqlCommand(settingsSql, trans.Connection, trans))
+            using (var adapter = new SqlDataAdapter(sCmd))
+            {
+                adapter.SelectCommand.Transaction = trans;
+                adapter.Fill(dtSettings);
             }
 
+            if (dtSettings.Rows.Count == 0)
+                throw new InvalidOperationException("لم يتم العثور على إعدادات الوكالة في جدول Agency_Settings.");
+
+            DataRow sRow = dtSettings.Rows[0];
+
+            string GetColStr(string col) => dtSettings.Columns.Contains(col) && sRow[col] != DBNull.Value ? sRow[col].ToString().Trim() : string.Empty;
+            decimal GetColDec(string col) => dtSettings.Columns.Contains(col) && sRow[col] != DBNull.Value ? Convert.ToDecimal(sRow[col]) : 0m;
+
+            string tradingAccId = await ValidateAndResolveActiveAccountAsync(GetColStr("Marketer_Trading_Acc_ID"), "حساب المتاجرة", trans);
+            if (string.IsNullOrWhiteSpace(tradingAccId))
+                throw new InvalidOperationException("يجب تحديد حساب المتاجرة (Marketer_Trading_Acc_ID) وتفعيله في شاشة إعدادات الوكالة.");
+
+            string agencyDiscAcc = await ValidateAndResolveActiveAccountAsync(GetColStr("Marketer_Agency_Discount_Acc_ID"), "حساب خصم الوكالة", trans);
+            string officeDiscAcc = await ValidateAndResolveActiveAccountAsync(GetColStr("Marketer_Office_Discount_Acc_ID"), "حساب خدمة مكتب", trans);
+            string otherDiscAcc = await ValidateAndResolveActiveAccountAsync(GetColStr("Marketer_Other_Discount_Acc_ID"), "حساب خصم آخر", trans);
+            string buyerCommAcc = await ValidateAndResolveActiveAccountAsync(GetColStr("Marketer_Buyer_Commission_Acc_ID"), "حساب وكالة المشتري", trans);
+            string extra1Acc = await ValidateAndResolveActiveAccountAsync(GetColStr("Marketer_Extra_Discount_1_Acc_ID"), "حساب خصم إضافي 1", trans);
+            string extra2Acc = await ValidateAndResolveActiveAccountAsync(GetColStr("Marketer_Extra_Discount_2_Acc_ID"), "حساب خصم إضافي 2", trans);
+            string zakatAccId = await ValidateAndResolveActiveAccountAsync(GetColStr("Zakat_Acc_ID"), "حساب الزكاة", trans);
+
+            decimal baseForEntry = grossAmount > 0m ? grossAmount : netPayableAmount;
+
+            decimal agencyDiscAmt = CalculateConfiguredAmount(baseForEntry, GetColDec("Marketer_Agency_Discount"), GetColStr("Marketer_Agency_Discount_Type"));
+            decimal officeDiscAmt = CalculateConfiguredAmount(baseForEntry, GetColDec("Marketer_Office_Service_Discount"), GetColStr("Marketer_Office_Service_Discount_Type"));
+            decimal otherDiscAmt = CalculateConfiguredAmount(baseForEntry, GetColDec("Marketer_Other_Discount"), GetColStr("Marketer_Other_Discount_Type"));
+            decimal buyerCommAmt = CalculateConfiguredAmount(baseForEntry, GetColDec("Marketer_Buyer_Commission"), GetColStr("Marketer_Buyer_Commission_Type"));
+            decimal extra1Amt = CalculateConfiguredAmount(baseForEntry, GetColDec("Marketer_Extra_Discount_1"), GetColStr("Marketer_Extra_Discount_1_Type"));
+            decimal extra2Amt = CalculateConfiguredAmount(baseForEntry, GetColDec("Marketer_Extra_Discount_2"), GetColStr("Marketer_Extra_Discount_2_Type"));
+            decimal zakatAmt = CalculateConfiguredAmount(baseForEntry, GetColDec("Zakat_Percent"), GetColStr("Zakat_Type"));
+
+            // 3. جلب حساب المزارع والتحقق من فاعليته
+            string farmerAccId = string.Empty;
+            using (var fCmd = new SqlCommand("SELECT Acc_ID FROM dbo.Suppliers WHERE Supp_ID = @FarmerID", trans.Connection, trans))
+            {
+                fCmd.Parameters.Add("@FarmerID", SqlDbType.NVarChar, 100).Value = farmerId;
+                object fObj = await fCmd.ExecuteScalarAsync();
+                farmerAccId = (fObj != null && fObj != DBNull.Value) ? fObj.ToString().Trim() : string.Empty;
+            }
+
+            if (string.IsNullOrWhiteSpace(farmerAccId))
+                throw new InvalidOperationException("لم يتم العثور على حساب مالي مرتبط بالمزارع في دليل الموردين.");
+
+            farmerAccId = await ValidateAndResolveActiveAccountAsync(farmerAccId, "حساب المزارع", trans);
+
+            // 4. إنشاء أو تحديث رأس القيد في dbo.Journal_Entries
             int journalId = existingJournalId ?? 0;
+            string notesText = $"قيد فاتورة شراء مزارع رقم: {invoiceCode} - مزارع: {farmerId}";
+            string refNoText = string.IsNullOrWhiteSpace(invoiceCode) ? invoiceId.ToString() : invoiceCode;
 
             if (journalId <= 0)
             {
-                string insertHeaderSql = @"
-        INSERT INTO dbo.Journal_Entries
-        (Entry_Date, Description, Reference_No, Entry_Type, Is_Posted, Display_Doc_No)
-        VALUES
-        (@Date, @Notes, @RefNo, @EntryType, 0, @DocNo);
-        SELECT CAST(SCOPE_IDENTITY() AS INT);";
+                string insertEntrySql = @"
+                    INSERT INTO dbo.Journal_Entries
+                    (Entry_Date, Description, Reference_No, Entry_Type, Is_Posted, Display_Doc_No)
+                    VALUES
+                    (@Date, @Desc, @RefNo, 1, 0, @DocNo);
+                    SELECT CAST(SCOPE_IDENTITY() AS INT);";
 
-                using (var jCmd = new SqlCommand(insertHeaderSql, trans.Connection, trans))
+                using (var jCmd = new SqlCommand(insertEntrySql, trans.Connection, trans))
                 {
                     jCmd.Parameters.Add("@Date", SqlDbType.DateTime).Value = invoiceDate;
-                    jCmd.Parameters.Add("@Notes", SqlDbType.NVarChar, 1000).Value = $"قيد فاتورة شراء مزارع رقم: {invoiceCode} - مزارع: {farmerId}";
-                    jCmd.Parameters.Add("@RefNo", SqlDbType.NVarChar, 100).Value = string.IsNullOrWhiteSpace(invoiceCode) ? invoiceId.ToString() : invoiceCode;
-                    jCmd.Parameters.Add("@EntryType", SqlDbType.Int).Value = 1;
+                    jCmd.Parameters.Add("@Desc", SqlDbType.NVarChar, 1000).Value = notesText;
+                    jCmd.Parameters.Add("@RefNo", SqlDbType.NVarChar, 100).Value = refNoText;
                     jCmd.Parameters.Add("@DocNo", SqlDbType.NVarChar, 100).Value = invoiceCode ?? string.Empty;
                     journalId = Convert.ToInt32(await jCmd.ExecuteScalarAsync());
                 }
             }
             else
             {
-                string updateHeaderSql = @"
-        UPDATE dbo.Journal_Entries
-        SET Entry_Date = @Date,
-            Description = @Notes,
-            Reference_No = @RefNo,
-            Display_Doc_No = @DocNo
-        WHERE Journal_ID = @JournalID";
+                string updateEntrySql = @"
+                    UPDATE dbo.Journal_Entries
+                    SET Entry_Date = @Date,
+                        Description = @Desc,
+                        Reference_No = @RefNo,
+                        Display_Doc_No = @DocNo
+                    WHERE Journal_ID = @JournalID";
 
-                using (var jCmd = new SqlCommand(updateHeaderSql, trans.Connection, trans))
+                using (var jCmd = new SqlCommand(updateEntrySql, trans.Connection, trans))
                 {
                     jCmd.Parameters.Add("@JournalID", SqlDbType.Int).Value = journalId;
                     jCmd.Parameters.Add("@Date", SqlDbType.DateTime).Value = invoiceDate;
-                    jCmd.Parameters.Add("@Notes", SqlDbType.NVarChar, 1000).Value = $"قيد فاتورة شراء مزارع رقم: {invoiceCode} - مزارع: {farmerId}";
-                    jCmd.Parameters.Add("@RefNo", SqlDbType.NVarChar, 100).Value = string.IsNullOrWhiteSpace(invoiceCode) ? invoiceId.ToString() : invoiceCode;
+                    jCmd.Parameters.Add("@Desc", SqlDbType.NVarChar, 1000).Value = notesText;
+                    jCmd.Parameters.Add("@RefNo", SqlDbType.NVarChar, 100).Value = refNoText;
                     jCmd.Parameters.Add("@DocNo", SqlDbType.NVarChar, 100).Value = invoiceCode ?? string.Empty;
                     await jCmd.ExecuteNonQueryAsync();
                 }
 
-                using (var delLinesCmd = new SqlCommand("DELETE FROM dbo.Journal_Details WHERE Journal_ID = @JournalID", trans.Connection, trans))
+                using (var delCmd = new SqlCommand("DELETE FROM dbo.Journal_Details WHERE Journal_ID = @JournalID", trans.Connection, trans))
                 {
-                    delLinesCmd.Parameters.Add("@JournalID", SqlDbType.Int).Value = journalId;
-                    await delLinesCmd.ExecuteNonQueryAsync();
+                    delCmd.Parameters.Add("@JournalID", SqlDbType.Int).Value = journalId;
+                    await delCmd.ExecuteNonQueryAsync();
                 }
             }
 
-            string farmerAccId = string.Empty;
-            using (var accCmd = new SqlCommand("SELECT Acc_ID FROM Suppliers WHERE Supp_ID = @FarmerID", trans.Connection, trans))
+            // 5. إدراج سطور القيد المتوازنة في dbo.Journal_Details
+            var lines = new List<(string AccId, decimal Debit, decimal Credit, string Desc)>();
+            lines.Add((tradingAccId, baseForEntry, 0m, $"إجمالي فاتورة مزارع رقم {invoiceCode}"));
+
+            void AddDeductionCreditLine(string accId, decimal amt, string label)
             {
-                accCmd.Parameters.AddWithValue("@FarmerID", farmerId);
-                object accObj = await accCmd.ExecuteScalarAsync();
-                farmerAccId = accObj != null && accObj != DBNull.Value ? accObj.ToString() : string.Empty;
+                if (amt > 0m && !string.IsNullOrWhiteSpace(accId))
+                    lines.Add((accId, 0m, amt, $"{label} - فاتورة رقم {invoiceCode}"));
             }
 
-            if (string.IsNullOrWhiteSpace(farmerAccId))
-            {
-                throw new InvalidOperationException("لم يتم العثور على حساب مالي مرتبط بالمزارع في دليل الموردين.");
-            }
+            AddDeductionCreditLine(agencyDiscAcc, agencyDiscAmt, "خصم الوكالة");
+            AddDeductionCreditLine(officeDiscAcc, officeDiscAmt, "خدمة مكتب");
+            AddDeductionCreditLine(otherDiscAcc, otherDiscAmt, "خصم آخر");
+            AddDeductionCreditLine(buyerCommAcc, buyerCommAmt, "وكالة المشتري");
+            AddDeductionCreditLine(extra1Acc, extra1Amt, "خصم إضافي 1");
+            AddDeductionCreditLine(extra2Acc, extra2Amt, "خصم إضافي 2");
+            AddDeductionCreditLine(zakatAccId, zakatAmt, "الزكاة");
 
-            string purchasesAccId = "PURCHASES_FARMERS";
+            decimal totalCreditsSoFar = 0m;
+            foreach (var l in lines) totalCreditsSoFar += l.Credit;
+
+            if (totalCreditsSoFar > baseForEntry)
+                throw new InvalidOperationException("إجمالي الخصومات والزكاة المحتسبة تجاوز إجمالي الفاتورة؛ راجع إعدادات الوكالة.");
+
+            decimal farmerCredit = Math.Round(baseForEntry - totalCreditsSoFar, 2, MidpointRounding.AwayFromZero);
+            lines.Add((farmerAccId, 0m, farmerCredit, $"مستحق للمزارع عن فاتورة رقم {invoiceCode}"));
+
             string insertDetailSql = @"
-                INSERT INTO Journal_Details
+                INSERT INTO dbo.Journal_Details
                 (Journal_ID, Acc_ID, Debit, Credit, Description, Cur_ID, Exchange_Rate)
                 VALUES
                 (@JournalID, @AccID, @Debit, @Credit, @Desc, 1, 1)";
 
             using (var dCmd = new SqlCommand(insertDetailSql, trans.Connection, trans))
             {
-                dCmd.Parameters.AddWithValue("@JournalID", journalId);
-                dCmd.Parameters.Add("@AccID", SqlDbType.NVarChar);
-                dCmd.Parameters.Add("@Debit", SqlDbType.Decimal);
-                dCmd.Parameters.Add("@Credit", SqlDbType.Decimal);
-                dCmd.Parameters.Add("@Desc", SqlDbType.NVarChar);
+                dCmd.Parameters.Add("@JournalID", SqlDbType.Int).Value = journalId;
+                var pAcc = dCmd.Parameters.Add("@AccID", SqlDbType.NVarChar, 200);
+                var pDeb = dCmd.Parameters.Add("@Debit", SqlDbType.Decimal);
+                var pCrd = dCmd.Parameters.Add("@Credit", SqlDbType.Decimal);
+                var pDsc = dCmd.Parameters.Add("@Desc", SqlDbType.NVarChar, 500);
 
-                dCmd.Parameters["@AccID"].Value = purchasesAccId;
-                dCmd.Parameters["@Debit"].Value = netPayableAmount;
-                dCmd.Parameters["@Credit"].Value = 0m;
-                dCmd.Parameters["@Desc"].Value = $"فاتورة مزارع رقم {invoiceCode}";
-                await dCmd.ExecuteNonQueryAsync();
-
-                dCmd.Parameters["@AccID"].Value = farmerAccId;
-                dCmd.Parameters["@Debit"].Value = 0m;
-                dCmd.Parameters["@Credit"].Value = netPayableAmount;
-                dCmd.Parameters["@Desc"].Value = $"مستحق للمزارع عن فاتورة رقم {invoiceCode}";
-                await dCmd.ExecuteNonQueryAsync();
+                foreach (var line in lines)
+                {
+                    pAcc.Value = line.AccId;
+                    pDeb.Value = line.Debit;
+                    pCrd.Value = line.Credit;
+                    pDsc.Value = line.Desc;
+                    await dCmd.ExecuteNonQueryAsync();
+                }
             }
 
-            using (var linkCmd = new SqlCommand("UPDATE Farmer_Invoices_Header SET Ledger_Journal_ID = @JournalID WHERE Invoice_ID = @InvoiceID", trans.Connection, trans))
+            // 6. ربط رقم القيد برأس الفاتورة
+            using (var linkCmd = new SqlCommand("UPDATE dbo.Farmer_Invoices_Header SET Ledger_Journal_ID = @JournalID WHERE Invoice_ID = @InvoiceID", trans.Connection, trans))
             {
-                linkCmd.Parameters.AddWithValue("@JournalID", journalId);
-                linkCmd.Parameters.AddWithValue("@InvoiceID", invoiceId);
+                linkCmd.Parameters.Add("@JournalID", SqlDbType.Int).Value = journalId;
+                linkCmd.Parameters.Add("@InvoiceID", SqlDbType.Int).Value = invoiceId;
                 await linkCmd.ExecuteNonQueryAsync();
             }
 
@@ -434,14 +542,17 @@ namespace AlRowad_ERP.Data
         // ==========================================
         public async Task<bool> DeleteInvoiceReverseAsync(int invoiceId, int userId, SqlTransaction trans)
         {
+            if (trans == null || trans.Connection == null)
+                throw new ArgumentNullException(nameof(trans));
+
             int? linkedJournalId = null;
             bool isPosted = false;
             string invoiceCode = string.Empty;
 
             string headerCheckSql = @"
                 SELECT H.Invoice_Code, H.Ledger_Journal_ID, ISNULL(J.Is_Posted, 0) AS Is_Posted
-                FROM Farmer_Invoices_Header H
-                LEFT JOIN Journal_Header J ON H.Ledger_Journal_ID = J.Journal_ID
+                FROM dbo.Farmer_Invoices_Header H
+                LEFT JOIN dbo.Journal_Entries J ON H.Ledger_Journal_ID = J.Journal_ID
                 WHERE H.Invoice_ID = @InvoiceID AND H.Is_Deleted = 0";
 
             using (var cmd = new SqlCommand(headerCheckSql, trans.Connection, trans))
@@ -486,13 +597,13 @@ namespace AlRowad_ERP.Data
 
             if (linkedJournalId.HasValue && linkedJournalId.Value > 0)
             {
-                using (var delJDet = new SqlCommand("DELETE FROM Journal_Details WHERE Journal_ID = @Jid", trans.Connection, trans))
+                using (var delJDet = new SqlCommand("DELETE FROM dbo.Journal_Details WHERE Journal_ID = @Jid", trans.Connection, trans))
                 {
                     delJDet.Parameters.AddWithValue("@Jid", linkedJournalId.Value);
                     await delJDet.ExecuteNonQueryAsync();
                 }
 
-                using (var delJHdr = new SqlCommand("DELETE FROM Journal_Header WHERE Journal_ID = @Jid AND ISNULL(Is_Posted, 0) = 0", trans.Connection, trans))
+                using (var delJHdr = new SqlCommand("DELETE FROM dbo.Journal_Entries WHERE Journal_ID = @Jid AND ISNULL(Is_Posted, 0) = 0", trans.Connection, trans))
                 {
                     delJHdr.Parameters.AddWithValue("@Jid", linkedJournalId.Value);
                     await delJHdr.ExecuteNonQueryAsync();
@@ -543,6 +654,7 @@ namespace AlRowad_ERP.Data
                 await cmd.ExecuteNonQueryAsync();
             }
         }
+
         // ==========================================
         // 7. جلب بيانات الفاتورة المحفوظة (رأس وتفاصيل)
         // ==========================================
@@ -551,11 +663,11 @@ namespace AlRowad_ERP.Data
             string query = @"
                 SELECT H.*, S.Supp_Name AS Farmer_Name, ISNULL(J.Is_Posted, 0) AS Is_Posted,
                        U1.Full_Name AS Created_By_Name, U2.Full_Name AS Updated_By_Name
-                FROM Farmer_Invoices_Header H
-                LEFT JOIN Suppliers S ON H.Farmer_ID = S.Supp_ID
-                LEFT JOIN Journal_Header J ON H.Ledger_Journal_ID = J.Journal_ID
-                LEFT JOIN Users U1 ON H.Created_By = U1.User_ID
-                LEFT JOIN Users U2 ON H.Updated_By = U2.User_ID
+                FROM dbo.Farmer_Invoices_Header H
+                LEFT JOIN dbo.Suppliers S ON H.Farmer_ID = S.Supp_ID
+                LEFT JOIN dbo.Journal_Entries J ON H.Ledger_Journal_ID = J.Journal_ID
+                LEFT JOIN dbo.Users U1 ON H.Created_By = U1.User_ID
+                LEFT JOIN dbo.Users U2 ON H.Updated_By = U2.User_ID
                 WHERE H.Invoice_ID = @InvoiceID AND H.Is_Deleted = 0";
 
             SqlParameter[] parameters = { new SqlParameter("@InvoiceID", SqlDbType.Int) { Value = invoiceId } };
@@ -566,9 +678,9 @@ namespace AlRowad_ERP.Data
         {
             string query = @"
                 SELECT D.*, I.Item_Name, U.Unit_Name
-                FROM Farmer_Invoices_Details D
-                LEFT JOIN Items I ON D.Item_ID = I.Item_ID
-                LEFT JOIN Units U ON D.Unit_ID = U.Unit_ID
+                FROM dbo.Farmer_Invoices_Details D
+                LEFT JOIN dbo.Items I ON D.Item_ID = I.Item_ID
+                LEFT JOIN dbo.Units U ON D.Unit_ID = U.Unit_ID
                 WHERE D.Invoice_ID = @InvoiceID";
 
             SqlParameter[] parameters = { new SqlParameter("@InvoiceID", SqlDbType.Int) { Value = invoiceId } };

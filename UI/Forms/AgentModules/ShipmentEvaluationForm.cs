@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
+using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -15,11 +16,19 @@ namespace AlRowad_ERP.Forms
 {
     public partial class ShipmentEvaluationForm : BaseMasterDetailForm
     {
-        // ملاحظة: سنقوم بإنشاء ShipmentEvaluationRepository لاحقاً للتعامل مع التقييم
         private readonly ShipmentEvaluationRepository _evalRepo;
+        private AgencyDeductionDefaultsDto _agencyDefaults = new AgencyDeductionDefaultsDto();
         private bool isHandlingGridCalculation = false;
-        // 🌟 إضافة قاموس لحفظ اللون الأصلي للجريد لمنع كسر التصميم
-        private System.Drawing.Color _originalGridColor = System.Drawing.Color.Empty;
+        private Color _originalGridColor = Color.Empty;
+        private bool isSearching = false;
+        private string _computedStatusCode = "ESTIMATED";
+
+        private sealed class EvaluationRowMeta
+        {
+            public int DetailId { get; set; }
+            public bool IsInvoiced { get; set; }
+        }
+
         public ShipmentEvaluationForm()
         {
             InitializeComponent();
@@ -34,38 +43,50 @@ namespace AlRowad_ERP.Forms
             base.OnLoad(e);
             try
             {
-                dgv_Details.CellValueChanged -= dgv_Details_CellValueChanged;
-                dgv_Details.CellValueChanged += dgv_Details_CellValueChanged;
+                _agencyDefaults = await _evalRepo.GetAgencyDeductionDefaultsAsync();
 
-                dgv_Details.RowsRemoved -= Dgv_Details_RowsRemoved;
-                dgv_Details.RowsRemoved += Dgv_Details_RowsRemoved;
-
-                txt_Driver_Name.ReadOnly = true;
-                txt_Vehicle_Number.ReadOnly = true;
-                txt_Driver_Phone.ReadOnly = true;
-                dtp_Receipt_Date.Enabled = false;
-
-                dgv_Details.AutoGenerateColumns = false;
-
-                if (!dgv_Details.Columns.Contains("Col_Is_Invoiced_To_Farmer"))
+                if (dgv_Details != null)
                 {
-                    dgv_Details.Columns.Add(new DataGridViewTextBoxColumn
-                    {
-                        Name = "Col_Is_Invoiced_To_Farmer",
-                        Visible = false
-                    });
-                }
+                    dgv_Details.AutoGenerateColumns = false;
 
-                string[] numericCols = { "Col_Quantity", "Col_Estimated_Price", "Col_Actual_Price", "Col_Discount_Value", "Col_Extra_Expense", "Col_Net_Amount" };
-                foreach (string col in numericCols)
-                {
-                    if (dgv_Details.Columns.Contains(col))
+                    dgv_Details.CellValueChanged -= dgv_Details_CellValueChanged;
+                    dgv_Details.CellValueChanged += dgv_Details_CellValueChanged;
+
+                    dgv_Details.CellBeginEdit -= Dgv_Details_CellBeginEdit;
+                    dgv_Details.CellBeginEdit += Dgv_Details_CellBeginEdit;
+
+                    dgv_Details.RowsRemoved -= Dgv_Details_RowsRemoved;
+                    dgv_Details.RowsRemoved += Dgv_Details_RowsRemoved;
+
+                    dgv_Details.DataError -= Dgv_Details_DataError;
+                    dgv_Details.DataError += Dgv_Details_DataError;
+
+                    string[] numericCols =
                     {
-                        dgv_Details.Columns[col].DefaultCellStyle.Format = "N2";
-                        dgv_Details.Columns[col].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-                        dgv_Details.Columns[col].ValueType = typeof(decimal);
+                        "Col_Quantity",
+                        "Col_Estimated_Price",
+                        "Col_Actual_Price",
+                        "Col_Discount_Value",
+                        "Col_Agency_Discount",
+                        "Col_Zakat_Amount",
+                        "Col_Net_Amount"
+                    };
+
+                    foreach (string col in numericCols)
+                    {
+                        if (dgv_Details.Columns.Contains(col))
+                        {
+                            dgv_Details.Columns[col].DefaultCellStyle.Format = "N2";
+                            dgv_Details.Columns[col].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                            dgv_Details.Columns[col].ValueType = typeof(decimal);
+                        }
                     }
                 }
+
+                if (txt_Driver_Name != null) txt_Driver_Name.ReadOnly = true;
+                if (txt_Vehicle_Number != null) txt_Vehicle_Number.ReadOnly = true;
+                if (txt_Driver_Phone != null) txt_Driver_Phone.ReadOnly = true;
+                if (dtp_Receipt_Date != null) dtp_Receipt_Date.Enabled = false;
 
                 CustomizeToolbarForEvaluation();
                 await LoadShipmentStatusesAsync();
@@ -77,10 +98,39 @@ namespace AlRowad_ERP.Forms
             }
         }
 
+        private static EvaluationRowMeta GetRowMeta(DataGridViewRow row)
+        {
+            return row?.Tag as EvaluationRowMeta ?? new EvaluationRowMeta();
+        }
+
+        private void Dgv_Details_CellBeginEdit(object sender, DataGridViewCellCancelEventArgs e)
+        {
+            if (e.RowIndex < 0 || dgv_Details == null) return;
+
+            var row = dgv_Details.Rows[e.RowIndex];
+            if (GetRowMeta(row).IsInvoiced)
+            {
+                e.Cancel = true;
+                MessageBox.Show(
+                    "هذا السطر تم إنزاله في فاتورة شراء مزارع ولا يمكن تعديله من شاشة التقييم.",
+                    "سطر مفوتر ومقفل",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+            }
+        }
+
+        private void Dgv_Details_DataError(object sender, DataGridViewDataErrorEventArgs e)
+        {
+            e.ThrowException = false;
+            MessageBox.Show("يرجى إدخال قيمة رقمية صحيحة.", "تنبيه إدخال", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+
         private async Task LoadShipmentDataAsync(int shipmentId)
         {
             try
             {
+                _agencyDefaults = await _evalRepo.GetAgencyDeductionDefaultsAsync();
+
                 ShipmentReceiptHeaderDto header = await _evalRepo.GetShipmentHeaderDtoAsync(shipmentId);
                 if (header == null)
                 {
@@ -88,58 +138,86 @@ namespace AlRowad_ERP.Forms
                     return;
                 }
 
-                txt_Shipment_ID.Text = header.Shipment_ID.ToString();
-                txt_Shipment_Code.Text = header.Shipment_Code;
-                dtp_Receipt_Date.DateValue = header.Shipment_Date;
-                txt_Driver_Name.Text = header.Driver_Name;
-                txt_Vehicle_Number.Text = header.Vehicle_Number;
-                txt_Driver_Phone.Text = header.Driver_Phone;
-                txt_Notes.Text = header.Notes;
-                Total_Actual_Value.Text = header.Total_Actual_Value.ToString("N2");
+                if (txt_Shipment_ID != null) txt_Shipment_ID.Text = header.Shipment_ID.ToString();
+                if (txt_Shipment_Code != null) txt_Shipment_Code.Text = header.Shipment_Code;
+                if (dtp_Receipt_Date != null) dtp_Receipt_Date.DateValue = header.Shipment_Date;
+                if (txt_Driver_Name != null) txt_Driver_Name.Text = header.Driver_Name;
+                if (txt_Vehicle_Number != null) txt_Vehicle_Number.Text = header.Vehicle_Number;
+                if (txt_Driver_Phone != null) txt_Driver_Phone.Text = header.Driver_Phone;
+                if (txt_Notes != null) txt_Notes.Text = header.Notes;
+                if (Total_Actual_Value != null) Total_Actual_Value.Text = header.Total_Actual_Value.ToString("N2");
 
                 List<ShipmentEvaluationDetailDto> details = await _evalRepo.GetShipmentEvaluationDetailsDtoAsync(shipmentId);
 
                 isHandlingGridCalculation = true;
-
-                if (Status_Code != null && Status_Code.DataSource != null && !string.IsNullOrWhiteSpace(header.Status_Code))
-                {
-                    Status_Code.SelectedValue = header.Status_Code;
-                }
-
                 try
                 {
-                    dgv_Details.Rows.Clear();
-
-                    foreach (var item in details)
+                    if (Status_Code != null && Status_Code.DataSource != null && !string.IsNullOrWhiteSpace(header.Status_Code))
                     {
-                        int rowIndex = dgv_Details.Rows.Add();
-                        var gridRow = dgv_Details.Rows[rowIndex];
+                        Status_Code.SelectedValue = header.Status_Code;
+                    }
 
-                        gridRow.Cells["Col_Farmer_ID"].Value = item.Farmer_ID;
-                        gridRow.Cells["Col_Farmer_Name"].Value = item.Farmer_Name;
-                        gridRow.Cells["Col_Item_ID"].Value = item.Item_ID > 0 ? item.Item_ID.ToString() : string.Empty;
-                        gridRow.Cells["Col_Item_Name"].Value = item.Item_Name;
+                    if (dgv_Details != null)
+                    {
+                        dgv_Details.Rows.Clear();
 
-                        if (item.Unit_ID > 0)
+                        int serial = 1;
+                        foreach (var item in details)
                         {
-                            gridRow.Cells["Col_Unit_ID"].Value = item.Unit_ID.ToString();
+                            int rowIndex = dgv_Details.Rows.Add();
+                            var gridRow = dgv_Details.Rows[rowIndex];
+
+                            gridRow.Tag = new EvaluationRowMeta
+                            {
+                                DetailId = item.Detail_ID,
+                                IsInvoiced = item.Is_Invoiced_To_Farmer
+                            };
+
+                            if (dgv_Details.Columns.Contains("Col_Serial"))
+                                gridRow.Cells["Col_Serial"].Value = serial++;
+
+                            if (dgv_Details.Columns.Contains("Col_Farmer_ID"))
+                                gridRow.Cells["Col_Farmer_ID"].Value = item.Farmer_ID;
+
+                            if (dgv_Details.Columns.Contains("Col_Farmer_Name"))
+                                gridRow.Cells["Col_Farmer_Name"].Value = item.Farmer_Name;
+
+                            if (dgv_Details.Columns.Contains("Col_Item_ID"))
+                                gridRow.Cells["Col_Item_ID"].Value = item.Item_ID > 0 ? item.Item_ID.ToString() : string.Empty;
+
+                            if (dgv_Details.Columns.Contains("Col_Item_Name"))
+                                gridRow.Cells["Col_Item_Name"].Value = item.Item_Name;
+
+                            if (dgv_Details.Columns.Contains("Col_Unit_ID"))
+                                gridRow.Cells["Col_Unit_ID"].Value = item.Unit_ID > 0 ? item.Unit_ID.ToString() : string.Empty;
+
+                            if (dgv_Details.Columns.Contains("Col_Unit_Name"))
+                                gridRow.Cells["Col_Unit_Name"].Value = item.Unit_Name;
+
+                            if (dgv_Details.Columns.Contains("Col_Quantity"))
+                                gridRow.Cells["Col_Quantity"].Value = item.Quantity;
+
+                            if (dgv_Details.Columns.Contains("Col_Estimated_Price"))
+                                gridRow.Cells["Col_Estimated_Price"].Value = item.Estimated_Price;
+
+                            if (dgv_Details.Columns.Contains("Col_Actual_Price"))
+                                gridRow.Cells["Col_Actual_Price"].Value = item.Actual_Price;
+
+                            if (dgv_Details.Columns.Contains("Col_Discount_Value"))
+                                gridRow.Cells["Col_Discount_Value"].Value = item.Discount_Numeric;
+
+                            if (dgv_Details.Columns.Contains("Col_Agency_Discount"))
+                                gridRow.Cells["Col_Agency_Discount"].Value = item.Agency_Discount_Amount;
+
+                            if (dgv_Details.Columns.Contains("Col_Zakat_Amount"))
+                                gridRow.Cells["Col_Zakat_Amount"].Value = item.Zakat_Amount;
+
+                            if (dgv_Details.Columns.Contains("Col_Net_Amount"))
+                                gridRow.Cells["Col_Net_Amount"].Value = item.Net_Amount;
+
+                            if (dgv_Details.Columns.Contains("Col_Notes"))
+                                gridRow.Cells["Col_Notes"].Value = item.Notes;
                         }
-                        if (dgv_Details.Columns.Contains("Col_Unit_Name"))
-                        {
-                            gridRow.Cells["Col_Unit_Name"].Value = item.Unit_Name;
-                        }
-
-                        gridRow.Cells["Col_Quantity"].Value = item.Quantity;
-                        gridRow.Cells["Col_Estimated_Price"].Value = item.Estimated_Price;
-
-                        gridRow.Cells["Col_Actual_Price"].Value = item.Actual_Price;
-                        gridRow.Cells["Col_Discount_Value"].Value = item.Discount_Numeric;
-                        gridRow.Cells["Col_Extra_Expense"].Value = item.Extra_Expense;
-                        gridRow.Cells["Col_Net_Amount"].Value = item.Net_Amount;
-                        gridRow.Cells["Col_Notes"].Value = item.Notes;
-
-                        if (dgv_Details.Columns.Contains("Col_Is_Invoiced_To_Farmer"))
-                            gridRow.Cells["Col_Is_Invoiced_To_Farmer"].Value = item.Is_Invoiced_To_Farmer;
                     }
                 }
                 finally
@@ -163,37 +241,49 @@ namespace AlRowad_ERP.Forms
         {
             try
             {
-                int.TryParse(txt_Shipment_ID.Text, out int shipmentId);
-                decimal.TryParse(Total_Actual_Value?.Text, out decimal totalActual);
+                dgv_Details?.EndEdit();
 
-                var detailsList = GetEvaluationDetailsListFromGrid();
-
-                if (detailsList.Count == 0)
+                int.TryParse(txt_Shipment_ID?.Text, out int shipmentId);
+                if (shipmentId <= 0)
                 {
-                    MessageBox.Show("لا يوجد تفاصيل للحمولة لتقييمها.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show("يرجى اختيار حمولة صالحة قبل الحفظ.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return false;
                 }
 
-                string computedStatusCode = await _evalRepo.SaveEvaluationDetailsAsync(shipmentId, detailsList, trans);
+                CalculateGridTotals();
+                decimal totalActual = ParseDecimal(Total_Actual_Value?.Text);
+
+                var detailsList = GetEvaluationDetailsListFromGrid();
+                if (detailsList.Count == 0)
+                {
+                    MessageBox.Show("لا توجد تفاصيل للحمولة لتقييمها.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return false;
+                }
+
+                _computedStatusCode = await _evalRepo.SaveEvaluationDetailsAsync(shipmentId, detailsList, trans);
 
                 var headerDto = new ShipmentReceiptHeaderDto
                 {
                     Shipment_ID = shipmentId,
                     Total_Actual_Value = totalActual,
                     Updated_By = this.CurrentUserId,
-                    Status_Code = computedStatusCode
+                    Status_Code = _computedStatusCode
                 };
 
                 await _evalRepo.SaveEvaluationHeaderAsync(headerDto, trans);
 
-                if (computedStatusCode == "UNDER_EVALUATION")
+                if (_computedStatusCode == "UNDER_EVALUATION")
                 {
-                    MessageBox.Show("تنبيه: يوجد أسطر لم يتم إدخال التقييم الفعلي لها.\nتم حفظ المستند كمسودة (تحت التقييم) حتى يتم استكمال تقييم كافة الأسطر.", "تقييم جزئي", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(
+                        "تنبيه: يوجد أسطر لم يتم إدخال التقييم الفعلي لها.\nتم حفظ المستند كمسودة (تحت التقييم) حتى يتم استكمال تقييم كافة الأسطر.",
+                        "تقييم جزئي",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
                 }
 
                 if (Status_Code != null && Status_Code.DataSource != null)
                 {
-                    Status_Code.SelectedValue = computedStatusCode;
+                    Status_Code.SelectedValue = _computedStatusCode;
                 }
 
                 ApplyShipmentRowVisualState(dgv_Details);
@@ -215,76 +305,53 @@ namespace AlRowad_ERP.Forms
             {
                 if (row.IsNewRow) continue;
 
-                bool isInvoiced = false;
-                if (grid.Columns.Contains("Col_Is_Invoiced_To_Farmer") && row.Cells["Col_Is_Invoiced_To_Farmer"].Value != null)
-                {
-                    bool.TryParse(row.Cells["Col_Is_Invoiced_To_Farmer"].Value.ToString(), out isInvoiced);
-                }
-
-                decimal actualPrice = 0m;
-                if (grid.Columns.Contains("Col_Actual_Price") && row.Cells["Col_Actual_Price"].Value != null)
-                {
-                    decimal.TryParse(row.Cells["Col_Actual_Price"].Value.ToString(), out actualPrice);
-                }
-
-                decimal estimatedPrice = 0m;
-                if (grid.Columns.Contains("Col_Estimated_Price") && row.Cells["Col_Estimated_Price"].Value != null)
-                {
-                    decimal.TryParse(row.Cells["Col_Estimated_Price"].Value.ToString(), out estimatedPrice);
-                }
+                bool isInvoiced = GetRowMeta(row).IsInvoiced;
+                decimal actualPrice = grid.Columns.Contains("Col_Actual_Price")
+                    ? ParseDecimal(row.Cells["Col_Actual_Price"].Value?.ToString())
+                    : 0m;
+                decimal estimatedPrice = grid.Columns.Contains("Col_Estimated_Price")
+                    ? ParseDecimal(row.Cells["Col_Estimated_Price"].Value?.ToString())
+                    : 0m;
 
                 if (isInvoiced)
                 {
-                    row.DefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(220, 247, 229);
-                    row.DefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(20, 83, 45);
+                    row.DefaultCellStyle.BackColor = Color.FromArgb(220, 247, 229);
+                    row.DefaultCellStyle.ForeColor = Color.FromArgb(20, 83, 45);
                 }
                 else if (actualPrice > 0m)
                 {
-                    row.DefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(224, 242, 254);
-                    row.DefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(12, 74, 110);
+                    row.DefaultCellStyle.BackColor = Color.FromArgb(224, 242, 254);
+                    row.DefaultCellStyle.ForeColor = Color.FromArgb(12, 74, 110);
                 }
                 else if (estimatedPrice > 0m)
                 {
-                    row.DefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(254, 249, 195);
-                    row.DefaultCellStyle.ForeColor = System.Drawing.SystemColors.ControlText;
+                    row.DefaultCellStyle.BackColor = Color.FromArgb(254, 249, 195);
+                    row.DefaultCellStyle.ForeColor = SystemColors.ControlText;
                 }
                 else
                 {
-                    row.DefaultCellStyle.BackColor = System.Drawing.Color.White;
-                    row.DefaultCellStyle.ForeColor = System.Drawing.SystemColors.ControlText;
+                    row.DefaultCellStyle.BackColor = Color.White;
+                    row.DefaultCellStyle.ForeColor = SystemColors.ControlText;
                 }
             }
         }
 
         protected new void ChangeFormMode(FormMode mode)
         {
-            base.ChangeFormMode(mode); // السماح للأب بتحديث حالة الشاشة الأساسية
+            base.ChangeFormMode(mode);
 
-            // إعادة التأكيد على إخفاء/تعطيل الأزرار غير المسموح بها في التقييم
             if (MainToolBar != null)
             {
-                if (MainToolBar.btn_New != null)
-                {
-                    MainToolBar.btn_New.Enabled = false;
-                    MainToolBar.btn_New.Visible = false;
-                }
-
-                if (MainToolBar.btn_Delete != null)
-                {
-                    MainToolBar.btn_Delete.Enabled = false;
-                    MainToolBar.btn_Delete.Visible = false;
-                }
-
-                if (MainToolBar.btn_AddFrom != null)
-                {
-                    MainToolBar.btn_AddFrom.Enabled = false;
-                    MainToolBar.btn_AddFrom.Visible = false;
-                }
+                if (MainToolBar.btn_New != null) { MainToolBar.btn_New.Enabled = false; MainToolBar.btn_New.Visible = false; }
+                if (MainToolBar.btn_Delete != null) { MainToolBar.btn_Delete.Enabled = false; MainToolBar.btn_Delete.Visible = false; }
+                if (MainToolBar.btn_AddFrom != null) { MainToolBar.btn_AddFrom.Enabled = false; MainToolBar.btn_AddFrom.Visible = false; }
             }
         }
+
         protected override async void OnPrint()
         {
             if (CurrentMode == FormMode.New ||
+                txt_Shipment_ID == null ||
                 string.IsNullOrWhiteSpace(txt_Shipment_ID.Text) ||
                 !int.TryParse(txt_Shipment_ID.Text.Trim(), out int shipmentId) ||
                 shipmentId <= 0)
@@ -295,7 +362,6 @@ namespace AlRowad_ERP.Forms
 
             try
             {
-                // استخدام الـ DTO الخاص بالتقييم الفعلي وليس الاستلام
                 List<ShipmentEvaluationReportDto> reportData = await _evalRepo.GetShipmentEvaluationReportDataAsync(shipmentId);
 
                 if (reportData == null || reportData.Count == 0)
@@ -305,25 +371,23 @@ namespace AlRowad_ERP.Forms
                 }
 
                 string officialTitle = "كشف التقييم الفعلي للحمولة";
-                string tabTitle = $"تقييم حمولة: {txt_Shipment_Code.Text.Trim()}";
+                string tabTitle = $"تقييم حمولة: {txt_Shipment_Code?.Text?.Trim() ?? string.Empty}";
 
                 var extraParams = new Dictionary<string, string>
                 {
-                    ["ShipmentCode"] = txt_Shipment_Code.Text.Trim() ?? string.Empty,
-                    ["ReceiptDate"] = dtp_Receipt_Date.DateValue.ToString("yyyy/MM/dd") ?? string.Empty,
+                    ["ShipmentCode"] = txt_Shipment_Code?.Text?.Trim() ?? string.Empty,
+                    ["ReceiptDate"] = dtp_Receipt_Date != null ? dtp_Receipt_Date.DateValue.ToString("yyyy/MM/dd") : string.Empty,
                     ["StatusName"] = Status_Code?.Text ?? string.Empty,
-                    ["DriverName"] = txt_Driver_Name.Text.Trim() ?? string.Empty,
-                    ["VehicleNumber"] = txt_Vehicle_Number.Text.Trim() ?? string.Empty,
-                    ["DriverPhone"] = txt_Driver_Phone.Text.Trim() ?? string.Empty,
-                    ["Notes"] = txt_Notes.Text.Trim() ?? string.Empty,
+                    ["DriverName"] = txt_Driver_Name?.Text?.Trim() ?? string.Empty,
+                    ["VehicleNumber"] = txt_Vehicle_Number?.Text?.Trim() ?? string.Empty,
+                    ["DriverPhone"] = txt_Driver_Phone?.Text?.Trim() ?? string.Empty,
+                    ["Notes"] = txt_Notes?.Text?.Trim() ?? string.Empty,
                     ["TabTitle"] = tabTitle
                 };
 
-                // استخدام المحرك المركزي لدمج التقرير الفرعي مع قالب الـ Master
-                // استدعاء نقطة الدخول الساكنة التي تدير النسخة الحية من العارض المركزي
                 await Frm_ReportViewer.OpenDynamicMasterReportTabAsync(
-                    "Rpt_ShipmentEvaluationContent.rdlc", // اسم التقرير الفرعي للتقييم
-                    "Rpt_ShipmentEvaluation",            // اسم الـ DataSet داخل التقرير
+                    "Rpt_ShipmentEvaluationContent.rdlc",
+                    "Rpt_ShipmentEvaluation",
                     reportData,
                     officialTitle,
                     extraParams);
@@ -334,6 +398,7 @@ namespace AlRowad_ERP.Forms
                 MessageBox.Show($"حدث خطأ أثناء فتح تقرير التقييم: {ex.Message}", "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
+
         private async Task LoadShipmentStatusesAsync()
         {
             if (Status_Code == null) return;
@@ -347,18 +412,16 @@ namespace AlRowad_ERP.Forms
                 Status_Code.DropDownStyle = ComboBoxStyle.DropDownList;
             }
         }
+
         private void CustomizeToolbarForEvaluation()
         {
             if (MainToolBar != null)
             {
-                // إخفاء أزرار "جديد"، "الإضافة من"، و "حذف" تماماً من واجهة هذه الشاشة
                 if (MainToolBar.btn_New != null) MainToolBar.btn_New.Visible = false;
                 if (MainToolBar.btn_Delete != null) MainToolBar.btn_Delete.Visible = false;
                 if (MainToolBar.btn_AddFrom != null) MainToolBar.btn_AddFrom.Visible = false;
             }
         }
-
-
 
         private void Dgv_Details_RowsRemoved(object sender, DataGridViewRowsRemovedEventArgs e)
         {
@@ -367,94 +430,159 @@ namespace AlRowad_ERP.Forms
 
         protected override void LockControls(Control parent, bool isReadOnly)
         {
-            // استدعاء الدالة الأساسية لتجميد حقول الرأس (TextBoxes, ComboBoxes, etc.)
             base.LockControls(parent, isReadOnly);
 
             if (dgv_Details != null)
             {
-                // حفظ اللون الأصلي للجريد في أول مرة يتم فيها استدعاء الدالة
-                if (_originalGridColor == System.Drawing.Color.Empty)
-                {
+                if (_originalGridColor == Color.Empty)
                     _originalGridColor = dgv_Details.DefaultCellStyle.BackColor;
-                }
 
-                // 🌟 تطبيق التكنيك البصري (إبهات أو إحياء الجريد)
-                dgv_Details.DefaultCellStyle.BackColor = isReadOnly
-                    ? System.Drawing.SystemColors.Control // لون باهت (رمادي) في وضع العرض
-                    : _originalGridColor;                 // اللون الأصلي (عادة أبيض) في وضع التعديل
+                dgv_Details.DefaultCellStyle.BackColor = isReadOnly ? SystemColors.Control : _originalGridColor;
+                dgv_Details.AllowUserToAddRows = false;
+                dgv_Details.AllowUserToDeleteRows = false;
 
-                // قفل كافة الأعمدة برمجياً أولاً
                 foreach (DataGridViewColumn col in dgv_Details.Columns)
                 {
                     col.ReadOnly = true;
                 }
 
-                // فتح أعمدة التقييم الفعلي فقط إذا كنا في وضع التعديل (isReadOnly == false)
                 if (!isReadOnly)
                 {
                     if (dgv_Details.Columns.Contains("Col_Actual_Price")) dgv_Details.Columns["Col_Actual_Price"].ReadOnly = false;
                     if (dgv_Details.Columns.Contains("Col_Discount_Value")) dgv_Details.Columns["Col_Discount_Value"].ReadOnly = false;
-                    if (dgv_Details.Columns.Contains("Col_Extra_Expense")) dgv_Details.Columns["Col_Extra_Expense"].ReadOnly = false;
+                    if (dgv_Details.Columns.Contains("Col_Agency_Discount")) dgv_Details.Columns["Col_Agency_Discount"].ReadOnly = false;
+                    if (dgv_Details.Columns.Contains("Col_Zakat_Amount")) dgv_Details.Columns["Col_Zakat_Amount"].ReadOnly = false;
                     if (dgv_Details.Columns.Contains("Col_Notes")) dgv_Details.Columns["Col_Notes"].ReadOnly = false;
                 }
             }
 
-            // ضمان بقاء الترويسة مقفلة لأن التقييم يختص بالتفاصيل والأموال
             if (txt_Shipment_Code != null) txt_Shipment_Code.ReadOnly = true;
             if (txt_Driver_Name != null) txt_Driver_Name.ReadOnly = true;
+            if (txt_Vehicle_Number != null) txt_Vehicle_Number.ReadOnly = true;
+            if (txt_Driver_Phone != null) txt_Driver_Phone.ReadOnly = true;
         }
 
         public override void OnNew()
         {
-            // المنع المعماري: لا يتم إنشاء حمولة جديدة من شاشة التقييم
-            MessageBox.Show("لا يمكن إنشاء حمولة جديدة من شاشة التقييم.\nيرجى استخدام زر البحث (العدسة) لاستدعاء حمولة محفوظة لتقييمها.", "تنبيه نظام الرواد", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(
+                "لا يمكن إنشاء حمولة جديدة من شاشة التقييم.\nيرجى استخدام زر البحث (العدسة) لاستدعاء حمولة محفوظة لتقييمها.",
+                "تنبيه نظام الرواد",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
             ChangeFormMode(FormMode.View);
         }
 
         private void dgv_Details_CellValueChanged(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex < 0 || CurrentMode == FormMode.View) return;
+            if (isHandlingGridCalculation || e.RowIndex < 0 || dgv_Details == null)
+                return;
+
+            if (CurrentMode != FormMode.Edit && CurrentMode != FormMode.New)
+                return;
 
             string colName = dgv_Details.Columns[e.ColumnIndex].Name;
             var row = dgv_Details.Rows[e.RowIndex];
 
-            if (!isHandlingGridCalculation && (colName == "Col_Actual_Price" || colName == "Col_Discount_Value" || colName == "Col_Extra_Expense"))
-            {
-                decimal.TryParse(row.Cells["Col_Quantity"].Value?.ToString(), out decimal qty);
-                decimal.TryParse(row.Cells["Col_Actual_Price"].Value?.ToString(), out decimal actPrice);
-                decimal.TryParse(row.Cells["Col_Discount_Value"].Value?.ToString(), out decimal discount);
-                decimal.TryParse(row.Cells["Col_Extra_Expense"].Value?.ToString(), out decimal expense);
+            bool isQtyOrPriceOrCountDiscChanged =
+                colName == "Col_Quantity" ||
+                colName == "Col_Actual_Price" ||
+                colName == "Col_Discount_Value";
 
-                try
+            bool isManualDeductionChanged =
+                colName == "Col_Agency_Discount" ||
+                colName == "Col_Zakat_Amount";
+
+            if (!isQtyOrPriceOrCountDiscChanged && !isManualDeductionChanged)
+                return;
+
+            decimal rawQty = dgv_Details.Columns.Contains("Col_Quantity")
+                ? ParseDecimal(row.Cells["Col_Quantity"].Value?.ToString())
+                : 0m;
+
+            decimal countDisc = dgv_Details.Columns.Contains("Col_Discount_Value")
+                ? ParseDecimal(row.Cells["Col_Discount_Value"].Value?.ToString())
+                : 0m;
+
+            if (countDisc < 0m) countDisc = 0m;
+            if (countDisc > rawQty) countDisc = rawQty;
+
+            // 1. خصم العدد من الكمية أولاً: (الكمية - خصم[فعلي])
+            decimal netQty = Math.Round(rawQty - countDisc, 2, MidpointRounding.AwayFromZero);
+
+            decimal actPrice = dgv_Details.Columns.Contains("Col_Actual_Price")
+                ? ParseDecimal(row.Cells["Col_Actual_Price"].Value?.ToString())
+                : 0m;
+
+            // 2. الإجمالي بعد خصم العدد: الكمية الصافية * السعر [الفعلي]
+            decimal lineGross = Math.Round(netQty * actPrice, 2, MidpointRounding.AwayFromZero);
+
+            try
+            {
+                isHandlingGridCalculation = true;
+
+                if (colName == "Col_Discount_Value" && dgv_Details.Columns.Contains("Col_Discount_Value"))
+                    row.Cells["Col_Discount_Value"].Value = countDisc;
+
+                decimal agencyDisc = dgv_Details.Columns.Contains("Col_Agency_Discount")
+                    ? ParseDecimal(row.Cells["Col_Agency_Discount"].Value?.ToString())
+                    : 0m;
+
+                decimal zakatAmt = dgv_Details.Columns.Contains("Col_Zakat_Amount")
+                    ? ParseDecimal(row.Cells["Col_Zakat_Amount"].Value?.ToString())
+                    : 0m;
+
+                // عند تعديل الكمية أو السعر الفعلي أو خصم العدد: تُحدَّث الوكالة والزكاة افتراضياً من الإعدادات
+                // وعند تعديل الوكالة أو الزكاة يدوياً: يُحفظ تعديل المستخدم ويُعاد احتساب الصافي فقط
+                if (isQtyOrPriceOrCountDiscChanged && _agencyDefaults != null)
                 {
-                    isHandlingGridCalculation = true;
-                    // معادلة الصافي: (الكمية * السعر الفعلي) - الخصم - المصاريف
-                    decimal netAmount = (qty * actPrice) - discount - expense;
-                    row.Cells["Col_Net_Amount"].Value = netAmount > 0 ? netAmount : 0m;
+                    agencyDisc = ShipmentEvaluationRepository.CalculateConfiguredAmount(
+                        lineGross,
+                        _agencyDefaults.AgencyDiscountValue,
+                        _agencyDefaults.AgencyDiscountType);
+
+                    zakatAmt = ShipmentEvaluationRepository.CalculateConfiguredAmount(
+                        lineGross,
+                        _agencyDefaults.ZakatValue,
+                        _agencyDefaults.ZakatType);
+
+                    if (dgv_Details.Columns.Contains("Col_Agency_Discount"))
+                        row.Cells["Col_Agency_Discount"].Value = agencyDisc;
+
+                    if (dgv_Details.Columns.Contains("Col_Zakat_Amount"))
+                        row.Cells["Col_Zakat_Amount"].Value = zakatAmt;
                 }
-                finally
-                {
-                    isHandlingGridCalculation = false;
-                }
-                CalculateGridTotals();
+
+                // 3. الصافي = الإجمالي - الوكالة - الزكاة
+                decimal netAmount = Math.Round(lineGross - agencyDisc - zakatAmt, 2, MidpointRounding.AwayFromZero);
+
+                if (dgv_Details.Columns.Contains("Col_Net_Amount"))
+                    row.Cells["Col_Net_Amount"].Value = netAmount > 0m ? netAmount : 0m;
             }
+            finally
+            {
+                isHandlingGridCalculation = false;
+            }
+
+            CalculateGridTotals();
         }
 
         private void CalculateGridTotals()
         {
-            if (isHandlingGridCalculation) return;
+            if (isHandlingGridCalculation || dgv_Details == null) return;
 
-            decimal total = 0;
+            decimal total = 0m;
             foreach (DataGridViewRow row in dgv_Details.Rows)
             {
                 if (row.IsNewRow) continue;
-                decimal.TryParse(row.Cells["Col_Net_Amount"].Value?.ToString(), out decimal lineNet);
-                total += lineNet;
+                if (dgv_Details.Columns.Contains("Col_Net_Amount"))
+                {
+                    total += ParseDecimal(row.Cells["Col_Net_Amount"].Value?.ToString());
+                }
             }
-            if (Total_Actual_Value != null) Total_Actual_Value.Text = total.ToString("N2");
-        }
 
-        private bool isSearching = false;
+            if (Total_Actual_Value != null)
+                Total_Actual_Value.Text = total.ToString("N2");
+        }
 
         public override void OnSearch()
         {
@@ -463,18 +591,13 @@ namespace AlRowad_ERP.Forms
             try
             {
                 isSearching = true;
-                // يجب أن نجلب الحمولات التي حالتها ESTIMATED أو EVALUATED فقط
                 string query = _evalRepo.GetShipmentsForEvaluationSearchQuery();
 
                 using (var search = new AlRowad_ERP.HelpForms.UniversalSearchForm("بحث عن حمولات جاهزة للتقييم", query))
                 {
-                    if (search.ShowDialog() == DialogResult.OK)
+                    if (search.ShowDialog() == DialogResult.OK && !string.IsNullOrEmpty(search.المعرف_المختار))
                     {
-                        string selectedId = search.المعرف_المختار;
-                        if (!string.IsNullOrEmpty(selectedId))
-                        {
-                            _ = LoadShipmentDataAsync(Convert.ToInt32(selectedId));
-                        }
+                        _ = LoadShipmentDataAsync(Convert.ToInt32(search.المعرف_المختار));
                     }
                 }
             }
@@ -488,55 +611,79 @@ namespace AlRowad_ERP.Forms
             }
         }
 
-
         private List<ShipmentEvaluationDetailDto> GetEvaluationDetailsListFromGrid()
         {
             var details = new List<ShipmentEvaluationDetailDto>();
+            if (dgv_Details == null) return details;
+
             foreach (DataGridViewRow row in dgv_Details.Rows)
             {
-                if (row.IsNewRow || row.Cells["Col_Farmer_ID"].Value == null) continue;
+                if (row.IsNewRow) continue;
+
+                string farmerId = dgv_Details.Columns.Contains("Col_Farmer_ID")
+                    ? (row.Cells["Col_Farmer_ID"].Value?.ToString() ?? string.Empty)
+                    : string.Empty;
+
+                if (string.IsNullOrWhiteSpace(farmerId)) continue;
+
+                var meta = GetRowMeta(row);
+                int itemId = dgv_Details.Columns.Contains("Col_Item_ID") &&
+                             int.TryParse(row.Cells["Col_Item_ID"].Value?.ToString(), out int iId)
+                    ? iId
+                    : 0;
 
                 details.Add(new ShipmentEvaluationDetailDto
                 {
-                    Farmer_ID = row.Cells["Col_Farmer_ID"].Value.ToString(),
-                    Item_ID = Convert.ToInt32(row.Cells["Col_Item_ID"].Value),
-                    Actual_Price = row.Cells["Col_Actual_Price"].Value != null ? Convert.ToDecimal(row.Cells["Col_Actual_Price"].Value) : 0m,
-                    Discount_Numeric = row.Cells["Col_Discount_Value"].Value != null ? Convert.ToDecimal(row.Cells["Col_Discount_Value"].Value) : 0m,
-                    Extra_Expense = row.Cells["Col_Extra_Expense"].Value != null ? Convert.ToDecimal(row.Cells["Col_Extra_Expense"].Value) : 0m,
-                    Net_Amount = row.Cells["Col_Net_Amount"].Value != null ? Convert.ToDecimal(row.Cells["Col_Net_Amount"].Value) : 0m,
-                    Notes = row.Cells["Col_Notes"].Value?.ToString() ?? ""
+                    Detail_ID = meta.DetailId,
+                    Farmer_ID = farmerId,
+                    Item_ID = itemId,
+                    Actual_Price = dgv_Details.Columns.Contains("Col_Actual_Price")
+                        ? ParseDecimal(row.Cells["Col_Actual_Price"].Value?.ToString())
+                        : 0m,
+                    Discount_Numeric = dgv_Details.Columns.Contains("Col_Discount_Value")
+                        ? ParseDecimal(row.Cells["Col_Discount_Value"].Value?.ToString())
+                        : 0m,
+                    Agency_Discount_Amount = dgv_Details.Columns.Contains("Col_Agency_Discount")
+                        ? ParseDecimal(row.Cells["Col_Agency_Discount"].Value?.ToString())
+                        : 0m,
+                    Zakat_Amount = dgv_Details.Columns.Contains("Col_Zakat_Amount")
+                        ? ParseDecimal(row.Cells["Col_Zakat_Amount"].Value?.ToString())
+                        : 0m,
+                    Net_Amount = dgv_Details.Columns.Contains("Col_Net_Amount")
+                        ? ParseDecimal(row.Cells["Col_Net_Amount"].Value?.ToString())
+                        : 0m,
+                    Is_Invoiced_To_Farmer = meta.IsInvoiced,
+                    Notes = dgv_Details.Columns.Contains("Col_Notes")
+                        ? (row.Cells["Col_Notes"].Value?.ToString() ?? string.Empty)
+                        : string.Empty
                 });
             }
             return details;
         }
-
-        private string _computedStatusCode = "ESTIMATED";
 
         protected override async Task<bool> SaveDetailsAsync(int headerId, SqlTransaction trans)
         {
             var detailsList = GetEvaluationDetailsListFromGrid();
             if (detailsList.Count > 0)
             {
-                // الدالة الآن ترجع الحالة (EVALUATED أو UNDER_EVALUATION)
                 _computedStatusCode = await _evalRepo.SaveEvaluationDetailsAsync(headerId, detailsList, trans);
-
-                // إظهار التنبيه للمستخدم إذا كان التقييم جزئياً
                 if (_computedStatusCode == "UNDER_EVALUATION")
                 {
-                    MessageBox.Show("تنبيه: يوجد أسطر لم يتم إدخال التقييم الفعلي لها.\nسيتم حفظ المستند كمسودة (تحت التقييم) حتى استكمال باقي الأسطر.", "تقييم جزئي", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(
+                        "تنبيه: يوجد أسطر لم يتم إدخال التقييم الفعلي لها.\nسيتم حفظ المستند كمسودة (تحت التقييم) حتى استكمال باقي الأسطر.",
+                        "تقييم جزئي",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
                 }
-
-                return true;
             }
             return true;
         }
-    
+
         protected override async Task<int> SaveHeaderAsync(SqlTransaction trans)
         {
-            int.TryParse(txt_Shipment_ID.Text, out int shipmentId);
-            decimal.TryParse(Total_Actual_Value?.Text, out decimal totalActual);
+            int.TryParse(txt_Shipment_ID?.Text, out int shipmentId);
+            decimal totalActual = ParseDecimal(Total_Actual_Value?.Text);
 
-            // نحدث الإجمالي الفعلي والحالة التي تم استنتاجها من التفاصيل
             var headerDto = new ShipmentReceiptHeaderDto
             {
                 Shipment_ID = shipmentId,
@@ -546,6 +693,12 @@ namespace AlRowad_ERP.Forms
             };
 
             return await _evalRepo.SaveEvaluationHeaderAsync(headerDto, trans);
+        }
+
+        private static decimal ParseDecimal(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return 0m;
+            return decimal.TryParse(text.Trim(), out decimal val) ? val : 0m;
         }
     }
 }

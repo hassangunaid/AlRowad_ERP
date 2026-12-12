@@ -21,6 +21,7 @@ namespace AlRowad_ERP.Forms
         private bool _isCalculatingTotals = false;
         private Color _originalGridColor = Color.Empty;
         private bool _isCurrentInvoicePosted = false;
+        private bool _isSearchingInvoice = false;
 
         public FarmerInvoiceForm()
         {
@@ -93,6 +94,8 @@ namespace AlRowad_ERP.Forms
             base.OnNew();
             try
             {
+                _isCurrentInvoicePosted = false;
+
                 if (txt_Invoice_ID != null) txt_Invoice_ID.Text = "تلقائي";
                 if (txt_Invoice_Code != null) txt_Invoice_Code.Text = await _invoiceRepo.GetNextInvoiceNumberAsync();
                 if (dtp_Invoice_Date != null) dtp_Invoice_Date.DateValue = DateTime.Now;
@@ -111,8 +114,6 @@ namespace AlRowad_ERP.Forms
                 GlobalExceptionHandler.LogError(ex, "FarmerInvoiceForm_OnNew");
             }
         }
-
-        private bool _isSearchingInvoice = false;
 
         public override void OnSearch()
         {
@@ -162,26 +163,6 @@ namespace AlRowad_ERP.Forms
             }
         }
 
-
-        // ==========================================
-        // جلب الرقم التسلسلي العادي القادم (1, 2, 3...)
-        // ==========================================
-        public async Task<string> GetNextInvoiceNumberAsync()
-        {
-            string query = @"
-                SELECT ISNULL(MAX(
-                    CASE 
-                        WHEN TRY_CAST(Invoice_Code AS BIGINT) IS NOT NULL 
-                        THEN TRY_CAST(Invoice_Code AS BIGINT) 
-                        ELSE 0 
-                    END
-                ), 0) + 1
-                FROM Farmer_Invoices_Header";
-
-            object result = await DatabaseHelper.ExecuteScalarAsync(query, null);
-            long nextNum = (result != null && result != DBNull.Value) ? Convert.ToInt64(result) : 1L;
-            return nextNum.ToString();
-        }
         protected override void OnAddFrom()
         {
             base.OnAddFrom();
@@ -284,7 +265,6 @@ namespace AlRowad_ERP.Forms
                 decimal.TryParse(row.Cells["Col_Extra_Expense"].Value?.ToString(), out decimal exp);
 
                 decimal lineGross = qty * price;
-                // إعادة احتساب الصافي رياضياً بدقة لمنع أي تلاعب أو خطأ تقريب
                 decimal lineNet = lineGross - disc + exp;
                 row.Cells["Col_Net_Amount"].Value = lineNet;
 
@@ -312,6 +292,10 @@ namespace AlRowad_ERP.Forms
                 }
 
                 DataRow hRow = dtHeader.Rows[0];
+                _isCurrentInvoicePosted = hRow.Table.Columns.Contains("Is_Posted") &&
+                                          hRow["Is_Posted"] != DBNull.Value &&
+                                          Convert.ToBoolean(hRow["Is_Posted"]);
+
                 if (txt_Invoice_ID != null) txt_Invoice_ID.Text = hRow["Invoice_ID"].ToString();
                 if (txt_Invoice_Code != null) txt_Invoice_Code.Text = hRow["Invoice_Code"]?.ToString() ?? string.Empty;
                 if (dtp_Invoice_Date != null && hRow["Invoice_Date"] != DBNull.Value)
@@ -353,10 +337,6 @@ namespace AlRowad_ERP.Forms
                             gRow.Cells["Col_Extra_Expense"].Value = dRow["Extra_Expense"] != DBNull.Value ? Convert.ToDecimal(dRow["Extra_Expense"]) : 0m;
                             gRow.Cells["Col_Net_Amount"].Value = dRow["Net_Amount"] != DBNull.Value ? Convert.ToDecimal(dRow["Net_Amount"]) : 0m;
 
-                            if (dgv_InvoiceDetails.Columns.Contains("Col_Item_Name") && dRow.Table.Columns.Contains("Item_Name"))
-                                gRow.Cells["Col_Item_Name"].Value = dRow["Item_Name"]?.ToString() ?? string.Empty;
-                            if (dgv_InvoiceDetails.Columns.Contains("Col_Unit_Name") && dRow.Table.Columns.Contains("Unit_Name"))
-                                gRow.Cells["Col_Unit_Name"].Value = dRow["Unit_Name"]?.ToString() ?? string.Empty;
                             if (dgv_InvoiceDetails.Columns.Contains("Col_Driver_Name") && dRow.Table.Columns.Contains("Driver_Name"))
                                 gRow.Cells["Col_Driver_Name"].Value = dRow["Driver_Name"]?.ToString() ?? string.Empty;
                             if (dgv_InvoiceDetails.Columns.Contains("Col_Vehicle_Number") && dRow.Table.Columns.Contains("Vehicle_Number"))
@@ -388,6 +368,7 @@ namespace AlRowad_ERP.Forms
             }
             base.OnEdit();
         }
+
         private void ResetTotalsDisplay()
         {
             if (txt_Total_Gross != null) txt_Total_Gross.Text = "0.00";
@@ -408,7 +389,6 @@ namespace AlRowad_ERP.Forms
 
         private void OpenFarmerSearch()
         {
-            // حماية: منع تغيير المزارع إذا كانت الشبكة تحتوي على سطور منزّلة لمزارع آخر
             if (dgv_InvoiceDetails != null && dgv_InvoiceDetails.Rows.Count > 0)
             {
                 MessageBox.Show("لا يمكن تغيير المزارع بعد إنزال سطور حمولة في الفاتورة. يرجى تفريغ الشبكة أولاً.", "حماية البيانات", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -538,12 +518,15 @@ namespace AlRowad_ERP.Forms
             bool detailsSaved = await _invoiceRepo.SaveInvoiceDetailsAsync(headerId, farmerId, details, trans);
             if (!detailsSaved) return false;
 
+            decimal.TryParse(txt_Total_Gross?.Text, out decimal grossAmount);
             decimal.TryParse(txt_Net_Payable?.Text, out decimal netPayable);
+
             int journalId = await _invoiceRepo.LinkJournalEntryToInvoiceAsync(
                 invoiceId: headerId,
                 invoiceCode: txt_Invoice_Code?.Text?.Trim() ?? string.Empty,
                 invoiceDate: dtp_Invoice_Date != null ? dtp_Invoice_Date.DateValue : DateTime.Now,
                 farmerId: farmerId,
+                grossAmount: grossAmount,
                 netPayableAmount: netPayable,
                 userId: this.CurrentUserId,
                 trans: trans);
@@ -559,7 +542,7 @@ namespace AlRowad_ERP.Forms
                 actionType: CurrentMode == FormMode.New ? "INSERT" : "UPDATE",
                 userId: this.CurrentUserId,
                 oldValues: CurrentMode == FormMode.New ? null : $"Invoice_ID={headerId}",
-                newValues: $"Code={txt_Invoice_Code?.Text?.Trim()}; Farmer={farmerId}; Net={netPayable}; Journal_ID={journalId}; LinesCount={details.Count}",
+                newValues: $"Code={txt_Invoice_Code?.Text?.Trim()}; Farmer={farmerId}; Gross={grossAmount}; Net={netPayable}; Journal_ID={journalId}; LinesCount={details.Count}",
                 notes: "حفظ فاتورة شراء مزارع وإقفال سطور الحمولة وربط القيد المحاسبي",
                 trans: trans);
 

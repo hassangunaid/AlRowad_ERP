@@ -93,6 +93,10 @@ namespace AlRowad_ERP.Models
         public decimal Extra_Expense { get; set; }
         public decimal Net_Amount { get; set; }
         public string Notes { get; set; }
+        public int Detail_ID { get; set; }
+        public decimal Agency_Discount_Amount { get; set; }
+        public decimal Zakat_Amount { get; set; }
+
 
         // مؤشر الفوترة لتلوين السطر المنزّل في فاتورة المزارع
         public bool Is_Invoiced_To_Farmer { get; set; }

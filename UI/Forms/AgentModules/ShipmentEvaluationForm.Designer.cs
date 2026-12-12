@@ -29,6 +29,7 @@
             System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle5 = new System.Windows.Forms.DataGridViewCellStyle();
             System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle6 = new System.Windows.Forms.DataGridViewCellStyle();
             System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle7 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle8 = new System.Windows.Forms.DataGridViewCellStyle();
             this.dtp_Receipt_Date = new AlRowad_ERP.UI.Controls.AlRowadDateTextBox();
             this.txt_Shipment_ID = new System.Windows.Forms.TextBox();
             this.رقم_المستند = new System.Windows.Forms.Label();
@@ -58,10 +59,11 @@
             this.Col_Unit_ID = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Col_Unit_Name = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Col_Quantity = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Col_Discount_Value = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Col_Estimated_Price = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Col_Actual_Price = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.Col_Discount_Value = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.Col_Extra_Expense = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Col_Agency_Discount = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Col_Zakat_Amount = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Col_Net_Amount = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Col_Notes = new System.Windows.Forms.DataGridViewTextBoxColumn();
             label4 = new System.Windows.Forms.Label();
@@ -298,10 +300,11 @@
             this.Col_Unit_ID,
             this.Col_Unit_Name,
             this.Col_Quantity,
+            this.Col_Discount_Value,
             this.Col_Estimated_Price,
             this.Col_Actual_Price,
-            this.Col_Discount_Value,
-            this.Col_Extra_Expense,
+            this.Col_Agency_Discount,
+            this.Col_Zakat_Amount,
             this.Col_Net_Amount,
             this.Col_Notes});
             this.dgv_Details.EnableHeadersVisualStyles = false;
@@ -328,6 +331,7 @@
             // 
             // Col_Farmer_ID
             // 
+            this.Col_Farmer_ID.HeaderText = "";
             this.Col_Farmer_ID.MinimumWidth = 8;
             this.Col_Farmer_ID.Name = "Col_Farmer_ID";
             this.Col_Farmer_ID.Visible = false;
@@ -342,6 +346,7 @@
             // 
             // Col_Item_ID
             // 
+            this.Col_Item_ID.HeaderText = "";
             this.Col_Item_ID.MinimumWidth = 8;
             this.Col_Item_ID.Name = "Col_Item_ID";
             this.Col_Item_ID.Visible = false;
@@ -349,6 +354,7 @@
             // 
             // Col_Unit_ID
             // 
+            this.Col_Unit_ID.HeaderText = "";
             this.Col_Unit_ID.MinimumWidth = 8;
             this.Col_Unit_ID.Name = "Col_Unit_ID";
             this.Col_Unit_ID.Visible = false;
@@ -359,6 +365,7 @@
             this.Col_Unit_Name.HeaderText = "الوحدة";
             this.Col_Unit_Name.MinimumWidth = 8;
             this.Col_Unit_Name.Name = "Col_Unit_Name";
+            this.Col_Unit_Name.Width = 150;
             // 
             // Col_Quantity
             // 
@@ -368,12 +375,23 @@
             this.Col_Quantity.HeaderText = "الكمية";
             this.Col_Quantity.MinimumWidth = 8;
             this.Col_Quantity.Name = "Col_Quantity";
+            this.Col_Quantity.Width = 150;
             // 
-            // Col_Estimated_Price
+            // Col_Discount_Value
             // 
             dataGridViewCellStyle3.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
             dataGridViewCellStyle3.Format = "N2";
-            this.Col_Estimated_Price.DefaultCellStyle = dataGridViewCellStyle3;
+            this.Col_Discount_Value.DefaultCellStyle = dataGridViewCellStyle3;
+            this.Col_Discount_Value.HeaderText = "خصم[فعلي]";
+            this.Col_Discount_Value.MinimumWidth = 8;
+            this.Col_Discount_Value.Name = "Col_Discount_Value";
+            this.Col_Discount_Value.Width = 150;
+            // 
+            // Col_Estimated_Price
+            // 
+            dataGridViewCellStyle4.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle4.Format = "N2";
+            this.Col_Estimated_Price.DefaultCellStyle = dataGridViewCellStyle4;
             this.Col_Estimated_Price.HeaderText = "السعر [التقديري]";
             this.Col_Estimated_Price.MinimumWidth = 8;
             this.Col_Estimated_Price.Name = "Col_Estimated_Price";
@@ -381,39 +399,41 @@
             // 
             // Col_Actual_Price
             // 
-            dataGridViewCellStyle4.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle4.Format = "N2";
-            this.Col_Actual_Price.DefaultCellStyle = dataGridViewCellStyle4;
+            dataGridViewCellStyle5.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle5.Format = "N2";
+            this.Col_Actual_Price.DefaultCellStyle = dataGridViewCellStyle5;
             this.Col_Actual_Price.HeaderText = "السعر [الفعلي]";
             this.Col_Actual_Price.MinimumWidth = 8;
             this.Col_Actual_Price.Name = "Col_Actual_Price";
             this.Col_Actual_Price.Width = 120;
             // 
-            // Col_Discount_Value
+            // Col_Agency_Discount
             // 
-            dataGridViewCellStyle5.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle5.Format = "N2";
-            this.Col_Discount_Value.DefaultCellStyle = dataGridViewCellStyle5;
-            this.Col_Discount_Value.HeaderText = "الخصم";
-            this.Col_Discount_Value.MinimumWidth = 8;
-            this.Col_Discount_Value.Name = "Col_Discount_Value";
-            // 
-            // Col_Extra_Expense
-            // 
+            dataGridViewCellStyle6.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
             dataGridViewCellStyle6.Format = "N2";
-            this.Col_Extra_Expense.DefaultCellStyle = dataGridViewCellStyle6;
-            this.Col_Extra_Expense.HeaderText = "مصاريف إضافية";
-            this.Col_Extra_Expense.MinimumWidth = 8;
-            this.Col_Extra_Expense.Name = "Col_Extra_Expense";
-            this.Col_Extra_Expense.Width = 120;
+            this.Col_Agency_Discount.DefaultCellStyle = dataGridViewCellStyle6;
+            this.Col_Agency_Discount.HeaderText = "الوكالة";
+            this.Col_Agency_Discount.MinimumWidth = 8;
+            this.Col_Agency_Discount.Name = "Col_Agency_Discount";
+            this.Col_Agency_Discount.Width = 150;
+            // 
+            // Col_Zakat_Amount
+            // 
+            dataGridViewCellStyle7.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle7.Format = "N2";
+            this.Col_Zakat_Amount.DefaultCellStyle = dataGridViewCellStyle7;
+            this.Col_Zakat_Amount.HeaderText = "الزكاة";
+            this.Col_Zakat_Amount.MinimumWidth = 8;
+            this.Col_Zakat_Amount.Name = "Col_Zakat_Amount";
+            this.Col_Zakat_Amount.Width = 120;
             // 
             // Col_Net_Amount
             // 
-            dataGridViewCellStyle7.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle7.BackColor = System.Drawing.Color.LightYellow;
-            dataGridViewCellStyle7.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Bold);
-            dataGridViewCellStyle7.Format = "N2";
-            this.Col_Net_Amount.DefaultCellStyle = dataGridViewCellStyle7;
+            dataGridViewCellStyle8.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle8.BackColor = System.Drawing.Color.LightYellow;
+            dataGridViewCellStyle8.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Bold);
+            dataGridViewCellStyle8.Format = "N2";
+            this.Col_Net_Amount.DefaultCellStyle = dataGridViewCellStyle8;
             this.Col_Net_Amount.HeaderText = "الصافي";
             this.Col_Net_Amount.MinimumWidth = 8;
             this.Col_Net_Amount.Name = "Col_Net_Amount";
@@ -495,10 +515,11 @@
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Unit_ID;
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Unit_Name;
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Quantity;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Discount_Value;
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Estimated_Price;
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Actual_Price;
-        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Discount_Value;
-        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Extra_Expense;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Agency_Discount;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Zakat_Amount;
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Net_Amount;
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Notes;
     }

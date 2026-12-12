@@ -60,6 +60,7 @@
             this.AlRowadToolBar = new AlRowad_ERP.UI.Controls.AlRowadToolBar();
             this.object_5ff8d5d3_0f9b_4a07_9152_ce98e5e1eeef = new AlRowad_ERP.UI.Controls.AlRowadToolBar();
             this.dgv_Details = new AlRowad_ERP.UI.Controls.AlRowadDataGridView();
+            this.alRowadToolBar1 = new AlRowad_ERP.UI.Controls.AlRowadToolBar();
             this.Col_Serial = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Col_Farmer_Name = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Col_Farmer_ID = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -72,7 +73,6 @@
             this.Col_Estimated_Price = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Col_Estimated_Total = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Col_Notes = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.alRowadToolBar1 = new AlRowad_ERP.UI.Controls.AlRowadToolBar();
             label4 = new System.Windows.Forms.Label();
             label3 = new System.Windows.Forms.Label();
             label2 = new System.Windows.Forms.Label();
@@ -362,6 +362,15 @@
             this.dgv_Details.Size = new System.Drawing.Size(1536, 602);
             this.dgv_Details.TabIndex = 83;
             // 
+            // alRowadToolBar1
+            // 
+            this.alRowadToolBar1.BackColor = System.Drawing.Color.Transparent;
+            this.alRowadToolBar1.Cursor = System.Windows.Forms.Cursors.PanNW;
+            this.alRowadToolBar1.Location = new System.Drawing.Point(285, 23);
+            this.alRowadToolBar1.Name = "alRowadToolBar1";
+            this.alRowadToolBar1.Size = new System.Drawing.Size(984, 53);
+            this.alRowadToolBar1.TabIndex = 84;
+            // 
             // Col_Serial
             // 
             this.Col_Serial.FillWeight = 1F;
@@ -431,7 +440,7 @@
             dataGridViewCellStyle3.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
             dataGridViewCellStyle3.Format = "N2";
             this.Col_Estimated_Discount.DefaultCellStyle = dataGridViewCellStyle3;
-            this.Col_Estimated_Discount.HeaderText = "الخصم";
+            this.Col_Estimated_Discount.HeaderText = "الخصم [تقديري]";
             this.Col_Estimated_Discount.MinimumWidth = 8;
             this.Col_Estimated_Discount.Name = "Col_Estimated_Discount";
             this.Col_Estimated_Discount.Width = 171;
@@ -462,15 +471,6 @@
             this.Col_Notes.MinimumWidth = 8;
             this.Col_Notes.Name = "Col_Notes";
             this.Col_Notes.Width = 170;
-            // 
-            // alRowadToolBar1
-            // 
-            this.alRowadToolBar1.BackColor = System.Drawing.Color.Transparent;
-            this.alRowadToolBar1.Cursor = System.Windows.Forms.Cursors.PanNW;
-            this.alRowadToolBar1.Location = new System.Drawing.Point(285, 23);
-            this.alRowadToolBar1.Name = "alRowadToolBar1";
-            this.alRowadToolBar1.Size = new System.Drawing.Size(984, 53);
-            this.alRowadToolBar1.TabIndex = 84;
             // 
             // ShipmentReceiptForm
             // 
@@ -537,6 +537,7 @@
         private UI.Controls.AlRowadToolBar AlRowadToolBar;
         private UI.Controls.AlRowadToolBar object_5ff8d5d3_0f9b_4a07_9152_ce98e5e1eeef;
         private UI.Controls.AlRowadDataGridView dgv_Details;
+        private UI.Controls.AlRowadToolBar alRowadToolBar1;
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Serial;
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Farmer_Name;
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Farmer_ID;
@@ -549,6 +550,5 @@
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Estimated_Price;
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Estimated_Total;
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Notes;
-        private UI.Controls.AlRowadToolBar alRowadToolBar1;
     }
 }

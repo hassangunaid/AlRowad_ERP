@@ -12,17 +12,57 @@ namespace AlRowad_ERP.Data
 {
     public class ShipmentEvaluationRepository
     {
-        // 1. جلب حالات الحمولة (نفس دالة الاستلام لكن نستخدمها للتقييم)
+        // 1. جلب حالات الحمولة
         public async Task<DataTable> GetShipmentStatusesAsync()
         {
             string query = @"SELECT Status_Code, Status_Name_Ar
-                             FROM Shipment_Statuses
+                             FROM dbo.Shipment_Statuses
                              WHERE Is_Active = 1
                              ORDER BY Sort_Order";
 
             return await DatabaseHelper.ExecuteQueryAsync(query, null);
         }
-        // 2. استعلام البحث عن حمولات جاهزة للتقييم (التقديرية، والمقيمة، وتحت التقييم)
+
+        // 2. جلب القيم الافتراضية لخصم الوكالة والزكاة من Agency_Settings
+        public async Task<AgencyDeductionDefaultsDto> GetAgencyDeductionDefaultsAsync()
+        {
+            var dto = new AgencyDeductionDefaultsDto();
+            string sql = "SELECT TOP 1 * FROM dbo.Agency_Settings ORDER BY Agency_ID ASC";
+            DataTable dt = await DatabaseHelper.ExecuteQueryAsync(sql, null);
+
+            if (dt == null || dt.Rows.Count == 0)
+                return dto;
+
+            DataRow r = dt.Rows[0];
+            decimal GetDec(string col) => dt.Columns.Contains(col) && r[col] != DBNull.Value ? Convert.ToDecimal(r[col]) : 0m;
+            string GetStr(string col, string fallback) => dt.Columns.Contains(col) && r[col] != DBNull.Value && !string.IsNullOrWhiteSpace(r[col].ToString()) ? r[col].ToString().Trim() : fallback;
+            bool GetBool(string col, bool fallback) => dt.Columns.Contains(col) && r[col] != DBNull.Value ? Convert.ToBoolean(r[col]) : fallback;
+
+            dto.AgencyDiscountValue = GetDec("Marketer_Agency_Discount");
+            dto.AgencyDiscountType = GetStr("Marketer_Agency_Discount_Type", "PERCENT");
+            dto.ZakatValue = GetDec("Zakat_Percent");
+            dto.ZakatType = GetStr("Zakat_Type", "PERCENT");
+            dto.OfficeDiscountValue = GetDec("Marketer_Office_Service_Discount");
+            dto.OfficeDiscountType = GetStr("Marketer_Office_Service_Discount_Type", "FIXED");
+            dto.OtherDiscountValue = GetDec("Marketer_Other_Discount");
+            dto.OtherDiscountType = GetStr("Marketer_Other_Discount_Type", "FIXED");
+            dto.AllowOverrideInInvoice = GetBool("Allow_Override_In_Invoice", true);
+
+            return dto;
+        }
+
+        public static decimal CalculateConfiguredAmount(decimal baseAmount, decimal configuredValue, string calcType)
+        {
+            if (baseAmount <= 0m || configuredValue <= 0m)
+                return 0m;
+
+            if (string.Equals(calcType?.Trim(), "PERCENT", StringComparison.OrdinalIgnoreCase))
+                return Math.Round(baseAmount * (configuredValue / 100m), 2, MidpointRounding.AwayFromZero);
+
+            return Math.Round(configuredValue, 2, MidpointRounding.AwayFromZero);
+        }
+
+        // 3. استعلام البحث عن حمولات جاهزة للتقييم
         public string GetShipmentsForEvaluationSearchQuery()
         {
             return $@"
@@ -66,8 +106,8 @@ namespace AlRowad_ERP.Data
                 WHERE ISNULL(H.Is_Deleted, 0) = 0
                 ORDER BY H.{SystemConstants.Columns.Shipment_ID} DESC";
         }
-            
 
+        // 4. بيانات تقرير التقييم الفعلي (RDLC)
         public async Task<List<ShipmentEvaluationReportDto>> GetShipmentEvaluationReportDataAsync(int shipmentId)
         {
             string query = $@"
@@ -79,16 +119,18 @@ namespace AlRowad_ERP.Data
                     D.Item_ID, I.Item_Name,
                     D.Unit_ID, U.Unit_Name,
                     D.Quantity, 
-                    D.Actual_Price, D.Discount_Numeric, D.Extra_Expense, D.Net_Amount,
+                    D.Actual_Price,
+                    ISNULL(D.Discount_Numeric, 0) + ISNULL(D.Agency_Discount_Amount, 0) + ISNULL(D.Zakat_Amount, 0) AS Discount_Numeric,
+                    D.Extra_Expense, D.Net_Amount,
                     D.Notes AS Line_Notes
                 FROM {SystemConstants.Tables.Shipment_Receipt_Headers} H
                 INNER JOIN {SystemConstants.Tables.Shipment_Receipt_Details} D ON H.Shipment_ID = D.Shipment_ID
-                LEFT JOIN Suppliers S ON D.Farmer_ID = S.Supp_ID
-                LEFT JOIN Items I ON D.Item_ID = I.Item_ID
-                LEFT JOIN Units U ON D.Unit_ID = U.Unit_ID
-                WHERE H.Shipment_ID = @ShipmentID AND H.Is_Deleted = 0";
+                LEFT JOIN dbo.Suppliers S ON D.Farmer_ID = S.Supp_ID
+                LEFT JOIN dbo.Items I ON D.Item_ID = I.Item_ID
+                LEFT JOIN dbo.Units U ON D.Unit_ID = U.Unit_ID
+                WHERE H.Shipment_ID = @ShipmentID AND ISNULL(H.Is_Deleted, 0) = 0";
 
-            SqlParameter[] parameters = new[] { new SqlParameter("@ShipmentID", SqlDbType.Int) { Value = shipmentId } };
+            SqlParameter[] parameters = { new SqlParameter("@ShipmentID", SqlDbType.Int) { Value = shipmentId } };
             DataTable dt = await DatabaseHelper.ExecuteQueryAsync(query, parameters);
 
             var reportData = new List<ShipmentEvaluationReportDto>();
@@ -105,14 +147,12 @@ namespace AlRowad_ERP.Data
                     Driver_Phone = row["Driver_Phone"] != DBNull.Value ? row["Driver_Phone"].ToString() : string.Empty,
                     Header_Notes = row["Header_Notes"] != DBNull.Value ? row["Header_Notes"].ToString() : string.Empty,
                     Total_Actual_Value = row["Total_Actual_Value"] != DBNull.Value ? Convert.ToDecimal(row["Total_Actual_Value"]) : 0m,
-
                     Farmer_ID = row["Farmer_ID"] != DBNull.Value ? row["Farmer_ID"].ToString() : string.Empty,
                     Farmer_Name = row["Farmer_Name"] != DBNull.Value ? row["Farmer_Name"].ToString() : string.Empty,
                     Item_ID = row["Item_ID"] != DBNull.Value ? Convert.ToInt32(row["Item_ID"]) : 0,
                     Item_Name = row["Item_Name"] != DBNull.Value ? row["Item_Name"].ToString() : string.Empty,
                     Unit_ID = row["Unit_ID"] != DBNull.Value ? Convert.ToInt32(row["Unit_ID"]) : 0,
                     Unit_Name = row["Unit_Name"] != DBNull.Value ? row["Unit_Name"].ToString() : string.Empty,
-
                     Quantity = row["Quantity"] != DBNull.Value ? Convert.ToDecimal(row["Quantity"]) : 0m,
                     Actual_Price = row["Actual_Price"] != DBNull.Value ? Convert.ToDecimal(row["Actual_Price"]) : 0m,
                     Discount_Numeric = row["Discount_Numeric"] != DBNull.Value ? Convert.ToDecimal(row["Discount_Numeric"]) : 0m,
@@ -124,8 +164,7 @@ namespace AlRowad_ERP.Data
             return reportData;
         }
 
-
-        // 3. جلب رأس الحمولة (نستخدم نفس HeaderDto الخاص بالاستلام لأنه يحمل الإجمالي الفعلي أيضاً)
+        // 5. جلب رأس الحمولة
         public async Task<ShipmentReceiptHeaderDto> GetShipmentHeaderDtoAsync(int shipmentId)
         {
             string query = $@"SELECT 
@@ -139,9 +178,9 @@ namespace AlRowad_ERP.Data
                                 {SystemConstants.Columns.Total_Actual_Value},
                                 Status_Code
                              FROM {SystemConstants.Tables.Shipment_Receipt_Headers} 
-                             WHERE {SystemConstants.Columns.Shipment_ID} = @ShipmentID AND Is_Deleted = 0";
+                             WHERE {SystemConstants.Columns.Shipment_ID} = @ShipmentID AND ISNULL(Is_Deleted, 0) = 0";
 
-            SqlParameter[] parameters = new[] { new SqlParameter("@ShipmentID", SqlDbType.Int) { Value = shipmentId } };
+            SqlParameter[] parameters = { new SqlParameter("@ShipmentID", SqlDbType.Int) { Value = shipmentId } };
             DataTable dt = await DatabaseHelper.ExecuteQueryAsync(query, parameters);
 
             if (dt == null || dt.Rows.Count == 0) return null;
@@ -161,11 +200,12 @@ namespace AlRowad_ERP.Data
             };
         }
 
-        // 4. جلب تفاصيل الحمولة (مخصصة للتقييم الفعلي)
+        // 6. جلب تفاصيل الحمولة للتقييم الفعلي (شاملاً Detail_ID والخصومات وحالة الفوترة)
         public async Task<List<ShipmentEvaluationDetailDto>> GetShipmentEvaluationDetailsDtoAsync(int shipmentId)
         {
             string query = $@"
                 SELECT 
+                    D.Detail_ID,
                     D.Shipment_ID, 
                     D.Farmer_ID, 
                     S.Supp_Name AS Farmer_Name,
@@ -175,18 +215,22 @@ namespace AlRowad_ERP.Data
                     U.Unit_Name,
                     D.Quantity, 
                     D.Estimated_Price,
-                    D.Actual_Price, 
+                    D.Actual_Price,
+                    ISNULL(D.Agency_Discount_Amount, 0) AS Agency_Discount_Amount,
+                    ISNULL(D.Zakat_Amount, 0) AS Zakat_Amount,
                     D.Discount_Numeric, 
                     D.Extra_Expense, 
-                    D.Net_Amount, 
+                    D.Net_Amount,
+                    ISNULL(D.Is_Invoiced_To_Farmer, 0) AS Is_Invoiced_To_Farmer,
                     D.Notes
                 FROM {SystemConstants.Tables.Shipment_Receipt_Details} D
-                LEFT JOIN Suppliers S ON D.Farmer_ID = S.Supp_ID
-                LEFT JOIN Items I ON D.Item_ID = I.Item_ID
-                LEFT JOIN Units U ON D.Unit_ID = U.Unit_ID
-                WHERE D.Shipment_ID = @ShipmentID";
+                LEFT JOIN dbo.Suppliers S ON D.Farmer_ID = S.Supp_ID
+                LEFT JOIN dbo.Items I ON D.Item_ID = I.Item_ID
+                LEFT JOIN dbo.Units U ON D.Unit_ID = U.Unit_ID
+                WHERE D.Shipment_ID = @ShipmentID
+                ORDER BY D.Detail_ID ASC";
 
-            SqlParameter[] parameters = new[] { new SqlParameter("@ShipmentID", SqlDbType.Int) { Value = shipmentId } };
+            SqlParameter[] parameters = { new SqlParameter("@ShipmentID", SqlDbType.Int) { Value = shipmentId } };
             DataTable dt = await DatabaseHelper.ExecuteQueryAsync(query, parameters);
 
             var details = new List<ShipmentEvaluationDetailDto>();
@@ -194,30 +238,30 @@ namespace AlRowad_ERP.Data
             {
                 details.Add(new ShipmentEvaluationDetailDto
                 {
-                    // 1. تأمين الحقول العددية (Primary Keys & FKs)
+                    Detail_ID = row["Detail_ID"] != DBNull.Value ? Convert.ToInt32(row["Detail_ID"]) : 0,
                     Shipment_ID = row["Shipment_ID"] != DBNull.Value ? Convert.ToInt32(row["Shipment_ID"]) : 0,
                     Item_ID = row["Item_ID"] != DBNull.Value ? Convert.ToInt32(row["Item_ID"]) : 0,
                     Unit_ID = row["Unit_ID"] != DBNull.Value ? Convert.ToInt32(row["Unit_ID"]) : 0,
-
-                    // 2. تأمين الحقول النصية (Strings) بالطريقة الصحيحة لـ DataRow
                     Farmer_ID = row["Farmer_ID"] != DBNull.Value ? row["Farmer_ID"].ToString() : string.Empty,
                     Farmer_Name = row["Farmer_Name"] != DBNull.Value ? row["Farmer_Name"].ToString() : string.Empty,
                     Item_Name = row["Item_Name"] != DBNull.Value ? row["Item_Name"].ToString() : string.Empty,
                     Unit_Name = row["Unit_Name"] != DBNull.Value ? row["Unit_Name"].ToString() : string.Empty,
                     Notes = row["Notes"] != DBNull.Value ? row["Notes"].ToString() : string.Empty,
-
-                    // 3. تأمين الحقول المالية والكميات (Decimals)
                     Quantity = row["Quantity"] != DBNull.Value ? Convert.ToDecimal(row["Quantity"]) : 0m,
                     Estimated_Price = row["Estimated_Price"] != DBNull.Value ? Convert.ToDecimal(row["Estimated_Price"]) : 0m,
                     Actual_Price = row["Actual_Price"] != DBNull.Value ? Convert.ToDecimal(row["Actual_Price"]) : 0m,
+                    Agency_Discount_Amount = row["Agency_Discount_Amount"] != DBNull.Value ? Convert.ToDecimal(row["Agency_Discount_Amount"]) : 0m,
+                    Zakat_Amount = row["Zakat_Amount"] != DBNull.Value ? Convert.ToDecimal(row["Zakat_Amount"]) : 0m,
                     Discount_Numeric = row["Discount_Numeric"] != DBNull.Value ? Convert.ToDecimal(row["Discount_Numeric"]) : 0m,
                     Extra_Expense = row["Extra_Expense"] != DBNull.Value ? Convert.ToDecimal(row["Extra_Expense"]) : 0m,
-                    Net_Amount = row["Net_Amount"] != DBNull.Value ? Convert.ToDecimal(row["Net_Amount"]) : 0m
+                    Net_Amount = row["Net_Amount"] != DBNull.Value ? Convert.ToDecimal(row["Net_Amount"]) : 0m,
+                    Is_Invoiced_To_Farmer = row["Is_Invoiced_To_Farmer"] != DBNull.Value && Convert.ToBoolean(row["Is_Invoiced_To_Farmer"])
                 });
             }
             return details;
         }
-        // 5. حفظ/تحديث الرأس (التقييم الفعلي يحدّث الإجمالي والحالة فقط)
+
+        // 7. حفظ/تحديث الرأس
         public async Task<int> SaveEvaluationHeaderAsync(ShipmentReceiptHeaderDto header, SqlTransaction trans)
         {
             string query = $@"
@@ -229,11 +273,11 @@ namespace AlRowad_ERP.Data
                     Updated_At = GETDATE()
                 WHERE {SystemConstants.Columns.Shipment_ID} = @ShipmentID";
 
-            SqlParameter[] parameters = new[]
+            SqlParameter[] parameters =
             {
                 new SqlParameter("@ShipmentID", SqlDbType.Int) { Value = header.Shipment_ID },
                 new SqlParameter("@TotalActual", SqlDbType.Decimal) { Value = header.Total_Actual_Value },
-                new SqlParameter("@StatusCode", SqlDbType.NVarChar) { Value = header.Status_Code },
+                new SqlParameter("@StatusCode", SqlDbType.NVarChar, 40) { Value = header.Status_Code },
                 new SqlParameter("@UpdatedBy", SqlDbType.Int) { Value = header.Updated_By }
             };
 
@@ -241,53 +285,74 @@ namespace AlRowad_ERP.Data
             return header.Shipment_ID;
         }
 
-        // 6. حفظ/تحديث التفاصيل (يحدّث حقول التقييم الفعلي فقط)
-        // حفظ/تحديث التفاصيل (يحدّث حقول التقييم الفعلي فقط)
-        // أصبحت الدالة ترجع (string) يمثل الحالة التي يجب أن يكون عليها الرأس
-        // 6. حفظ/تحديث التفاصيل وإرجاع حالة المستند الناتجة
+        // 8. حفظ/تحديث تفاصيل التقييم الفعلي عبر Detail_ID مع حماية السطور المفوترة
         public async Task<string> SaveEvaluationDetailsAsync(int headerId, List<ShipmentEvaluationDetailDto> details, SqlTransaction trans)
         {
-            string query = $@"
+            string updateSql = $@"
                 UPDATE {SystemConstants.Tables.Shipment_Receipt_Details}
                 SET 
                     Actual_Price = @ActualPrice,
-                    Actual_Total = Quantity * @ActualPrice, 
+                    Actual_Total = Quantity * @ActualPrice,
+                    Agency_Discount_Amount = @AgencyDisc,
+                    Zakat_Amount = @ZakatAmt,
                     Discount_Numeric = @DiscountNumeric,
                     Extra_Expense = @ExtraExpense,
                     Net_Amount = @NetAmount,
                     Notes = @Notes
-                WHERE Shipment_ID = @ShipmentID 
-                  AND Farmer_ID = @FarmerID 
-                  AND Item_ID = @ItemID";
-
-            bool isFullyEvaluated = true; // الافتراضي أن التقييم مكتمل
+                WHERE Detail_ID = @DetailID
+                  AND Shipment_ID = @ShipmentID
+                  AND ISNULL(Is_Invoiced_To_Farmer, 0) = 0";
 
             foreach (var detail in details)
             {
-                // إذا كان الصافي والسعر الفعلي كلاهما صفر (أو أقل)، فالتقييم غير مكتمل
-                if (detail.Net_Amount <= 0 && detail.Actual_Price <= 0)
-                {
-                    isFullyEvaluated = false;
-                }
+                // تجاهل السطور المنزّلة للفاتورة مسبقاً لحمايتها من التعديل
+                if (detail.Is_Invoiced_To_Farmer || detail.Detail_ID <= 0)
+                    continue;
 
-                SqlParameter[] parameters = new[]
+                SqlParameter[] parameters =
                 {
+                    new SqlParameter("@DetailID", SqlDbType.Int) { Value = detail.Detail_ID },
                     new SqlParameter("@ShipmentID", SqlDbType.Int) { Value = headerId },
-                    new SqlParameter("@FarmerID", SqlDbType.NVarChar) { Value = detail.Farmer_ID },
-                    new SqlParameter("@ItemID", SqlDbType.Int) { Value = detail.Item_ID },
                     new SqlParameter("@ActualPrice", SqlDbType.Decimal) { Value = detail.Actual_Price },
+                    new SqlParameter("@AgencyDisc", SqlDbType.Decimal) { Value = detail.Agency_Discount_Amount },
+                    new SqlParameter("@ZakatAmt", SqlDbType.Decimal) { Value = detail.Zakat_Amount },
                     new SqlParameter("@DiscountNumeric", SqlDbType.Decimal) { Value = detail.Discount_Numeric },
                     new SqlParameter("@ExtraExpense", SqlDbType.Decimal) { Value = detail.Extra_Expense },
                     new SqlParameter("@NetAmount", SqlDbType.Decimal) { Value = detail.Net_Amount },
-                    new SqlParameter("@Notes", SqlDbType.NVarChar) { Value = detail.Notes }
+                    new SqlParameter("@Notes", SqlDbType.NVarChar, 500) { Value = detail.Notes ?? string.Empty }
                 };
 
-                await DatabaseHelper.ExecuteNonQueryAsync(query, parameters, trans);
+                await DatabaseHelper.ExecuteNonQueryAsync(updateSql, parameters, trans);
             }
 
-            // إرجاع الحالة الناتجة بناءً على فحص الأسطر
-            return isFullyEvaluated ? "EVALUATED" : "UNDER_EVALUATION";
-        }
+            // احتساب الحالة النهائية الدقيقة للحمولة من قاعدة البيانات مباشرةً
+            string statusSql = $@"
+                SELECT 
+                    COUNT(*) AS TotalRows,
+                    SUM(CASE WHEN ISNULL(Is_Invoiced_To_Farmer, 0) = 1 THEN 1 ELSE 0 END) AS InvoicedRows,
+                    SUM(CASE WHEN ISNULL(Actual_Price, 0) > 0 OR ISNULL(Net_Amount, 0) > 0 THEN 1 ELSE 0 END) AS EvaluatedRows
+                FROM {SystemConstants.Tables.Shipment_Receipt_Details}
+                WHERE Shipment_ID = @ShipmentID";
 
+            int totalRows = 0, invoicedRows = 0, evaluatedRows = 0;
+            using (var cmd = new SqlCommand(statusSql, trans.Connection, trans))
+            {
+                cmd.Parameters.Add("@ShipmentID", SqlDbType.Int).Value = headerId;
+                using (var reader = await cmd.ExecuteReaderAsync())
+                {
+                    if (await reader.ReadAsync())
+                    {
+                        totalRows = reader["TotalRows"] != DBNull.Value ? Convert.ToInt32(reader["TotalRows"]) : 0;
+                        invoicedRows = reader["InvoicedRows"] != DBNull.Value ? Convert.ToInt32(reader["InvoicedRows"]) : 0;
+                        evaluatedRows = reader["EvaluatedRows"] != DBNull.Value ? Convert.ToInt32(reader["EvaluatedRows"]) : 0;
+                    }
+                }
+            }
+
+            if (totalRows > 0 && invoicedRows == totalRows) return "INVOICED";
+            if (invoicedRows > 0) return "PARTIALLY_INVOICED";
+            if (totalRows > 0 && evaluatedRows == totalRows) return "EVALUATED";
+            return "UNDER_EVALUATION";
+        }
     }
 }

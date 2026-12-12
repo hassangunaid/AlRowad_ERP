@@ -212,8 +212,9 @@
     <Compile Include="Infrastructure\Database\DatabasePatcher.cs" />
     <Compile Include="Infrastructure\Services\AutoBackupScheduler.cs" />
     <Compile Include="Infrastructure\Services\BackupEngine.cs" />
+    <Compile Include="Models\AgentModules\AgencyDeductionDefaultsDto.cs" />
     <Compile Include="Models\AgentModules\FarmerInvoiceModel.cs" />
-    <Compile Include="Models\AgentModules\ShipmentReceiptModel.cs" />
+    <Compile Include="Models\AgentModules\ShipmentReceiptHeaderDto.cs" />
     <Compile Include="Models\CompanyInfoDto.cs" />
     <Compile Include="Reports\Data\ReportAccountRepository.cs" />
     <Compile Include="Data\SupplierRepository.cs" />

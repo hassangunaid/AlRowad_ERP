@@ -41,7 +41,10 @@ namespace AlRowad_ERP.Models
         public decimal Discount_Rate_2 { get; set; }
         public decimal Extra_Expense { get; set; }
         public decimal Net_Amount { get; set; }
-
+        public decimal Agency_Discount_Amount { get; set; }
+        public decimal Zakat_Amount { get; set; }
+        public decimal Office_Discount_Amount { get; set; }
+        public decimal Other_Discount_Amount { get; set; }
         public string Driver_Name { get; set; }
         public string Vehicle_Number { get; set; }
     }
