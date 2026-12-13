@@ -541,6 +541,36 @@ namespace AlRowad_ERP.Forms
                 isSearching = false;
             }
         }
+        public override void OnCancel()
+        {
+            DialogResult result = MessageBox.Show(
+                "هل أنت متأكد من إلغاء كافة التغييرات الحالية والتراجع؟",
+                "تأكيد التراجع",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question,
+                MessageBoxDefaultButton.Button2);
+
+            if (result == DialogResult.No)
+                return;
+
+            if (CurrentMode == FormMode.Edit &&
+                txt_Shipment_ID != null &&
+                int.TryParse(txt_Shipment_ID.Text.Trim(), out int shipmentId) &&
+                shipmentId > 0)
+            {
+                ChangeFormMode(FormMode.RecordSelected);
+                _ = LoadShipmentDataAsync(shipmentId);
+                return;
+            }
+
+            if (dgv_Details != null)
+                dgv_Details.Rows.Clear();
+
+            if (txt_Total_Estimated != null)
+                txt_Total_Estimated.Text = "0.00";
+
+            ChangeFormMode(FormMode.View);
+        }
 
         protected override async void OnPrint()
         {

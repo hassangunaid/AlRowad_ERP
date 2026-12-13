@@ -216,6 +216,7 @@
     <Compile Include="Models\AgentModules\FarmerInvoiceModel.cs" />
     <Compile Include="Models\AgentModules\ShipmentReceiptHeaderDto.cs" />
     <Compile Include="Models\CompanyInfoDto.cs" />
+    <Compile Include="Models\Reports\FarmerInvoiceReportDto.cs" />
     <Compile Include="Reports\Data\ReportAccountRepository.cs" />
     <Compile Include="Data\SupplierRepository.cs" />
     <Compile Include="Data\UnitRepository.cs" />
@@ -519,6 +520,7 @@
     <Content Include="UI\Forms\VoucherForm.cs%27%27%27%27%27.txt" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Reports\Templates\Rpt_FarmerInvoiceContent.rdlc" />
     <EmbeddedResource Include="Reports\Templates\Rpt_AccountStatementContent.rdlc">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </EmbeddedResource>

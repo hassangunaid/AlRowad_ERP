@@ -261,7 +261,7 @@
             // 
             this.Total_Actual_Value.BackColor = System.Drawing.Color.LightYellow;
             this.Total_Actual_Value.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold);
-            this.Total_Actual_Value.Location = new System.Drawing.Point(1328, 197);
+            this.Total_Actual_Value.Location = new System.Drawing.Point(1328, 196);
             this.Total_Actual_Value.Name = "Total_Actual_Value";
             this.Total_Actual_Value.ReadOnly = true;
             this.Total_Actual_Value.Size = new System.Drawing.Size(253, 35);

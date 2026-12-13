@@ -12,7 +12,7 @@ namespace AlRowad_ERP.Forms
         private readonly string _farmerId;
         private readonly FarmerInvoiceRepository _repo;
 
-        // القائمة التي ستحتوي على السطور التي اختارها المستخدم
+        // القائمة التي ستحتوي على السطور المقيّمة التي اختارها المستخدم
         public List<FarmerInvoiceDetailDto> SelectedLines { get; private set; }
 
         public Frm_FarmerInvoiceSourceDialog(string farmerId)
@@ -33,7 +33,11 @@ namespace AlRowad_ERP.Forms
 
                 if (dtAvailable == null || dtAvailable.Rows.Count == 0)
                 {
-                    MessageBox.Show("لا توجد حمولات مقيّمة وجاهزة للفوترة لهذا المزارع.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(
+                        "لا توجد حمولات مقيّمة وجاهزة للفوترة لهذا المزارع.",
+                        "تنبيه",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
                     return;
                 }
 
@@ -44,20 +48,58 @@ namespace AlRowad_ERP.Forms
 
                     gridRow.Cells["Col_Select"].Value = false;
                     gridRow.Cells["Col_SourceDetailID"].Value = row["Source_Shipment_Detail_ID"];
-                    gridRow.Cells["Col_ShipmentCode"].Value = row["رقم الحمولة"]?.ToString() ?? "";
-                    gridRow.Cells["Col_Driver"].Value = row["اسم السائق"]?.ToString() ?? "";
-                    gridRow.Cells["Col_Vehicle"].Value = row["رقم المركبة"]?.ToString() ?? "";
+                    gridRow.Cells["Col_ShipmentCode"].Value = row["رقم الحمولة"]?.ToString() ?? string.Empty;
+                    gridRow.Cells["Col_Driver"].Value = row["اسم السائق"]?.ToString() ?? string.Empty;
+                    gridRow.Cells["Col_Vehicle"].Value = row["رقم المركبة"]?.ToString() ?? string.Empty;
 
                     gridRow.Cells["Col_ItemID"].Value = row["Item_ID"];
-                    gridRow.Cells["Col_ItemName"].Value = row["الصنف"]?.ToString() ?? "";
+                    gridRow.Cells["Col_ItemName"].Value = row["الصنف"]?.ToString() ?? string.Empty;
                     gridRow.Cells["Col_UnitID"].Value = row["Unit_ID"];
-                    gridRow.Cells["Col_UnitName"].Value = row["الوحدة"]?.ToString() ?? "";
+                    gridRow.Cells["Col_UnitName"].Value = row["الوحدة"]?.ToString() ?? string.Empty;
 
-                    gridRow.Cells["Col_Quantity"].Value = row["الكمية"] != DBNull.Value ? Convert.ToDecimal(row["الكمية"]) : 0m;
-                    gridRow.Cells["Col_ActualPrice"].Value = row["السعر الفعلي"] != DBNull.Value ? Convert.ToDecimal(row["السعر الفعلي"]) : 0m;
-                    gridRow.Cells["Col_Discount"].Value = row["الخصم"] != DBNull.Value ? Convert.ToDecimal(row["الخصم"]) : 0m;
-                    gridRow.Cells["Col_Expense"].Value = row["مصاريف"] != DBNull.Value ? Convert.ToDecimal(row["مصاريف"]) : 0m;
-                    gridRow.Cells["Col_Net"].Value = row["الصافي"] != DBNull.Value ? Convert.ToDecimal(row["الصافي"]) : 0m;
+                    decimal qty = row["الكمية"] != DBNull.Value ? Convert.ToDecimal(row["الكمية"]) : 0m;
+                    decimal countDisc = dtAvailable.Columns.Contains("خصم_فعلي") && row["خصم_فعلي"] != DBNull.Value
+                        ? Convert.ToDecimal(row["خصم_فعلي"])
+                        : (row["الخصم"] != DBNull.Value ? Convert.ToDecimal(row["الخصم"]) : 0m);
+                    decimal actualPrice = row["السعر الفعلي"] != DBNull.Value ? Convert.ToDecimal(row["السعر الفعلي"]) : 0m;
+                    decimal agencyDisc = dtAvailable.Columns.Contains("الوكالة") && row["الوكالة"] != DBNull.Value
+                        ? Convert.ToDecimal(row["الوكالة"])
+                        : 0m;
+                    decimal zakatAmt = dtAvailable.Columns.Contains("الزكاة") && row["الزكاة"] != DBNull.Value
+                        ? Convert.ToDecimal(row["الزكاة"])
+                        : (dtAvailable.Columns.Contains("مصاريف") && row["مصاريف"] != DBNull.Value ? Convert.ToDecimal(row["مصاريف"]) : 0m);
+                    decimal netAmount = row["الصافي"] != DBNull.Value ? Convert.ToDecimal(row["الصافي"]) : 0m;
+                    string notes = dtAvailable.Columns.Contains("ملاحظات السطر") && row["ملاحظات السطر"] != DBNull.Value
+                        ? row["ملاحظات السطر"].ToString()
+                        : string.Empty;
+
+                    gridRow.Cells["Col_Quantity"].Value = qty;
+                    gridRow.Cells["Col_ActualPrice"].Value = actualPrice;
+                    gridRow.Cells["Col_Discount"].Value = countDisc;
+                    gridRow.Cells["Col_Expense"].Value = zakatAmt;
+                    gridRow.Cells["Col_Net"].Value = netAmount;
+
+                    gridRow.Tag = new FarmerInvoiceDetailDto
+                    {
+                        Source_Shipment_Detail_ID = row["Source_Shipment_Detail_ID"] != DBNull.Value
+                            ? Convert.ToInt32(row["Source_Shipment_Detail_ID"])
+                            : 0,
+                        Item_ID = row["Item_ID"] != DBNull.Value ? Convert.ToInt32(row["Item_ID"]) : 0,
+                        Item_Name = row["الصنف"]?.ToString() ?? string.Empty,
+                        Unit_ID = row["Unit_ID"] != DBNull.Value ? Convert.ToInt32(row["Unit_ID"]) : 0,
+                        Unit_Name = row["الوحدة"]?.ToString() ?? string.Empty,
+                        Quantity = qty,
+                        Count_Discount = countDisc,
+                        Discount_Numeric = countDisc,
+                        Actual_Price = actualPrice,
+                        Agency_Discount_Amount = agencyDisc,
+                        Zakat_Amount = zakatAmt,
+                        Extra_Expense = zakatAmt,
+                        Net_Amount = netAmount,
+                        Driver_Name = row["اسم السائق"]?.ToString() ?? string.Empty,
+                        Vehicle_Number = row["رقم المركبة"]?.ToString() ?? string.Empty,
+                        Notes = notes
+                    };
                 }
             }
             catch (Exception ex)
@@ -71,6 +113,7 @@ namespace AlRowad_ERP.Forms
             bool isChecked = chk_SelectAll.Checked;
             foreach (DataGridViewRow row in dgv_AvailableLines.Rows)
             {
+                if (row.IsNewRow) continue;
                 row.Cells["Col_Select"].Value = isChecked;
             }
         }
@@ -84,35 +127,76 @@ namespace AlRowad_ERP.Forms
             {
                 if (row.IsNewRow) continue;
 
-                // إذا كان السطر محدداً (Checked)
-                if (row.Cells["Col_Select"].Value != null && Convert.ToBoolean(row.Cells["Col_Select"].Value))
+                bool isChecked = row.Cells["Col_Select"].Value != null &&
+                                 Convert.ToBoolean(row.Cells["Col_Select"].Value);
+                if (!isChecked) continue;
+
+                decimal actualPrice = row.Cells["Col_ActualPrice"].Value != null
+                    ? Convert.ToDecimal(row.Cells["Col_ActualPrice"].Value)
+                    : 0m;
+                decimal netAmount = row.Cells["Col_Net"].Value != null
+                    ? Convert.ToDecimal(row.Cells["Col_Net"].Value)
+                    : 0m;
+
+                // استبعاد أي سطر غير مقيّم فعلياً قبل الإضافة
+                if (actualPrice <= 0m && netAmount <= 0m)
+                    continue;
+
+                var cached = row.Tag as FarmerInvoiceDetailDto;
+                int sourceDetailId = row.Cells["Col_SourceDetailID"].Value != null
+                    ? Convert.ToInt32(row.Cells["Col_SourceDetailID"].Value)
+                    : (cached?.Source_Shipment_Detail_ID ?? 0);
+
+                int itemId = row.Cells["Col_ItemID"].Value != null
+                    ? Convert.ToInt32(row.Cells["Col_ItemID"].Value)
+                    : (cached?.Item_ID ?? 0);
+
+                int unitId = row.Cells["Col_UnitID"].Value != null
+                    ? Convert.ToInt32(row.Cells["Col_UnitID"].Value)
+                    : (cached?.Unit_ID ?? 0);
+
+                decimal qty = row.Cells["Col_Quantity"].Value != null
+                    ? Convert.ToDecimal(row.Cells["Col_Quantity"].Value)
+                    : (cached?.Quantity ?? 0m);
+
+                decimal countDisc = row.Cells["Col_Discount"].Value != null
+                    ? Convert.ToDecimal(row.Cells["Col_Discount"].Value)
+                    : (cached?.Count_Discount ?? 0m);
+
+                decimal zakatAmt = row.Cells["Col_Expense"].Value != null
+                    ? Convert.ToDecimal(row.Cells["Col_Expense"].Value)
+                    : (cached?.Zakat_Amount ?? 0m);
+
+                decimal agencyDisc = cached?.Agency_Discount_Amount ?? 0m;
+
+                SelectedLines.Add(new FarmerInvoiceDetailDto
                 {
-                    decimal actualPrice = row.Cells["Col_ActualPrice"].Value != null ? Convert.ToDecimal(row.Cells["Col_ActualPrice"].Value) : 0m;
-                    decimal netAmount = row.Cells["Col_Net"].Value != null ? Convert.ToDecimal(row.Cells["Col_Net"].Value) : 0m;
-
-                    // استبعاد أي سطر غير مقيّم فعلياً قبل الإضافة
-                    if (actualPrice <= 0m && netAmount <= 0m)
-                        continue;
-
-                    SelectedLines.Add(new FarmerInvoiceDetailDto
-                    {
-                        Source_Shipment_Detail_ID = Convert.ToInt32(row.Cells["Col_SourceDetailID"].Value),
-                        Item_ID = Convert.ToInt32(row.Cells["Col_ItemID"].Value),
-                        Unit_ID = Convert.ToInt32(row.Cells["Col_UnitID"].Value),
-                        Quantity = Convert.ToDecimal(row.Cells["Col_Quantity"].Value),
-                        Actual_Price = actualPrice,
-                        Discount_Numeric = Convert.ToDecimal(row.Cells["Col_Discount"].Value),
-                        Extra_Expense = Convert.ToDecimal(row.Cells["Col_Expense"].Value),
-                        Net_Amount = netAmount,
-                        Driver_Name = row.Cells["Col_Driver"].Value?.ToString() ?? string.Empty,
-                        Vehicle_Number = row.Cells["Col_Vehicle"].Value?.ToString() ?? string.Empty
-                    });
-                }
+                    Source_Shipment_Detail_ID = sourceDetailId,
+                    Item_ID = itemId,
+                    Item_Name = row.Cells["Col_ItemName"].Value?.ToString() ?? (cached?.Item_Name ?? string.Empty),
+                    Unit_ID = unitId,
+                    Unit_Name = row.Cells["Col_UnitName"].Value?.ToString() ?? (cached?.Unit_Name ?? string.Empty),
+                    Quantity = qty,
+                    Count_Discount = countDisc,
+                    Discount_Numeric = countDisc,
+                    Actual_Price = actualPrice,
+                    Agency_Discount_Amount = agencyDisc,
+                    Zakat_Amount = zakatAmt,
+                    Extra_Expense = zakatAmt,
+                    Net_Amount = netAmount,
+                    Driver_Name = row.Cells["Col_Driver"].Value?.ToString() ?? (cached?.Driver_Name ?? string.Empty),
+                    Vehicle_Number = row.Cells["Col_Vehicle"].Value?.ToString() ?? (cached?.Vehicle_Number ?? string.Empty),
+                    Notes = cached?.Notes ?? string.Empty
+                });
             }
 
             if (SelectedLines.Count == 0)
             {
-                MessageBox.Show("يرجى تحديد سطر واحد مقيّم على الأقل لفوترته.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(
+                    "يرجى تحديد سطر واحد مقيّم على الأقل لفوترته.",
+                    "تنبيه",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
                 return;
             }
 
