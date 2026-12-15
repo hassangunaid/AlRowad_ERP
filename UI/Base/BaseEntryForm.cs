@@ -36,11 +36,17 @@ namespace AlRowad_ERP.UI.Base
         private Dictionary<string, Control> _boundControlsCache = new Dictionary<string, Control>();
         private Dictionary<string, object> _originalValues = new Dictionary<string, object>();
 
+        // 🌟 محرك القفل المركزي للسجلات النشطة (فريد لكل نافذة مفتوحة)
+        private readonly string _formInstanceId = Guid.NewGuid().ToString("N");
+        private string _lockedRecordId = string.Empty;
+        private System.Windows.Forms.Timer _lockHeartbeatTimer;
+
         public BaseEntryForm()
         {
             this.KeyPreview = true;
             this.Load += BaseEntryForm_Load;
             this.FormClosing += BaseEntryForm_FormClosing;
+            this.FormClosed += BaseEntryForm_FormClosed;
             _formOwnerUser = SystemConstants.CurrentUser;
         }
 
@@ -48,6 +54,105 @@ namespace AlRowad_ERP.UI.Base
         protected int CurrentUserId => _formOwnerUser?.UserID ?? 0;
         protected string CurrentUserName => _formOwnerUser?.Username ?? "System";
         protected string CurrentUserFullName => _formOwnerUser?.FullName ?? "مستخدم غير معروف";
+
+        protected int GetEffectiveUserId()
+        {
+            return CurrentUserId > 0 ? CurrentUserId : UserSession.UserId;
+        }
+
+        protected string GetEffectiveUserName()
+        {
+            if (!string.IsNullOrWhiteSpace(CurrentUserFullName) && CurrentUserFullName != "مستخدم غير معروف")
+                return CurrentUserFullName;
+            return !string.IsNullOrWhiteSpace(CurrentUserName) ? CurrentUserName : "مستخدم";
+        }
+
+        #region محرك القفل النشط المركزي (Record Locking + Heartbeat)
+        /// <summary>
+        /// تفعيل القفل الحصري النشط عند التعديل والحذف (مفعّل افتراضياً لكل شاشات النظام).
+        /// </summary>
+        protected virtual bool EnableRecordLocking => true;
+
+        /// <summary>
+        /// معرّف السجل المستخدم في جدول الأقفال (يُطابق افتراضياً GetCurrentRecordIdForAudit).
+        /// </summary>
+        protected virtual string GetCurrentRecordIdForLock() => GetCurrentRecordIdForAudit();
+
+        protected async Task<bool> TryAcquireEditLockAsync()
+        {
+            if (!EnableRecordLocking || string.IsNullOrWhiteSpace(MainTableName))
+                return true;
+
+            string recordId = GetCurrentRecordIdForLock();
+            if (string.IsNullOrWhiteSpace(recordId))
+                return true;
+
+            var lockResult = await RecordLockService.AcquireLockAsync(
+                MainTableName,
+                recordId,
+                GetEffectiveUserId(),
+                GetEffectiveUserName(),
+                _formInstanceId);
+
+            if (!lockResult.IsAcquired)
+            {
+                MessageBox.Show(lockResult.Message, "السجل قيد التعديل", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                return false;
+            }
+
+            _lockedRecordId = recordId;
+            StartLockHeartbeat();
+            return true;
+        }
+
+        protected async Task ReleaseActiveLockAsync()
+        {
+            StopLockHeartbeat();
+
+            if (string.IsNullOrWhiteSpace(_lockedRecordId) || string.IsNullOrWhiteSpace(MainTableName))
+            {
+                _lockedRecordId = string.Empty;
+                return;
+            }
+
+            string recordIdToRelease = _lockedRecordId;
+            _lockedRecordId = string.Empty;
+
+            await RecordLockService.ReleaseLockAsync(MainTableName, recordIdToRelease, _formInstanceId);
+        }
+
+        private void StartLockHeartbeat()
+        {
+            if (_lockHeartbeatTimer == null)
+            {
+                _lockHeartbeatTimer = new System.Windows.Forms.Timer { Interval = 60000 }; // تجديد كل دقيقة
+                _lockHeartbeatTimer.Tick += LockHeartbeatTimer_Tick;
+            }
+
+            if (!_lockHeartbeatTimer.Enabled)
+                _lockHeartbeatTimer.Start();
+        }
+
+        private void StopLockHeartbeat()
+        {
+            if (_lockHeartbeatTimer != null && _lockHeartbeatTimer.Enabled)
+                _lockHeartbeatTimer.Stop();
+        }
+
+        private async void LockHeartbeatTimer_Tick(object sender, EventArgs e)
+        {
+            if (CurrentMode == FormMode.Edit &&
+                !string.IsNullOrWhiteSpace(_lockedRecordId) &&
+                !string.IsNullOrWhiteSpace(MainTableName))
+            {
+                await RecordLockService.RenewLockAsync(MainTableName, _lockedRecordId, _formInstanceId);
+            }
+            else
+            {
+                StopLockHeartbeat();
+            }
+        }
+        #endregion
 
         #region محرك الربط والذاكرة المؤقتة (Auto-Bind Engine)
         private void BuildControlsCache(Control parent)
@@ -116,7 +221,7 @@ namespace AlRowad_ERP.UI.Base
         }
         #endregion
 
-        #region محرك الفحص والحذف الديناميكي
+        #region محرك الفحص والحذف الديناميكي والتدقيق المركزي
         protected virtual async Task<bool> ValidateDependenciesBeforeDeleteAsync()
         {
             if (DeleteDependencies.Count == 0) return true;
@@ -142,10 +247,76 @@ namespace AlRowad_ERP.UI.Base
             object result = await DatabaseHelper.ExecuteScalarAsync(query, p);
             return (result != null ? Convert.ToInt32(result) : 0) > 0;
         }
+
+        protected virtual bool EnableCentralizedAuditLog => true;
+
+        protected virtual string GetCurrentRecordIdForAudit()
+        {
+            if (!string.IsNullOrWhiteSpace(PrimaryIdFieldName))
+            {
+                var controls = this.Controls.Find(PrimaryIdFieldName, true);
+                if (controls.Length > 0) return controls[0].Text?.Trim() ?? string.Empty;
+            }
+            return string.Empty;
+        }
+
+        protected virtual string BuildAuditOldValues()
+        {
+            if (_originalValues != null && _originalValues.Count > 0)
+            {
+                return string.Join(" | ", _originalValues.Select(kv => $"{kv.Key}: {kv.Value}"));
+            }
+            return BuildControlsAuditSnapshot(this);
+        }
+
+        protected virtual string BuildAuditNewValues()
+        {
+            return BuildControlsAuditSnapshot(this);
+        }
+
+        protected virtual string GetAuditActionNotes(string actionType)
+        {
+            string title = string.IsNullOrWhiteSpace(this.Text) ? this.Name : this.Text.Trim();
+            if (actionType == "DELETE") return $"حذف مستند - {title}";
+            if (actionType == "UPDATE") return $"تعديل مستند - {title}";
+            return $"{actionType} - {title}";
+        }
+
+        private string BuildControlsAuditSnapshot(Control parent)
+        {
+            var parts = new List<string>();
+            CollectControlsAuditSnapshot(parent, parts);
+            return string.Join(" | ", parts);
+        }
+
+        private void CollectControlsAuditSnapshot(Control parent, List<string> parts)
+        {
+            foreach (Control c in parent.Controls)
+            {
+                if (c == MainToolBar || c == SettingsToolBar) continue;
+
+                string lowerName = c.Name.ToLower();
+                bool isAuditMetaField = lowerName.Contains("createdby") || lowerName.Contains("updatedby") ||
+                                        lowerName.Contains("createdat") || lowerName.Contains("updatedat");
+
+                if (!isAuditMetaField)
+                {
+                    if (c is TextBox txt)
+                        parts.Add($"{GetDbColumnName(txt)}: {txt.Text?.Trim()}");
+                    else if (c is ComboBox cmb)
+                        parts.Add($"{GetDbColumnName(cmb)}: {cmb.Text?.Trim()}");
+                    else if (c is CheckBox chk)
+                        parts.Add($"{GetDbColumnName(chk)}: {(chk.Checked ? "نعم" : "لا")}");
+                    else if (c is DateTimePicker dtp)
+                        parts.Add($"{GetDbColumnName(dtp)}: {dtp.Value:yyyy/MM/dd}");
+                }
+
+                if (c.HasChildren) CollectControlsAuditSnapshot(c, parts);
+            }
+        }
         #endregion
 
         #region العقود السيادية (Async Contracts)
-        // تم توحيد عقد الحفظ ليصبح الدستوري (الذي يمرر SqlTransaction) كمعيار رئيسي
         protected virtual async Task<bool> ExecuteSaveToDatabaseAsync(SqlTransaction transaction)
         {
             return await Task.FromResult(false);
@@ -154,6 +325,14 @@ namespace AlRowad_ERP.UI.Base
         protected virtual async Task<bool> ExecuteDeleteFromDatabaseAsync(SqlTransaction transaction)
         {
             return await Task.FromResult(false);
+        }
+
+        protected virtual async Task OnAfterDeleteAsync()
+        {
+            await ReleaseActiveLockAsync();
+            ClearFormFields(this);
+            CurrentDocumentStatus = DocumentStatus.Draft;
+            ChangeFormMode(FormMode.View);
         }
 
         protected virtual bool ValidateFields(Control parent) => true;
@@ -172,7 +351,9 @@ namespace AlRowad_ERP.UI.Base
         {
             if (!ValidateFields(this)) return;
 
-            // تحصين معماري: قفل الشريطين النشطين بأمان
+            FormMode modeBeforeSave = CurrentMode;
+            string auditOldValues = (modeBeforeSave == FormMode.Edit) ? BuildAuditOldValues() : null;
+
             SetToolbarsEnabled(false);
 
             using (SqlConnection conn = await DatabaseHelper.GetConnectionAsync())
@@ -185,7 +366,36 @@ namespace AlRowad_ERP.UI.Base
 
                         if (isSaved)
                         {
+                            if (modeBeforeSave == FormMode.Edit &&
+                                EnableCentralizedAuditLog &&
+                                !string.IsNullOrWhiteSpace(MainTableName))
+                            {
+                                string recordId = GetCurrentRecordIdForAudit();
+                                if (!string.IsNullOrWhiteSpace(recordId))
+                                {
+                                    string auditNewValues = BuildAuditNewValues();
+                                    DatabaseHelper.LogAuditTransaction(
+                                        transaction,
+                                        MainTableName,
+                                        recordId,
+                                        "UPDATE",
+                                        auditOldValues,
+                                        auditNewValues,
+                                        GetAuditActionNotes("UPDATE"));
+                                }
+                            }
+
+                            // 🌟 تحرير قفل التعديل ذرياً داخل نفس المعاملة قبل Commit
+                            if (!string.IsNullOrWhiteSpace(_lockedRecordId) && !string.IsNullOrWhiteSpace(MainTableName))
+                            {
+                                await RecordLockService.ReleaseLockInTransactionAsync(MainTableName, _lockedRecordId, _formInstanceId, transaction);
+                            }
+
                             transaction.Commit();
+
+                            StopLockHeartbeat();
+                            _lockedRecordId = string.Empty;
+
                             ChangeFormMode(FormMode.RecordSelected);
                             MessageBox.Show(SystemConstants.Messages.SaveSuccess, "نظام الرواد ERP", MessageBoxButtons.OK, MessageBoxIcon.Information);
                             RefreshData();
@@ -203,54 +413,123 @@ namespace AlRowad_ERP.UI.Base
                     }
                     finally
                     {
-                        // تحصين معماري: إعادة تفعيل الأشرطة بأمان
                         SetToolbarsEnabled(true);
                     }
                 }
             }
         }
-        // داخل العقود السيادية (Async Contracts) أو العمليات الأساسية:
+
         protected virtual void OnPrint() { }
 
         public virtual async void OnDelete()
         {
-            if (this.CurrentDocumentStatus == DocumentStatus.Posted && !UserSession.IsSuperAdmin)
+            if (CurrentMode == FormMode.View || CurrentMode == FormMode.New)
+            {
+                MessageBox.Show("لا يوجد سجل محدد للحذف.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (this.CurrentDocumentStatus == DocumentStatus.Posted)
             {
                 MessageBox.Show(SystemConstants.Messages.CannotDeletePosted, "حظر رقابي", MessageBoxButtons.OK, MessageBoxIcon.Stop);
                 return;
+            }
+
+            string lockRecordId = GetCurrentRecordIdForLock();
+
+            // 🌟 1. فحص فوري قبل التأكيد: منع حذف سجل قيد التعديل حالياً في شاشة أو جهاز آخر
+            if (EnableRecordLocking && !string.IsNullOrWhiteSpace(MainTableName) && !string.IsNullOrWhiteSpace(lockRecordId))
+            {
+                var lockCheck = await RecordLockService.CheckActiveLockAsync(
+                    MainTableName, lockRecordId, GetEffectiveUserId(), _formInstanceId);
+
+                if (lockCheck.IsLockedByOther)
+                {
+                    MessageBox.Show(lockCheck.Message, "منع الحذف - سجل قيد التعديل", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                    return;
+                }
             }
 
             if (!await ValidateDependenciesBeforeDeleteAsync()) return;
 
             if (MessageBox.Show(SystemConstants.Messages.ConfirmDelete, "تأكيد الحذف", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
 
+            // 🌟 2. حجز قفل لحظي قبل فتح معاملة الحذف لمنع فتح التعديل أثناء نافذة التأكيد
+            bool acquiredDeleteLock = false;
+            if (EnableRecordLocking && !string.IsNullOrWhiteSpace(MainTableName) && !string.IsNullOrWhiteSpace(lockRecordId))
+            {
+                var delLock = await RecordLockService.AcquireLockAsync(
+                    MainTableName, lockRecordId, GetEffectiveUserId(), GetEffectiveUserName(), _formInstanceId);
+
+                if (!delLock.IsAcquired)
+                {
+                    MessageBox.Show(delLock.Message, "منع الحذف - سجل قيد التعديل", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                    return;
+                }
+                acquiredDeleteLock = true;
+            }
+
+            string auditRecordId = GetCurrentRecordIdForAudit();
+            string auditOldValues = BuildAuditOldValues();
+
             SetToolbarsEnabled(false);
 
-            using (SqlConnection conn = await DatabaseHelper.GetConnectionAsync())
+            try
             {
-                using (SqlTransaction trans = conn.BeginTransaction())
+                using (SqlConnection conn = await DatabaseHelper.GetConnectionAsync())
                 {
-                    try
+                    using (SqlTransaction trans = conn.BeginTransaction())
                     {
-                        if (await ExecuteDeleteFromDatabaseAsync(trans))
+                        try
                         {
-                            trans.Commit();
-                            MessageBox.Show(SystemConstants.Messages.DeleteSuccess, "نظام الرواد", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                            OnNew();
+                            if (await ExecuteDeleteFromDatabaseAsync(trans))
+                            {
+                                if (EnableCentralizedAuditLog &&
+                                    !string.IsNullOrWhiteSpace(MainTableName) &&
+                                    !string.IsNullOrWhiteSpace(auditRecordId))
+                                {
+                                    DatabaseHelper.LogAuditTransaction(
+                                        trans,
+                                        MainTableName,
+                                        auditRecordId,
+                                        "DELETE",
+                                        auditOldValues,
+                                        null,
+                                        GetAuditActionNotes("DELETE"));
+                                }
+
+                                if (acquiredDeleteLock)
+                                {
+                                    await RecordLockService.ReleaseLockInTransactionAsync(MainTableName, lockRecordId, _formInstanceId, trans);
+                                }
+
+                                trans.Commit();
+                                acquiredDeleteLock = false;
+
+                                await OnAfterDeleteAsync();
+                                MessageBox.Show(SystemConstants.Messages.DeleteSuccess, "نظام الرواد", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                            }
+                            else
+                            {
+                                trans.Rollback();
+                            }
                         }
-                        else trans.Rollback();
-                    }
-                    catch (Exception ex)
-                    {
-                        trans?.Rollback();
-                        DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "UI_Delete");
-                        MessageBox.Show($"{SystemConstants.Messages.DeleteFailed}\n{ex.Message}", "حماية النظام", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    }
-                    finally
-                    {
-                        SetToolbarsEnabled(true);
+                        catch (Exception ex)
+                        {
+                            trans?.Rollback();
+                            DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "UI_Delete");
+                            MessageBox.Show($"{SystemConstants.Messages.DeleteFailed}\n{ex.Message}", "حماية النظام", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        }
                     }
                 }
+            }
+            finally
+            {
+                if (acquiredDeleteLock)
+                {
+                    await RecordLockService.ReleaseLockAsync(MainTableName, lockRecordId, _formInstanceId);
+                }
+                SetToolbarsEnabled(true);
             }
         }
         #endregion
@@ -258,7 +537,6 @@ namespace AlRowad_ERP.UI.Base
         #region إدارة الحالة والواجهة
         private void BaseEntryForm_Load(object sender, EventArgs e)
         {
-            // 🌟 اكتشاف ذكي عميق للشريطين حتى لو كانا داخل حاويات (Panels/GroupBoxes)
             MainToolBar = FindControlRecursive<AlRowadToolBar>(this);
             SettingsToolBar = FindControlRecursive<AlRowadSettingsToolBar>(this);
 
@@ -279,7 +557,6 @@ namespace AlRowad_ERP.UI.Base
                 MainToolBar.tree_form.Click -= OnTreeFormButtonClick;
                 MainToolBar.tree_form.Click += OnTreeFormButtonClick;
             }
-
 
             if (SettingsToolBar != null)
             {
@@ -372,7 +649,7 @@ namespace AlRowad_ERP.UI.Base
         protected virtual void LockControls(Control parent, bool isReadOnly)
         {
             bool finalReadOnlyStatus = isReadOnly;
-            if (this.CurrentDocumentStatus == DocumentStatus.Posted && !UserSession.IsSuperAdmin) finalReadOnlyStatus = true;
+            if (this.CurrentDocumentStatus == DocumentStatus.Posted) finalReadOnlyStatus = true;
 
             foreach (Control c in parent.Controls)
             {
@@ -405,20 +682,18 @@ namespace AlRowad_ERP.UI.Base
             }
         }
 
-        // في BaseEntryForm.cs
         protected virtual void OnTreeForm()
         {
             MainToolBar?.OpenDevelopmentLauncher();
         }
 
-
-private void OnTreeFormButtonClick(object sender, EventArgs e)
+        private void OnTreeFormButtonClick(object sender, EventArgs e)
         {
             OnTreeForm();
         }
+
         public virtual void OnNew()
         {
-            // تم الاستغناء عن دالة ClearForm واستدعاء ClearFormFields الموروثة من BaseForm
             ClearFormFields(this);
 
             if (!string.IsNullOrEmpty(PrimaryIdFieldName))
@@ -430,20 +705,31 @@ private void OnTreeFormButtonClick(object sender, EventArgs e)
             ChangeFormMode(FormMode.New);
         }
 
-        public virtual void OnEdit()
+        public virtual async void OnEdit()
         {
+            if (this.CurrentDocumentStatus == DocumentStatus.Posted)
+            {
+                MessageBox.Show("لا يمكن تعديل مستند مرحّل محاسبياً. يرجى فك الترحيل أولاً من إدارة الترحيل.", "حظر رقابي", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                return;
+            }
+
+            if (!await TryAcquireEditLockAsync())
+                return;
+
             CaptureOriginalValues(this);
             ChangeFormMode(FormMode.Edit);
         }
 
-        public virtual void OnCancel()
+        public virtual async void OnCancel()
         {
             DialogResult result = MessageBox.Show("هل أنت متأكد من إلغاء كافة التغييرات الحالية والتراجع؟", "تأكيد التراجع", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
             if (result == DialogResult.No) return;
 
+            await ReleaseActiveLockAsync();
+
             if (CurrentMode == FormMode.New)
             {
-                ClearFormFields(this); // تم الاستغناء عن دالة ClearForm
+                ClearFormFields(this);
                 ChangeFormMode(FormMode.View);
             }
             else if (CurrentMode == FormMode.Edit)
@@ -480,6 +766,19 @@ private void OnTreeFormButtonClick(object sender, EventArgs e)
                 MessageBox.Show("تنبيه أمني: لا يمكنك إغلاق الشاشة وهي في وضع الإدخال أو التعديل.", "حظر الخروج", MessageBoxButtons.OK, MessageBoxIcon.Stop);
                 e.Cancel = true;
             }
+        }
+
+        private async void BaseEntryForm_FormClosed(object sender, FormClosedEventArgs e)
+        {
+            StopLockHeartbeat();
+            if (_lockHeartbeatTimer != null)
+            {
+                _lockHeartbeatTimer.Tick -= LockHeartbeatTimer_Tick;
+                _lockHeartbeatTimer.Dispose();
+                _lockHeartbeatTimer = null;
+            }
+
+            await ReleaseActiveLockAsync();
         }
 
         protected bool IsPeriodClosed(DateTime transactionDate)
@@ -595,7 +894,12 @@ private void OnTreeFormButtonClick(object sender, EventArgs e)
                 if (e.Button == MouseButtons.Right && e.RowIndex >= 0 && e.ColumnIndex >= 0)
                 {
                     var clickedGrid = sender as DataGridView;
-                    if (this.CurrentMode == FormMode.View || clickedGrid.Rows[e.RowIndex].IsNewRow) return;
+                    if (clickedGrid == null ||
+                        this.CurrentMode == FormMode.View ||
+                        this.CurrentMode == FormMode.RecordSelected ||
+                        clickedGrid.ReadOnly ||
+                        clickedGrid.Rows[e.RowIndex].IsNewRow)
+                        return;
 
                     clickedGrid.ClearSelection();
                     clickedGrid.Rows[e.RowIndex].Selected = true;
@@ -610,7 +914,13 @@ private void OnTreeFormButtonClick(object sender, EventArgs e)
 
         private void DeleteRowOption_Click(object sender, EventArgs e)
         {
-            if (this.CurrentMode == FormMode.View || _activeGridForMenu == null || _clickedRowIndex < 0) return;
+            if (this.CurrentMode == FormMode.View ||
+                this.CurrentMode == FormMode.RecordSelected ||
+                _activeGridForMenu == null ||
+                _activeGridForMenu.ReadOnly ||
+                _clickedRowIndex < 0)
+                return;
+
             if (MessageBox.Show("هل أنت متأكد من حذف هذا السطر؟", "تأكيد الحذف", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
             {
                 _activeGridForMenu.Rows.RemoveAt(_clickedRowIndex);

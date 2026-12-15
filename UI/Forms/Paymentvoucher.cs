@@ -1,56 +1,105 @@
 using AlRowad_ERP.Core;
+using AlRowad_ERP.Core.Constants;
+using AlRowad_ERP.Core.Helpers;
+using AlRowad_ERP.Data;
+using AlRowad_ERP.HelpForms;
+using AlRowad_ERP.Models;
+using AlRowad_ERP.UI.Base;
 using System;
+using System.ComponentModel;
 using System.Data;
 using System.Data.SqlClient;
-using System.Threading.Tasks; // 🌟 إضافة مكتبة التزامن
+using System.Drawing;
+using System.Threading.Tasks;
 using System.Windows.Forms;
-using AlRowad_ERP.Models;
-using AlRowad_ERP.Data;
-using AlRowad_ERP.UI.Base;
-using AlRowad_ERP.Core.Constants;
 
 namespace AlRowad_ERP.Forms
 {
     public partial class PaymentVoucher : BaseEntryForm
     {
+        private const int PaymentDocTypeId = 2;
+        private const string PaymentDocTypeTitle = "سند صرف";
+
         private bool isHandlingCurrencyChange = false;
         private int currentVoucherId = 0;
         private bool isUpdatingRadioBoxes = false;
         private byte[] _currentRowVersion;
+        private CashVoucherHeader _originalVoucherSnapshot;
+        private EventHandler _boxAccChangedHandler;
+        private EventHandler _curIdChangedHandler;
+        private CancelEventHandler _boxAccValidatingHandler;
+        private CashVoucherHeader _lastSavedVoucher;
 
         public PaymentVoucher()
         {
             InitializeComponent();
             this.Load += PaymentVoucher_Load;
             PrimaryIdFieldName = "voucher_NoTextBox";
-            this.MainTableName = "Cash_Vouchers"; // 🌟 تصحيح اسم الجدول الرئيسي
+            this.MainTableName = "Cash_Vouchers";
         }
 
-        // 🌟 التحميل اللامتزامن
         private async void PaymentVoucher_Load(object sender, EventArgs e)
         {
-            grid_Details.DataError += DataGridView1_DataError;
-            grid_Details.CellDoubleClick += grid_Details_CellDoubleClick;
-            grid_Details.RowsRemoved += grid_Details_RowsRemoved;
+            try
+            {
+                if (grid_Details != null)
+                {
+                    grid_Details.DataError -= DataGridView1_DataError;
+                    grid_Details.DataError += DataGridView1_DataError;
 
-            rbtnCash.CheckedChanged += async (s, ev) => await rbtnCash_CheckedChangedAsync(s, ev);
-            rbtnBank.CheckedChanged += async (s, ev) => await rbtnBank_CheckedChangedAsync(s, ev);
+                    grid_Details.CellDoubleClick -= grid_Details_CellDoubleClick;
+                    grid_Details.CellDoubleClick += grid_Details_CellDoubleClick;
 
-            await SetupControlsAsync();
-            await SetupCurrencyGridColumnAsync();
+                    grid_Details.RowsRemoved -= grid_Details_RowsRemoved;
+                    grid_Details.RowsRemoved += grid_Details_RowsRemoved;
 
-            grid_Details.EditingControlShowing += grid_Details_EditingControlShowing;
-            AttachHeaderEvents();
-            grid_Details.CellValueChanged += grid_Details_CellValueChanged;
-            amountTextBox.TextChanged += amountTextBox_TextChanged;
-            grid_Details.CellEndEdit += grid_Details_CellEndEdit;
+                    grid_Details.EditingControlShowing -= grid_Details_EditingControlShowing;
+                    grid_Details.EditingControlShowing += grid_Details_EditingControlShowing;
 
-            if (amount_ForeignTextBox != null)
-                amount_ForeignTextBox.TextChanged += amount_ForeignTextBox_TextChanged;
+                    grid_Details.CellValueChanged -= grid_Details_CellValueChanged;
+                    grid_Details.CellValueChanged += grid_Details_CellValueChanged;
 
-            AttachContextMenuToGrid(grid_Details);
+                    grid_Details.CellEndEdit -= grid_Details_CellEndEdit;
+                    grid_Details.CellEndEdit += grid_Details_CellEndEdit;
 
-            ChangeFormMode(FormMode.View);
+                    grid_Details.CellValidating -= grid_Details_CellValidating;
+                    grid_Details.CellValidating += grid_Details_CellValidating;
+
+                    grid_Details.CurrentCellDirtyStateChanged -= grid_Details_CurrentCellDirtyStateChanged;
+                    grid_Details.CurrentCellDirtyStateChanged += grid_Details_CurrentCellDirtyStateChanged;
+
+                    AttachContextMenuToGrid(grid_Details);
+                }
+
+                if (rbtnCash != null)
+                    rbtnCash.CheckedChanged += async (s, ev) => await rbtnCash_CheckedChangedAsync(s, ev);
+
+                if (rbtnBank != null)
+                    rbtnBank.CheckedChanged += async (s, ev) => await rbtnBank_CheckedChangedAsync(s, ev);
+
+                await SetupControlsAsync();
+                await SetupCurrencyGridColumnAsync();
+
+                AttachHeaderEvents();
+
+                if (amountTextBox != null)
+                {
+                    amountTextBox.TextChanged -= amountTextBox_TextChanged;
+                    amountTextBox.TextChanged += amountTextBox_TextChanged;
+                }
+
+                if (amount_ForeignTextBox != null)
+                {
+                    amount_ForeignTextBox.TextChanged -= amount_ForeignTextBox_TextChanged;
+                    amount_ForeignTextBox.TextChanged += amount_ForeignTextBox_TextChanged;
+                }
+
+                ChangeFormMode(FormMode.View);
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.LogError(ex, "PaymentVoucher_Load");
+            }
         }
 
         #region التجاوب مع أحداث الشاشة الأب (BaseEntryForm)
@@ -62,7 +111,6 @@ namespace AlRowad_ERP.Forms
             }
         }
 
-        // 🌟 التحديث اللامتزامن
         protected override async void RefreshData()
         {
             try
@@ -79,20 +127,32 @@ namespace AlRowad_ERP.Forms
         #region إعدادات الشاشة الأساسية (Async)
         private async Task SetupControlsAsync()
         {
-            voucher_DateDateTimePicker.DateValue = DateTime.Now;
-            exchange_RateTextBox.Text = "1.0000";
-            amount_ForeignTextBox.Text = "0.00";
+            if (voucher_DateDateTimePicker != null)
+                voucher_DateDateTimePicker.DateValue = DateTime.Now;
 
-            grid_Details.AutoGenerateColumns = false;
-            UIHelper.FormatGridColumns(grid_Details, NumericCategory.AccountingAmount, "Amount_Debit", "Amount_Foreign");
-            UIHelper.FormatGridColumn(grid_Details, "Exchange_Rate", NumericCategory.ExchangeRate);
+            if (exchange_RateTextBox != null)
+                exchange_RateTextBox.Text = "1.0000";
 
-            rbtnCash.Checked = true;
+            if (amount_ForeignTextBox != null)
+                amount_ForeignTextBox.Text = "0.00";
+
+            if (grid_Details != null)
+            {
+                grid_Details.AutoGenerateColumns = false;
+                UIHelper.FormatGridColumns(grid_Details, NumericCategory.AccountingAmount, "Amount_Debit", "Amount_Foreign");
+                UIHelper.FormatGridColumn(grid_Details, "Exchange_Rate", NumericCategory.ExchangeRate);
+            }
+
+            if (rbtnCash != null)
+                rbtnCash.Checked = true;
+
             await LoadBoxAccountsAsync(false);
 
             if (doc_Type_IDComboBox != null)
             {
-                doc_Type_IDComboBox.DataSource = await DatabaseHelper.GetTableAsync("SELECT Doc_Type_ID, Doc_Name FROM Doc_Types WHERE Doc_Type_ID = 2");
+                doc_Type_IDComboBox.DataSource = await DatabaseHelper.GetTableAsync(
+                    "SELECT Doc_Type_ID, Doc_Name FROM Doc_Types WHERE Doc_Type_ID = @DocTypeID",
+                    new[] { new SqlParameter("@DocTypeID", PaymentDocTypeId) });
                 doc_Type_IDComboBox.DisplayMember = "Doc_Name";
                 doc_Type_IDComboBox.ValueMember = "Doc_Type_ID";
                 doc_Type_IDComboBox.Enabled = false;
@@ -101,27 +161,54 @@ namespace AlRowad_ERP.Forms
 
         private async Task SetupCurrencyGridColumnAsync()
         {
-            DataTable dtCurrencies = await DatabaseHelper.GetTableAsync("SELECT Cur_ID, Cur_Name FROM Currencies WHERE Is_Active = 1");
-            DataGridViewComboBoxColumn col = (DataGridViewComboBoxColumn)grid_Details.Columns["Cur_ID"];
-            col.DataSource = dtCurrencies;
-            col.DisplayMember = "Cur_Name";
-            col.ValueMember = "Cur_ID";
+            if (grid_Details == null || !grid_Details.Columns.Contains("Cur_ID"))
+                return;
+
+            DataTable dtCurrencies = await DatabaseHelper.GetTableAsync(
+                "SELECT Cur_ID, Cur_Name FROM Currencies");
+
+            if (grid_Details.Columns["Cur_ID"] is DataGridViewComboBoxColumn col)
+            {
+                col.DataSource = dtCurrencies;
+                col.DisplayMember = "Cur_Name";
+                col.ValueMember = "Cur_ID";
+            }
         }
 
         private void AttachHeaderEvents()
         {
             DetachHeaderEvents();
-            box_Acc_IDComboBox.SelectedIndexChanged += async (s, e) => await box_Acc_IDComboBox_SelectedIndexChangedAsync(s, e);
-            cur_IDComboBox.SelectedIndexChanged += cur_IDComboBox_SelectedIndexChanged;
-            box_Acc_IDComboBox.Validating += Box_Acc_IDComboBox_Validating;
+
+            _boxAccChangedHandler = async (s, e) => await box_Acc_IDComboBox_SelectedIndexChangedAsync(s, e);
+            _curIdChangedHandler = cur_IDComboBox_SelectedIndexChanged;
+            _boxAccValidatingHandler = Box_Acc_IDComboBox_Validating;
+
+            if (box_Acc_IDComboBox != null)
+            {
+                box_Acc_IDComboBox.SelectedIndexChanged += _boxAccChangedHandler;
+                box_Acc_IDComboBox.Validating += _boxAccValidatingHandler;
+            }
+
+            if (cur_IDComboBox != null)
+            {
+                cur_IDComboBox.SelectedIndexChanged += _curIdChangedHandler;
+            }
         }
 
         private void DetachHeaderEvents()
         {
-            // إزالة الربط لتجنب التكرار
-            box_Acc_IDComboBox.SelectedIndexChanged -= async (s, e) => await box_Acc_IDComboBox_SelectedIndexChangedAsync(s, e);
-            cur_IDComboBox.SelectedIndexChanged -= cur_IDComboBox_SelectedIndexChanged;
-            box_Acc_IDComboBox.Validating -= Box_Acc_IDComboBox_Validating;
+            if (box_Acc_IDComboBox != null)
+            {
+                if (_boxAccChangedHandler != null)
+                    box_Acc_IDComboBox.SelectedIndexChanged -= _boxAccChangedHandler;
+                if (_boxAccValidatingHandler != null)
+                    box_Acc_IDComboBox.Validating -= _boxAccValidatingHandler;
+            }
+
+            if (cur_IDComboBox != null && _curIdChangedHandler != null)
+            {
+                cur_IDComboBox.SelectedIndexChanged -= _curIdChangedHandler;
+            }
         }
         #endregion
 
@@ -130,26 +217,61 @@ namespace AlRowad_ERP.Forms
         {
             base.LockControls(parent, isReadOnly);
 
-            grid_Details.ReadOnly = isReadOnly;
-            grid_Details.AllowUserToAddRows = !isReadOnly;
-            grid_Details.AllowUserToDeleteRows = !isReadOnly;
-            voucher_NoTextBox.ReadOnly = true;
-            exchange_RateTextBox.ReadOnly = true;
+            bool isLocked = isReadOnly || (this.CurrentDocumentStatus == DocumentStatus.Posted);
 
-            rbtnCash.Enabled = !isReadOnly;
-            rbtnBank.Enabled = !isReadOnly;
-
-            if (this.CurrentDocumentStatus == DocumentStatus.Posted)
+            if (grid_Details != null)
             {
-                grid_Details.ReadOnly = true;
-                grid_Details.AllowUserToAddRows = false;
-                grid_Details.AllowUserToDeleteRows = false;
-                amountTextBox.ReadOnly = true;
-                box_Acc_IDComboBox.Enabled = false;
-                cur_IDComboBox.Enabled = false;
-                notesTextBox.ReadOnly = true;
-                rbtnCash.Enabled = false;
-                rbtnBank.Enabled = false;
+                grid_Details.Enabled = true;
+                grid_Details.ReadOnly = isLocked;
+                grid_Details.AllowUserToAddRows = !isLocked;
+                grid_Details.AllowUserToDeleteRows = !isLocked;
+
+                if (grid_Details.Columns.Contains("Acc_Name"))
+                    grid_Details.Columns["Acc_Name"].ReadOnly = true;
+
+                if (!isLocked)
+                {
+                    var foreignCol = grid_Details.Columns["Amount_Foreign"];
+                    var rateCol = grid_Details.Columns["Exchange_Rate"];
+
+                    if (foreignCol != null && rateCol != null)
+                    {
+                        foreach (DataGridViewRow row in grid_Details.Rows)
+                        {
+                            if (row.IsNewRow) continue;
+                            decimal.TryParse(row.Cells[rateCol.Index].Value?.ToString(), out decimal rate);
+                            bool isLocalRow = (rate <= 0 || rate == 1.0000m);
+
+                            row.Cells[foreignCol.Index].ReadOnly = isLocalRow;
+                            row.Cells[foreignCol.Index].Style.BackColor = isLocalRow ? Color.LightGray : Color.White;
+                            row.Cells[rateCol.Index].ReadOnly = isLocalRow;
+                            row.Cells[rateCol.Index].Style.BackColor = isLocalRow ? Color.LightGray : Color.White;
+                        }
+                    }
+                }
+            }
+
+            if (voucher_NoTextBox != null) voucher_NoTextBox.ReadOnly = true;
+            if (exchange_RateTextBox != null) exchange_RateTextBox.ReadOnly = true;
+            if (is_PostedCheckBox != null) is_PostedCheckBox.Enabled = false;
+
+            if (rbtnCash != null) rbtnCash.Enabled = !isLocked;
+            if (rbtnBank != null) rbtnBank.Enabled = !isLocked;
+
+            if (box_Acc_IDComboBox != null) box_Acc_IDComboBox.Enabled = !isLocked;
+            if (cur_IDComboBox != null) cur_IDComboBox.Enabled = !isLocked;
+            if (notesTextBox != null) notesTextBox.ReadOnly = isLocked;
+
+            decimal.TryParse(exchange_RateTextBox?.Text, out decimal headerRate);
+            bool isForeignHeader = headerRate > 0 && headerRate != 1.0000m;
+
+            if (amountTextBox != null)
+                amountTextBox.ReadOnly = isLocked || isForeignHeader;
+
+            if (amount_ForeignTextBox != null)
+            {
+                amount_ForeignTextBox.Enabled = !isLocked && isForeignHeader;
+                amount_ForeignTextBox.ReadOnly = isLocked || !isForeignHeader;
             }
         }
         #endregion
@@ -157,10 +279,14 @@ namespace AlRowad_ERP.Forms
         #region إدارة أزرار الراديو والصندوق/البنك (Async)
         private async Task LoadBoxAccountsAsync(bool isBank)
         {
-            string filterPrefix = isBank ? "110102%" : "110101%";
-            string query = $"SELECT Acc_ID, Acc_Name FROM Accounts WHERE Acc_ID LIKE '{filterPrefix}'";
+            if (box_Acc_IDComboBox == null) return;
 
-            box_Acc_IDComboBox.DataSource = await DatabaseHelper.GetTableAsync(query);
+            string filterPrefix = isBank ? "110102%" : "110101%";
+            string query = "SELECT Acc_ID, Acc_Name FROM Accounts WHERE Acc_ID LIKE @Prefix";
+
+            box_Acc_IDComboBox.DataSource = await DatabaseHelper.GetTableAsync(
+                query,
+                new[] { new SqlParameter("@Prefix", filterPrefix) });
             box_Acc_IDComboBox.DisplayMember = "Acc_Name";
             box_Acc_IDComboBox.ValueMember = "Acc_ID";
             box_Acc_IDComboBox.SelectedIndex = -1;
@@ -168,7 +294,7 @@ namespace AlRowad_ERP.Forms
 
         private async Task rbtnCash_CheckedChangedAsync(object sender, EventArgs e)
         {
-            if (isUpdatingRadioBoxes) return;
+            if (isUpdatingRadioBoxes || rbtnCash == null || rbtnBank == null) return;
 
             if (rbtnCash.Checked)
             {
@@ -177,8 +303,8 @@ namespace AlRowad_ERP.Forms
                 isUpdatingRadioBoxes = false;
 
                 await LoadBoxAccountsAsync(false);
-                box_Acc_IDComboBox.SelectedIndex = -1;
-                cur_IDComboBox.DataSource = null;
+                if (box_Acc_IDComboBox != null) box_Acc_IDComboBox.SelectedIndex = -1;
+                if (cur_IDComboBox != null) cur_IDComboBox.DataSource = null;
             }
             else if (!rbtnBank.Checked)
             {
@@ -190,7 +316,7 @@ namespace AlRowad_ERP.Forms
 
         private async Task rbtnBank_CheckedChangedAsync(object sender, EventArgs e)
         {
-            if (isUpdatingRadioBoxes) return;
+            if (isUpdatingRadioBoxes || rbtnCash == null || rbtnBank == null) return;
 
             if (rbtnBank.Checked)
             {
@@ -199,8 +325,8 @@ namespace AlRowad_ERP.Forms
                 isUpdatingRadioBoxes = false;
 
                 await LoadBoxAccountsAsync(true);
-                box_Acc_IDComboBox.SelectedIndex = -1;
-                cur_IDComboBox.DataSource = null;
+                if (box_Acc_IDComboBox != null) box_Acc_IDComboBox.SelectedIndex = -1;
+                if (cur_IDComboBox != null) cur_IDComboBox.DataSource = null;
             }
             else if (!rbtnCash.Checked)
             {
@@ -214,8 +340,8 @@ namespace AlRowad_ERP.Forms
         #region الفحص المشترك لعملة حساب الرأس والتفاعل اللحظي
         private bool ValidateHeaderCurrency()
         {
-            if (box_Acc_IDComboBox.SelectedValue == null || box_Acc_IDComboBox.SelectedValue is DataRowView ||
-                cur_IDComboBox.SelectedValue == null || cur_IDComboBox.SelectedValue is DataRowView)
+            if (box_Acc_IDComboBox?.SelectedValue == null || box_Acc_IDComboBox.SelectedValue is DataRowView ||
+                cur_IDComboBox?.SelectedValue == null || cur_IDComboBox.SelectedValue is DataRowView)
                 return true;
 
             string accId = box_Acc_IDComboBox.SelectedValue.ToString();
@@ -225,7 +351,7 @@ namespace AlRowad_ERP.Forms
 
             if (!status.IsGloballyActive || status.IsAccountFrozen || status.IsParentFrozen)
             {
-                string msg = "";
+                string msg = string.Empty;
                 if (!status.IsGloballyActive)
                     msg = "إدارة النظام أوقفت التعامل مع هذه العملة سيادياً.\nلا يمكن إصدار حركات جديدة بها.";
                 else if (status.IsParentFrozen)
@@ -240,64 +366,93 @@ namespace AlRowad_ERP.Forms
             return true;
         }
 
-        private void Box_Acc_IDComboBox_Validating(object sender, System.ComponentModel.CancelEventArgs e)
+        private void Box_Acc_IDComboBox_Validating(object sender, CancelEventArgs e)
         {
             if (!ValidateHeaderCurrency())
             {
                 e.Cancel = true;
-                box_Acc_IDComboBox.SelectedIndex = -1;
+                if (box_Acc_IDComboBox != null) box_Acc_IDComboBox.SelectedIndex = -1;
             }
         }
 
         private async Task box_Acc_IDComboBox_SelectedIndexChangedAsync(object sender, EventArgs e)
         {
-            if (box_Acc_IDComboBox.SelectedValue == null || box_Acc_IDComboBox.SelectedValue is DataRowView)
+            if (box_Acc_IDComboBox?.SelectedValue == null || box_Acc_IDComboBox.SelectedValue is DataRowView)
             {
-                cur_IDComboBox.DataSource = null;
+                if (cur_IDComboBox != null) cur_IDComboBox.DataSource = null;
                 return;
             }
-
-            if (!ValidateHeaderCurrency()) return;
 
             string accId = box_Acc_IDComboBox.SelectedValue.ToString();
             await LoadHeaderAccountCurrenciesAsync(accId);
         }
 
-        private async Task LoadHeaderAccountCurrenciesAsync(string accId)
+        private void cur_IDComboBox_SelectedIndexChanged(object sender, EventArgs e)
         {
+            TriggerCurrencyChangeUpdate();
+        }
+
+        private async Task LoadHeaderAccountCurrenciesAsync(string accId, bool triggerUpdate = true, int? historicalCurId = null)
+        {
+            if (cur_IDComboBox == null) return;
+
             try
             {
-                string curQuery = @"SELECT C.Cur_ID, C.Cur_Name, AAC.Is_Default 
-                                    FROM Currencies C 
-                                    INNER JOIN Account_Allowed_Currencies AAC ON C.Cur_ID = AAC.Cur_ID 
-                                    WHERE AAC.Acc_ID = @AccID";
+                string curQuery = @"
+                    SELECT C.Cur_ID, C.Cur_Name, CAST(ISNULL(AAC.Is_Default, 0) AS BIT) AS Is_Default
+                    FROM Currencies C
+                    INNER JOIN Account_Allowed_Currencies AAC ON C.Cur_ID = AAC.Cur_ID
+                    WHERE AAC.Acc_ID = @AccID
+                      AND (@HistoricalCurID IS NOT NULL OR C.Is_Active = 1)
+                    UNION
+                    SELECT C.Cur_ID, C.Cur_Name, CAST(0 AS BIT) AS Is_Default
+                    FROM Currencies C
+                    WHERE @HistoricalCurID IS NOT NULL
+                      AND C.Cur_ID = @HistoricalCurID
+                      AND NOT EXISTS (
+                          SELECT 1 FROM Account_Allowed_Currencies AAC
+                          WHERE AAC.Acc_ID = @AccID AND AAC.Cur_ID = C.Cur_ID
+                      )";
 
-                DataTable dtAllowedCur = await DatabaseHelper.GetTableAsync(curQuery, new[] { new SqlParameter("@AccID", accId) });
+                SqlParameter[] pars = {
+                    new SqlParameter("@AccID", accId),
+                    new SqlParameter("@HistoricalCurID", SqlDbType.Int)
+                    {
+                        Value = historicalCurId.HasValue ? (object)historicalCurId.Value : DBNull.Value
+                    }
+                };
+
+                DataTable dtAllowedCur = await DatabaseHelper.GetTableAsync(curQuery, pars);
 
                 if (dtAllowedCur != null && dtAllowedCur.Rows.Count > 0)
                 {
-                    cur_IDComboBox.SelectedIndexChanged -= cur_IDComboBox_SelectedIndexChanged;
+                    if (_curIdChangedHandler != null)
+                        cur_IDComboBox.SelectedIndexChanged -= _curIdChangedHandler;
 
                     cur_IDComboBox.DataSource = dtAllowedCur;
                     cur_IDComboBox.DisplayMember = "Cur_Name";
                     cur_IDComboBox.ValueMember = "Cur_ID";
 
-                    int defaultCurId = 0;
-                    DataRow[] defaultRows = dtAllowedCur.Select("Is_Default = 1 OR Is_Default = 'True'");
+                    if (triggerUpdate)
+                    {
+                        DataRow[] defaultRows = dtAllowedCur.Select("Is_Default = 1 OR Is_Default = 'True'");
+                        int defaultCurId = defaultRows.Length > 0
+                            ? Convert.ToInt32(defaultRows[0]["Cur_ID"])
+                            : Convert.ToInt32(dtAllowedCur.Rows[0]["Cur_ID"]);
 
-                    if (defaultRows.Length > 0)
-                        defaultCurId = Convert.ToInt32(defaultRows[0]["Cur_ID"]);
-                    else
-                        defaultCurId = Convert.ToInt32(dtAllowedCur.Rows[0]["Cur_ID"]);
+                        cur_IDComboBox.SelectedValue = defaultCurId;
 
-                    cur_IDComboBox.SelectedValue = defaultCurId;
+                        if (_curIdChangedHandler != null)
+                            cur_IDComboBox.SelectedIndexChanged += _curIdChangedHandler;
 
-                    cur_IDComboBox.SelectedIndexChanged += cur_IDComboBox_SelectedIndexChanged;
-                    TriggerCurrencyChangeUpdate();
+                        TriggerCurrencyChangeUpdate();
+                    }
                 }
                 else
                 {
-                    MessageBox.Show("لا توجد عملات مرتبطة بهذا الصندوق/البنك في الدليل المحاسبي!", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    if (triggerUpdate)
+                        MessageBox.Show("لا توجد عملات مرتبطة بهذا الصندوق/البنك في الدليل المحاسبي!", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+
                     cur_IDComboBox.DataSource = null;
                 }
             }
@@ -307,19 +462,16 @@ namespace AlRowad_ERP.Forms
             }
         }
 
-        private void cur_IDComboBox_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            TriggerCurrencyChangeUpdate();
-        }
-
         private void TriggerCurrencyChangeUpdate()
         {
-            if (cur_IDComboBox.SelectedValue == null || cur_IDComboBox.SelectedValue is DataRowView) return;
+            // 🌟 حماية العمليات السابقة: لا يُنفَّذ فحص التجميد أو تغيير سعر الصرف في وضع العرض أو الاستعراض
+            if (CurrentMode == FormMode.View || CurrentMode == FormMode.RecordSelected) return;
+            if (cur_IDComboBox?.SelectedValue == null || cur_IDComboBox.SelectedValue is DataRowView) return;
 
             if (!ValidateHeaderCurrency())
             {
                 cur_IDComboBox.SelectedIndex = -1;
-                exchange_RateTextBox.Text = "0.0000";
+                if (exchange_RateTextBox != null) exchange_RateTextBox.Text = "0.0000";
                 return;
             }
 
@@ -328,22 +480,38 @@ namespace AlRowad_ERP.Forms
                 int curId = Convert.ToInt32(cur_IDComboBox.SelectedValue);
                 decimal rate = CurrencyHelper.GetExchangeRate(curId);
 
-                exchange_RateTextBox.Text = rate.ToString("F4");
+                if (exchange_RateTextBox != null)
+                    exchange_RateTextBox.Text = rate.ToString("F4");
+
+                bool canEditNow = (CurrentMode == FormMode.New || CurrentMode == FormMode.Edit);
 
                 if (rate == 1.0000m)
                 {
-                    if (amount_ForeignTextBox != null) { amount_ForeignTextBox.Enabled = false; amount_ForeignTextBox.Text = "0.00"; }
-                    if (CurrentMode != FormMode.View) amountTextBox.ReadOnly = false;
+                    if (amount_ForeignTextBox != null)
+                    {
+                        amount_ForeignTextBox.Enabled = false;
+                        amount_ForeignTextBox.ReadOnly = true;
+                        amount_ForeignTextBox.Text = "0.00";
+                    }
+                    if (canEditNow && amountTextBox != null)
+                        amountTextBox.ReadOnly = false;
                 }
                 else
                 {
-                    if (amount_ForeignTextBox != null) amount_ForeignTextBox.Enabled = true;
-                    amountTextBox.ReadOnly = true;
+                    if (amount_ForeignTextBox != null)
+                    {
+                        amount_ForeignTextBox.Enabled = canEditNow;
+                        amount_ForeignTextBox.ReadOnly = !canEditNow;
+                    }
+                    if (amountTextBox != null)
+                        amountTextBox.ReadOnly = true;
                 }
 
                 decimal foreignAmount = 0;
-                decimal.TryParse(amount_ForeignTextBox.Text, out foreignAmount);
-                if (foreignAmount > 0)
+                if (amount_ForeignTextBox != null)
+                    decimal.TryParse(amount_ForeignTextBox.Text, out foreignAmount);
+
+                if (foreignAmount > 0 && amountTextBox != null)
                 {
                     isHandlingCurrencyChange = true;
                     amountTextBox.Text = (foreignAmount * rate).ToString("F2");
@@ -359,13 +527,11 @@ namespace AlRowad_ERP.Forms
 
         private void amount_ForeignTextBox_TextChanged(object sender, EventArgs e)
         {
-            if (isHandlingCurrencyChange || CurrentMode == FormMode.View) return;
+            if (isHandlingCurrencyChange || CurrentMode == FormMode.View || CurrentMode == FormMode.RecordSelected || amount_ForeignTextBox == null || amountTextBox == null)
+                return;
 
-            decimal foreignAmount = 0;
-            decimal rate = 0;
-
-            decimal.TryParse(amount_ForeignTextBox.Text, out foreignAmount);
-            decimal.TryParse(exchange_RateTextBox.Text, out rate);
+            decimal.TryParse(amount_ForeignTextBox.Text, out decimal foreignAmount);
+            decimal.TryParse(exchange_RateTextBox?.Text, out decimal rate);
 
             isHandlingCurrencyChange = true;
             amountTextBox.Text = (foreignAmount * rate).ToString("F2");
@@ -377,6 +543,8 @@ namespace AlRowad_ERP.Forms
         #region محرك الحساب اللحظي للإجماليات والتوازن
         private void CalculateGridTotals()
         {
+            if (grid_Details == null) return;
+
             decimal totalDebit = 0;
             try
             {
@@ -386,7 +554,8 @@ namespace AlRowad_ERP.Forms
                 foreach (DataGridViewRow row in grid_Details.Rows)
                 {
                     if (row.IsNewRow) continue;
-                    totalDebit += Convert.ToDecimal(row.Cells[debitCol.Index].Value ?? 0);
+                    decimal.TryParse(row.Cells[debitCol.Index].Value?.ToString(), out decimal rowDebit);
+                    totalDebit += rowDebit;
                 }
 
                 if (total_grid != null)
@@ -395,14 +564,15 @@ namespace AlRowad_ERP.Forms
                 }
 
                 decimal headerAmount = 0;
-                decimal.TryParse(amountTextBox.Text, out headerAmount);
+                if (amountTextBox != null)
+                    decimal.TryParse(amountTextBox.Text, out headerAmount);
 
                 decimal difference = headerAmount - totalDebit;
 
                 if (txt_Difference != null)
                 {
                     txt_Difference.Text = difference.ToString("N2");
-                    txt_Difference.ForeColor = difference == 0 ? System.Drawing.Color.Green : System.Drawing.Color.Red;
+                    txt_Difference.ForeColor = difference == 0 ? Color.Green : Color.Red;
                 }
             }
             catch { }
@@ -422,15 +592,19 @@ namespace AlRowad_ERP.Forms
         #region معالجة خلايا الجريد والبحث المنسدل
         private async Task<bool> ApplyAccountToRowAsync(int rowIndex, string accId)
         {
+            if (grid_Details == null || rowIndex < 0 || rowIndex >= grid_Details.Rows.Count)
+                return false;
+
             try
             {
                 string sql = "SELECT Acc_ID, Acc_Name FROM Accounts WHERE Acc_ID = @AccID";
                 DataTable dtAcc = await DatabaseHelper.GetTableAsync(sql, new[] { new SqlParameter("@AccID", accId) });
 
-                if (dtAcc.Rows.Count > 0)
+                if (dtAcc != null && dtAcc.Rows.Count > 0)
                 {
-                    grid_Details.Rows[rowIndex].Cells["Acc_ID"].Value = dtAcc.Rows[0]["Acc_ID"];
-                    grid_Details.Rows[rowIndex].Cells["Acc_Name"].Value = dtAcc.Rows[0]["Acc_Name"];
+                    var row = grid_Details.Rows[rowIndex];
+                    row.Cells["Acc_ID"].Value = dtAcc.Rows[0]["Acc_ID"];
+                    row.Cells["Acc_Name"].Value = dtAcc.Rows[0]["Acc_Name"];
 
                     string curQuery = @"SELECT C.Cur_ID, C.Cur_Name, AAC.Is_Default, AAC.Is_Active AS Account_Cur_Active
                                         FROM Currencies C 
@@ -441,25 +615,23 @@ namespace AlRowad_ERP.Forms
 
                     if (dtAllowedCur != null && dtAllowedCur.Rows.Count > 0)
                     {
-                        DataGridViewComboBoxCell comboCell = (DataGridViewComboBoxCell)grid_Details.Rows[rowIndex].Cells["Cur_ID"];
-                        comboCell.DataSource = dtAllowedCur;
-                        comboCell.DisplayMember = "Cur_Name";
-                        comboCell.ValueMember = "Cur_ID";
+                        if (row.Cells["Cur_ID"] is DataGridViewComboBoxCell comboCell)
+                        {
+                            comboCell.DataSource = dtAllowedCur;
+                            comboCell.DisplayMember = "Cur_Name";
+                            comboCell.ValueMember = "Cur_ID";
 
-                        int defaultCurId = 0;
-                        DataRow[] defaultRows = dtAllowedCur.Select("Is_Default = 1 OR Is_Default = 'True'");
+                            DataRow[] defaultRows = dtAllowedCur.Select("Is_Default = 1 OR Is_Default = 'True'");
+                            int defaultCurId = defaultRows.Length > 0
+                                ? Convert.ToInt32(defaultRows[0]["Cur_ID"])
+                                : Convert.ToInt32(dtAllowedCur.Rows[0]["Cur_ID"]);
 
-                        if (defaultRows.Length > 0)
-                            defaultCurId = Convert.ToInt32(defaultRows[0]["Cur_ID"]);
-                        else
-                            defaultCurId = Convert.ToInt32(dtAllowedCur.Rows[0]["Cur_ID"]);
+                            comboCell.Value = defaultCurId;
+                            row.Cells["Exchange_Rate"].Value = CurrencyHelper.GetExchangeRate(defaultCurId).ToString("F4");
+                        }
 
-                        comboCell.Value = defaultCurId;
-                        grid_Details.Rows[rowIndex].Cells["Exchange_Rate"].Value = CurrencyHelper.GetExchangeRate(defaultCurId).ToString("F4");
-
-                        تحديث_حالة_حقل_العملة_الأجنبية(grid_Details.Rows[rowIndex]);
+                        تحديث_حالة_حقل_العملة_الأجنبية(row);
                         CalculateGridTotals();
-
                         return true;
                     }
                     else
@@ -487,7 +659,7 @@ namespace AlRowad_ERP.Forms
 
                 string formTitle = isCustomersOnly ? "بحث عن العملاء (F7)" : "بحث عن كافة الحسابات (F9)";
 
-                using (var search = new AlRowad_ERP.HelpForms.UniversalSearchForm(formTitle, query))
+                using (var search = new UniversalSearchForm(formTitle, query))
                 {
                     if (search.ShowDialog() == DialogResult.OK)
                     {
@@ -507,9 +679,10 @@ namespace AlRowad_ERP.Forms
 
         private async void grid_Details_CellEndEdit(object sender, DataGridViewCellEventArgs e)
         {
-            if (CurrentMode == FormMode.View) return;
+            if (CurrentMode == FormMode.View || CurrentMode == FormMode.RecordSelected || grid_Details == null || e.RowIndex < 0)
+                return;
 
-            if (e.RowIndex >= 0 && grid_Details.Columns[e.ColumnIndex].Name == "Acc_ID")
+            if (grid_Details.Columns[e.ColumnIndex].Name == "Acc_ID")
             {
                 var cellValue = grid_Details.Rows[e.RowIndex].Cells["Acc_ID"].Value;
 
@@ -530,34 +703,37 @@ namespace AlRowad_ERP.Forms
 
         private void تحديث_حالة_حقل_العملة_الأجنبية(DataGridViewRow row)
         {
+            if (row == null || grid_Details == null) return;
+
             var foreignCol = grid_Details.Columns["Amount_Foreign"];
             var rateCol = grid_Details.Columns["Exchange_Rate"];
             if (foreignCol == null || rateCol == null) return;
 
-            decimal rate = Convert.ToDecimal(row.Cells[rateCol.Index].Value ?? 1);
+            decimal.TryParse(row.Cells[rateCol.Index].Value?.ToString(), out decimal rate);
+            if (rate <= 0) rate = 1.0000m;
 
             if (rate == 1.0000m)
             {
                 row.Cells[foreignCol.Index].ReadOnly = true;
-                row.Cells[foreignCol.Index].Style.BackColor = System.Drawing.Color.LightGray;
+                row.Cells[foreignCol.Index].Style.BackColor = Color.LightGray;
                 row.Cells[foreignCol.Index].Value = "0.00";
 
                 row.Cells[rateCol.Index].ReadOnly = true;
-                row.Cells[rateCol.Index].Style.BackColor = System.Drawing.Color.LightGray;
+                row.Cells[rateCol.Index].Style.BackColor = Color.LightGray;
             }
             else
             {
                 row.Cells[foreignCol.Index].ReadOnly = false;
-                row.Cells[foreignCol.Index].Style.BackColor = System.Drawing.Color.White;
+                row.Cells[foreignCol.Index].Style.BackColor = Color.White;
 
                 row.Cells[rateCol.Index].ReadOnly = false;
-                row.Cells[rateCol.Index].Style.BackColor = System.Drawing.Color.White;
+                row.Cells[rateCol.Index].Style.BackColor = Color.White;
             }
         }
 
         private void grid_Details_CellValueChanged(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex < 0 || CurrentMode == FormMode.View || isHandlingCurrencyChange)
+            if (e.RowIndex < 0 || CurrentMode == FormMode.View || CurrentMode == FormMode.RecordSelected || isHandlingCurrencyChange || grid_Details == null)
                 return;
 
             var row = grid_Details.Rows[e.RowIndex];
@@ -601,8 +777,11 @@ namespace AlRowad_ERP.Forms
                 }
                 else if (colIdx == curCol.Index)
                 {
-                    var comboCell = row.Cells[curCol.Index] as DataGridViewComboBoxCell;
-                    if (comboCell?.Value == null || row.Cells["Acc_ID"].Value == null) return;
+                    if (!(row.Cells[curCol.Index] is DataGridViewComboBoxCell comboCell) ||
+                        comboCell.Value == null ||
+                        comboCell.Value == DBNull.Value ||
+                        row.Cells["Acc_ID"].Value == null)
+                        return;
 
                     string accId = row.Cells["Acc_ID"].Value.ToString();
                     int selectedCurId = Convert.ToInt32(comboCell.Value);
@@ -612,7 +791,7 @@ namespace AlRowad_ERP.Forms
 
                     if (!status.IsGloballyActive || status.IsAccountFrozen || status.IsParentFrozen)
                     {
-                        string msg = "";
+                        string msg = string.Empty;
                         if (!status.IsGloballyActive)
                             msg = "العملة المختارة موقوفة من قبل إدارة النظام سيادياً ولا يمكن استخدامها.";
                         else if (status.IsParentFrozen)
@@ -651,7 +830,10 @@ namespace AlRowad_ERP.Forms
                 }
                 else if (colIdx == rateCol.Index)
                 {
-                    int selectedCurId = Convert.ToInt32(row.Cells[curCol.Index].Value ?? 0);
+                    if (row.Cells[curCol.Index].Value == null || row.Cells[curCol.Index].Value == DBNull.Value)
+                        return;
+
+                    int selectedCurId = Convert.ToInt32(row.Cells[curCol.Index].Value);
                     decimal.TryParse(row.Cells[rateCol.Index].Value?.ToString(), out decimal enteredRate);
 
                     if (!CurrencyHelper.IsExchangeRateValid(selectedCurId, enteredRate, out string errorMsg))
@@ -687,7 +869,7 @@ namespace AlRowad_ERP.Forms
 
         private void grid_Details_CellValidating(object sender, DataGridViewCellValidatingEventArgs e)
         {
-            if (grid_Details.Columns[e.ColumnIndex].Name == "Cur_ID")
+            if (grid_Details?.Columns[e.ColumnIndex].Name == "Cur_ID")
             {
                 if (e.FormattedValue == null || string.IsNullOrEmpty(e.FormattedValue.ToString())) return;
             }
@@ -695,7 +877,7 @@ namespace AlRowad_ERP.Forms
 
         private void grid_Details_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (CurrentMode == FormMode.View) return;
+            if (CurrentMode == FormMode.View || CurrentMode == FormMode.RecordSelected || grid_Details == null) return;
             if (e.RowIndex >= 0 && (grid_Details.Columns[e.ColumnIndex].Name == "Acc_ID" || grid_Details.Columns[e.ColumnIndex].Name == "Acc_Name"))
             {
                 OpenAccountSearch(e.RowIndex, false);
@@ -704,7 +886,10 @@ namespace AlRowad_ERP.Forms
 
         private void grid_Details_CurrentCellDirtyStateChanged(object sender, EventArgs e)
         {
-            if (grid_Details.IsCurrentCellDirty && grid_Details.CurrentCell.ColumnIndex == grid_Details.Columns["Cur_ID"].Index)
+            if (grid_Details?.IsCurrentCellDirty == true &&
+                grid_Details.CurrentCell != null &&
+                grid_Details.Columns.Contains("Cur_ID") &&
+                grid_Details.CurrentCell.ColumnIndex == grid_Details.Columns["Cur_ID"].Index)
             {
                 grid_Details.CommitEdit(DataGridViewDataErrorContexts.Commit);
             }
@@ -718,14 +903,13 @@ namespace AlRowad_ERP.Forms
 
         private void grid_Details_EditingControlShowing(object sender, DataGridViewEditingControlShowingEventArgs e)
         {
-            if (grid_Details.CurrentCell == null) return;
+            if (grid_Details?.CurrentCell == null) return;
 
             string colName = grid_Details.Columns[grid_Details.CurrentCell.ColumnIndex].Name;
 
             if (colName == "Amount_Debit" || colName == "Amount_Foreign" || colName == "Exchange_Rate")
             {
-                TextBox txt = e.Control as TextBox;
-                if (txt != null)
+                if (e.Control is TextBox txt)
                 {
                     txt.KeyPress -= NumericGridCell_KeyPress;
                     txt.KeyPress += NumericGridCell_KeyPress;
@@ -740,8 +924,7 @@ namespace AlRowad_ERP.Forms
                 e.Handled = true;
             }
 
-            TextBox txt = sender as TextBox;
-            if (txt != null && e.KeyChar == '.' && txt.Text.IndexOf('.') > -1)
+            if (sender is TextBox txt && e.KeyChar == '.' && txt.Text.IndexOf('.') > -1)
             {
                 e.Handled = true;
             }
@@ -751,7 +934,9 @@ namespace AlRowad_ERP.Forms
         #region الاختصارات السيادية الموروثة
         internal override void OnF9Pressed()
         {
-            if (grid_Details.CurrentCell != null)
+            if (CurrentMode == FormMode.View || CurrentMode == FormMode.RecordSelected) return;
+
+            if (grid_Details?.CurrentCell != null)
             {
                 string colName = grid_Details.Columns[grid_Details.CurrentCell.ColumnIndex].Name;
                 if (colName == "Acc_ID" || colName == "Acc_Name")
@@ -763,7 +948,9 @@ namespace AlRowad_ERP.Forms
 
         internal override void OnF7Pressed()
         {
-            if (grid_Details.CurrentCell != null)
+            if (CurrentMode == FormMode.View || CurrentMode == FormMode.RecordSelected) return;
+
+            if (grid_Details?.CurrentCell != null)
             {
                 string colName = grid_Details.Columns[grid_Details.CurrentCell.ColumnIndex].Name;
                 if (colName == "Acc_ID" || colName == "Acc_Name")
@@ -775,12 +962,12 @@ namespace AlRowad_ERP.Forms
 
         internal override void OnF3Pressed()
         {
-            if (grid_Details.CurrentCell == null) return;
+            if (CurrentMode == FormMode.View || CurrentMode == FormMode.RecordSelected || grid_Details?.CurrentCell == null) return;
 
             int currentRow = grid_Details.CurrentCell.RowIndex;
             var notesCol = grid_Details.Columns["Notes"];
 
-            if (notesCol != null)
+            if (notesCol != null && currentRow >= 0)
             {
                 if (currentRow > 0)
                 {
@@ -796,7 +983,7 @@ namespace AlRowad_ERP.Forms
 
         internal override void OnF2Pressed()
         {
-            if (grid_Details.CurrentCell == null) return;
+            if (CurrentMode == FormMode.View || CurrentMode == FormMode.RecordSelected || grid_Details?.CurrentCell == null) return;
 
             int currentRow = grid_Details.CurrentCell.RowIndex;
 
@@ -821,29 +1008,48 @@ namespace AlRowad_ERP.Forms
         }
         #endregion
 
-        #region محركات العمليات السيادية والاتصال اللحظي الموحد (CRUD) - 🌟 Async
-
+        #region محركات العمليات السيادية والاتصال اللحظي الموحد (CRUD) - Async
         public override async void OnNew()
         {
             currentVoucherId = 0;
+            _currentRowVersion = null;
+            _originalVoucherSnapshot = null;
+            _lastSavedVoucher = null;
+            this.CurrentDocumentStatus = DocumentStatus.Draft;
+
             DetachHeaderEvents();
             ClearFormFields(this);
-            voucher_NoTextBox.Text = await VoucherRepository.GetNewVoucherNoAsync(2);
 
-            rbtnCash.Checked = true;
+            if (voucher_NoTextBox != null)
+                voucher_NoTextBox.Text = await VoucherRepository.GetNewVoucherNoAsync(PaymentDocTypeId);
+
+            if (rbtnCash != null)
+            {
+                isUpdatingRadioBoxes = true;
+                rbtnCash.Checked = true;
+                if (rbtnBank != null) rbtnBank.Checked = false;
+                isUpdatingRadioBoxes = false;
+            }
+
+            if (is_PostedCheckBox != null)
+            {
+                is_PostedCheckBox.Checked = false;
+                is_PostedCheckBox.Enabled = false;
+            }
+
             await LoadBoxAccountsAsync(false);
 
             if (box_Acc_IDComboBox != null) box_Acc_IDComboBox.SelectedIndex = -1;
-            if (cur_IDComboBox != null) cur_IDComboBox.SelectedIndex = -1;
-            if (txt_Difference != null) { txt_Difference.Text = "0.00"; txt_Difference.ForeColor = System.Drawing.Color.Green; }
+            if (cur_IDComboBox != null) cur_IDComboBox.DataSource = null;
+            if (txt_Difference != null) { txt_Difference.Text = "0.00"; txt_Difference.ForeColor = Color.Green; }
 
-            exchange_RateTextBox.Text = "1.0000";
-            amountTextBox.Text = "0.00";
+            if (exchange_RateTextBox != null) exchange_RateTextBox.Text = "1.0000";
+            if (amountTextBox != null) amountTextBox.Text = "0.00";
             if (amount_ForeignTextBox != null) { amount_ForeignTextBox.Text = "0.00"; amount_ForeignTextBox.Enabled = false; }
 
-            notesTextBox.Clear();
-            voucher_DateDateTimePicker.DateValue = DateTime.Now;
-            grid_Details.Rows.Clear();
+            if (notesTextBox != null) notesTextBox.Clear();
+            if (voucher_DateDateTimePicker != null) voucher_DateDateTimePicker.DateValue = DateTime.Now;
+            if (grid_Details != null) grid_Details.Rows.Clear();
             if (total_grid != null) total_grid.Text = "0.00";
 
             AttachHeaderEvents();
@@ -860,7 +1066,7 @@ namespace AlRowad_ERP.Forms
 
             if (this.CurrentDocumentStatus == DocumentStatus.Posted)
             {
-                MessageBox.Show("لا يمكن تعديل سند تم ترحيله محاسبياً. يرجى فك الترحيل أولاً.", "تنبيه النظام", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                MessageBox.Show("لا يمكن تعديل سند تم ترحيله محاسبياً. يرجى فك الترحيل أولاً من إدارة الترحيل.", "منع التعديل", MessageBoxButtons.OK, MessageBoxIcon.Stop);
                 return;
             }
 
@@ -878,6 +1084,7 @@ namespace AlRowad_ERP.Forms
             dt.Columns.Add("Foreign_Debit", typeof(decimal));
             dt.Columns.Add("Foreign_Credit", typeof(decimal));
 
+            // 🌟 سند الصرف: الصندوق/البنك دائن، وحسابات التفاصيل مدينة
             dt.Rows.Add(voucher.BoxAccID, 0m, voucher.Amount, voucher.CurID, voucher.ExchangeRate, 0m, voucher.AmountForeign);
 
             foreach (var det in voucher.Details)
@@ -887,108 +1094,188 @@ namespace AlRowad_ERP.Forms
             return dt;
         }
 
-        // 🌟 الحفظ اللامتزامن مع الـ Transactions
         protected override async Task<bool> ExecuteSaveToDatabaseAsync(SqlTransaction trans)
         {
-            if (!ValidateFinancialPeriodBeforeSave(voucher_DateDateTimePicker.DateValue))
+            this.Validate();
+            if (grid_Details != null) grid_Details.EndEdit();
+
+            if (this.CurrentDocumentStatus == DocumentStatus.Posted)
+            {
+                MessageBox.Show("لا يمكن حفظ تعديلات على سند مرحّل. يرجى فك الترحيل أولاً من إدارة الترحيل.", "حماية الترحيل", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                return false;
+            }
+
+            if (voucher_DateDateTimePicker == null || !ValidateFinancialPeriodBeforeSave(voucher_DateDateTimePicker.DateValue))
             {
                 return false;
             }
 
-            if (box_Acc_IDComboBox.SelectedValue == null || cur_IDComboBox.SelectedValue == null)
+            if (box_Acc_IDComboBox?.SelectedValue == null || cur_IDComboBox?.SelectedValue == null)
             {
                 MessageBox.Show("لا يمكن الحفظ! يرجى التأكد من اختيار حساب الصندوق/البنك وعملة السند.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
 
-            decimal headerAmount = 0;
-            decimal.TryParse(amountTextBox.Text, out headerAmount);
-            decimal gridTotalDebit = 0;
-
-            foreach (DataGridViewRow row in grid_Details.Rows)
+            if (!ValidateHeaderCurrency())
             {
-                if (row.IsNewRow || row.Cells["Acc_ID"].Value == null) continue;
-                gridTotalDebit += Convert.ToDecimal(row.Cells["Amount_Debit"].Value ?? 0);
-            }
-
-            if (headerAmount != gridTotalDebit)
-            {
-                MessageBox.Show($"خطأ محاسبي: السند غير متزن ماليًا!\nالفارق: {(headerAmount - gridTotalDebit):N2}", "منع الترحيل المحاسبي", MessageBoxButtons.OK, MessageBoxIcon.Stop);
                 return false;
             }
 
-            foreach (DataGridViewRow row in grid_Details.Rows)
+            decimal.TryParse(amountTextBox?.Text, out decimal headerAmount);
+            if (headerAmount <= 0)
             {
-                if (row.IsNewRow || row.Cells["Acc_ID"].Value == null || string.IsNullOrWhiteSpace(row.Cells["Acc_ID"].Value.ToString()))
-                    continue;
+                MessageBox.Show("لا يمكن حفظ سند بقيمة صفرية أو سالبة! يرجى إدخال مبلغ السند.", "منع الحفظ", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                return false;
+            }
 
-                decimal amountDebit = Convert.ToDecimal(row.Cells["Amount_Debit"].Value ?? 0);
-                if (amountDebit <= 0)
+            decimal.TryParse(exchange_RateTextBox?.Text, out decimal headerExchRate);
+            if (headerExchRate <= 0)
+            {
+                MessageBox.Show("سعر صرف عملة السند غير صالح!", "منع الحفظ", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                return false;
+            }
+
+            decimal gridTotalDebit = 0;
+            int validRowsCount = 0;
+
+            if (grid_Details != null)
+            {
+                foreach (DataGridViewRow row in grid_Details.Rows)
                 {
-                    MessageBox.Show($"الحساب [{row.Cells["Acc_Name"].Value}] مسجل بقيمة صفرية!\nيجب إدخال مبلغ صحيح أو حذف السطر.", "منع الحفظ", MessageBoxButtons.OK, MessageBoxIcon.Stop);
-                    return false;
+                    if (row.IsNewRow || row.Cells["Acc_ID"].Value == null || string.IsNullOrWhiteSpace(row.Cells["Acc_ID"].Value.ToString()))
+                        continue;
+
+                    validRowsCount++;
+
+                    if (row.Cells["Cur_ID"].Value == null || row.Cells["Cur_ID"].Value == DBNull.Value)
+                    {
+                        MessageBox.Show($"يرجى اختيار عملة صالحة للحساب [{row.Cells["Acc_Name"].Value}] قبل الحفظ.", "منع الحفظ", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                        return false;
+                    }
+
+                    // 🌟 فحص تجميد العملة وحدود سعر الصرف لكل سطر قبل الحفظ
+                    string detAccId = row.Cells["Acc_ID"].Value.ToString().Trim();
+                    int detCurId = Convert.ToInt32(row.Cells["Cur_ID"].Value);
+                    var detCurStatus = CurrencyHelper.CheckCurrencyTransactionStatus(detAccId, detCurId);
+                    if (!detCurStatus.IsGloballyActive || detCurStatus.IsAccountFrozen || detCurStatus.IsParentFrozen)
+                    {
+                        MessageBox.Show($"لا يمكن الحفظ! العملة المختارة للحساب [{row.Cells["Acc_Name"].Value}] موقوفة أو مجمدة.", "تجميد عملة", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                        return false;
+                    }
+
+                    decimal.TryParse(row.Cells["Exchange_Rate"].Value?.ToString(), out decimal detExchRate);
+                    if (detExchRate <= 0)
+                    {
+                        MessageBox.Show($"سعر الصرف غير صالح للحساب [{row.Cells["Acc_Name"].Value}]!", "رقابة سعر الصرف", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                        return false;
+                    }
+
+                    if (!CurrencyHelper.IsExchangeRateValid(detCurId, detExchRate, out string detRateError))
+                    {
+                        MessageBox.Show($"الحساب [{row.Cells["Acc_Name"].Value}]: {detRateError}", "رقابة سعر الصرف", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                        return false;
+                    }
+
+                    decimal.TryParse(row.Cells["Amount_Debit"].Value?.ToString(), out decimal amountDebit);
+                    if (amountDebit <= 0)
+                    {
+                        MessageBox.Show($"الحساب [{row.Cells["Acc_Name"].Value}] مسجل بقيمة صفرية!\nيجب إدخال مبلغ صحيح أو حذف السطر.", "منع الحفظ", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                        return false;
+                    }
+
+                    gridTotalDebit += amountDebit;
                 }
+            }
+
+            if (validRowsCount == 0)
+            {
+                MessageBox.Show("لا يمكن حفظ سند بدون تفاصيل حسابات! يرجى إدخال سطر واحد على الأقل.", "منع الحفظ", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                return false;
+            }
+
+            if (Math.Round(headerAmount, 4) != Math.Round(gridTotalDebit, 4))
+            {
+                MessageBox.Show($"خطأ محاسبي: السند غير متزن مالياً!\nالفارق: {(headerAmount - gridTotalDebit):N2}", "منع الحفظ المحاسبي", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                return false;
             }
 
             try
             {
+                decimal.TryParse(amount_ForeignTextBox?.Text, out decimal headerForeignAmount);
+
                 CashVoucherHeader voucher = new CashVoucherHeader
                 {
                     VoucherID = currentVoucherId,
-                    VoucherNo = voucher_NoTextBox.Text,
+                    VoucherNo = voucher_NoTextBox?.Text?.Trim() ?? string.Empty,
                     VoucherDate = voucher_DateDateTimePicker.DateValue,
-                    DocTypeID = 2,
+                    DocTypeID = PaymentDocTypeId,
                     BoxAccID = box_Acc_IDComboBox.SelectedValue.ToString(),
                     Amount = headerAmount,
-                    AmountForeign = string.IsNullOrEmpty(amount_ForeignTextBox.Text) ? 0 : Convert.ToDecimal(amount_ForeignTextBox.Text),
+                    AmountForeign = headerForeignAmount,
                     CurID = Convert.ToInt32(cur_IDComboBox.SelectedValue),
-                    ExchangeRate = Convert.ToDecimal(exchange_RateTextBox.Text),
-                    Notes = notesTextBox.Text ?? "",
-                    IsPosted = (this.CurrentDocumentStatus == DocumentStatus.Posted) ? 1 : 0,
-
+                    ExchangeRate = headerExchRate,
+                    Notes = notesTextBox?.Text?.Trim() ?? string.Empty,
+                    IsPosted = 0, // 🌟 الالتزام الصارم: الحفظ دائماً كمسودة والترحيل حصراً عبر إدارة الترحيل
                     CreatedBy = (CurrentMode == FormMode.New) ? UserSession.UserId : 0,
                     UpdatedBy = (CurrentMode == FormMode.Edit) ? UserSession.UserId : 0,
-
                     RowVersion = _currentRowVersion
                 };
 
-                foreach (DataGridViewRow row in grid_Details.Rows)
+                if (grid_Details != null)
                 {
-                    if (row.IsNewRow || row.Cells["Acc_ID"].Value == null || string.IsNullOrWhiteSpace(row.Cells["Acc_ID"].Value.ToString())) continue;
-
-                    decimal lineForeign = 0;
-                    var foreignCol = grid_Details.Columns["Amount_Foreign"];
-                    if (foreignCol != null && row.Cells[foreignCol.Index].Value != null)
-                        decimal.TryParse(row.Cells[foreignCol.Index].Value.ToString(), out lineForeign);
-
-                    voucher.Details.Add(new CashVoucherDetail
+                    foreach (DataGridViewRow row in grid_Details.Rows)
                     {
-                        AccID = row.Cells["Acc_ID"].Value.ToString(),
-                        AccName = row.Cells["Acc_Name"].Value?.ToString() ?? "",
-                        AmountDebit = Convert.ToDecimal(row.Cells["Amount_Debit"].Value ?? 0),
-                        AmountCredit = 0,
-                        CurrencyID = Convert.ToInt32(row.Cells["Cur_ID"].Value),
-                        ExchangeRate = Convert.ToDecimal(row.Cells["Exchange_Rate"].Value ?? 1),
-                        AmountForeign = lineForeign,
-                        Notes = row.Cells["Notes"].Value?.ToString() ?? ""
-                    });
+                        if (row.IsNewRow || row.Cells["Acc_ID"].Value == null || string.IsNullOrWhiteSpace(row.Cells["Acc_ID"].Value.ToString()))
+                            continue;
+
+                        decimal.TryParse(row.Cells["Amount_Debit"].Value?.ToString(), out decimal lineDebit);
+                        decimal.TryParse(row.Cells["Exchange_Rate"].Value?.ToString(), out decimal lineRate);
+                        if (lineRate <= 0) lineRate = 1.0000m;
+
+                        decimal lineForeign = 0;
+                        var foreignCol = grid_Details.Columns["Amount_Foreign"];
+                        if (foreignCol != null && row.Cells[foreignCol.Index].Value != null)
+                            decimal.TryParse(row.Cells[foreignCol.Index].Value.ToString(), out lineForeign);
+
+                        string lineNotes = grid_Details.Columns.Contains("Notes")
+                            ? (row.Cells["Notes"].Value?.ToString()?.Trim() ?? string.Empty)
+                            : string.Empty;
+
+                        voucher.Details.Add(new CashVoucherDetail
+                        {
+                            AccID = row.Cells["Acc_ID"].Value.ToString().Trim(),
+                            AccName = row.Cells["Acc_Name"].Value?.ToString()?.Trim() ?? string.Empty,
+                            AmountDebit = lineDebit,
+                            AmountCredit = 0,
+                            CurrencyID = Convert.ToInt32(row.Cells["Cur_ID"].Value),
+                            ExchangeRate = lineRate,
+                            AmountForeign = lineForeign,
+                            Notes = lineNotes
+                        });
+                    }
                 }
 
-                // 🌟 استخدام الدوال اللامتزامنة
-                currentVoucherId = await VoucherRepository.SaveVoucherAsync(voucher, CurrentMode, trans);
+                // 🌟 استخدام متغير محلي حتى لا يتلوث currentVoucherId إذا فشل القيد وتراجعت المعاملة
+                int savedVoucherId = await VoucherRepository.SaveVoucherAsync(voucher, CurrentMode, trans);
+                voucher.VoucherID = savedVoucherId;
+
+                // 🌟 صياغة البيان الموحدة لقيود النظام: "سند صرف | البيان" أو "سند صرف"
+                string journalDesc = VoucherRepository.BuildJournalDescription(PaymentDocTypeTitle, voucher.Notes);
 
                 DataTable dtJournal = PrepareJournalDataTable(voucher);
-                var (isSuccess, entryError) = await JournalEngine.PostEntryAsync(voucher.VoucherDate, string.IsNullOrWhiteSpace(voucher.Notes) ? "سند صرف" : voucher.Notes, voucher.VoucherNo, voucher.DocTypeID, dtJournal, trans);
+                var (isSuccess, entryError) = await JournalEngine.PostEntryAsync(
+                    voucher.VoucherDate,
+                    journalDesc,
+                    voucher.VoucherNo,
+                    voucher.DocTypeID,
+                    dtJournal,
+                    trans);
+
                 if (!isSuccess)
                     throw new Exception(entryError);
 
-                if (CurrentMode == FormMode.Edit)
-                {
-                    string oldValues = "تم الحفظ المسبق";
-                    string newValues = $"تعديل سند صرف رقم: {voucher.VoucherNo} | المبلغ: {voucher.Amount} | الصندوق/البنك: {box_Acc_IDComboBox.Text}";
-                    DatabaseHelper.LogAuditTransaction(trans, "Cash_Vouchers", voucher.VoucherID.ToString(), "UPDATE", oldValues, newValues, "تعديل سند صرف");
-                }
-
+                currentVoucherId = savedVoucherId;
+                _lastSavedVoucher = voucher;
                 return true;
             }
             catch (InvalidOperationException ex)
@@ -1002,7 +1289,6 @@ namespace AlRowad_ERP.Forms
             }
         }
 
-        // 🌟 الحذف اللامتزامن
         protected override async Task<bool> ExecuteDeleteFromDatabaseAsync(SqlTransaction trans)
         {
             if (currentVoucherId <= 0 || CurrentMode == FormMode.New)
@@ -1013,20 +1299,98 @@ namespace AlRowad_ERP.Forms
 
             if (this.CurrentDocumentStatus == DocumentStatus.Posted)
             {
-                MessageBox.Show("لا يمكن حذف سند مرحل. يرجى فك الترحيل أولاً.", "منع الحذف", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                MessageBox.Show("لا يمكن حذف سند مرحل. يرجى فك الترحيل أولاً من إدارة الترحيل.", "منع الحذف", MessageBoxButtons.OK, MessageBoxIcon.Stop);
                 return false;
             }
 
-            int docTypeId = 2;
-            await VoucherRepository.DeleteVoucherAsync(currentVoucherId, voucher_NoTextBox.Text, docTypeId, trans);
+            string voucherNo = voucher_NoTextBox?.Text?.Trim() ?? string.Empty;
+            await VoucherRepository.DeleteVoucherAsync(currentVoucherId, voucherNo, PaymentDocTypeId, trans);
+
             return true;
+        }
+
+        protected override async Task OnAfterDeleteAsync()
+        {
+            currentVoucherId = 0;
+            _currentRowVersion = null;
+            _originalVoucherSnapshot = null;
+            _lastSavedVoucher = null;
+            this.CurrentDocumentStatus = DocumentStatus.Draft;
+
+            await ResetToViewModeAsync();
+        }
+
+        protected override string GetCurrentRecordIdForAudit()
+        {
+            return currentVoucherId > 0 ? currentVoucherId.ToString() : string.Empty;
+        }
+
+        protected override string BuildAuditOldValues()
+        {
+            if (_originalVoucherSnapshot != null)
+                return VoucherRepository.BuildAuditSummary(_originalVoucherSnapshot);
+
+            return $"سند صرف رقم: {voucher_NoTextBox?.Text?.Trim()} | المبلغ: {amountTextBox?.Text} | الصندوق/البنك: {box_Acc_IDComboBox?.Text}";
+        }
+
+        protected override string BuildAuditNewValues()
+        {
+            if (_lastSavedVoucher != null)
+                return VoucherRepository.BuildAuditSummary(_lastSavedVoucher);
+
+            return base.BuildAuditNewValues();
+        }
+
+        protected override string GetAuditActionNotes(string actionType)
+        {
+            if (actionType == "DELETE") return "حذف سند صرف";
+            if (actionType == "UPDATE") return "تعديل سند صرف";
+            return base.GetAuditActionNotes(actionType);
+        }
+
+        private async Task ResetToViewModeAsync()
+        {
+            DetachHeaderEvents();
+            ClearFormFields(this);
+
+            if (voucher_NoTextBox != null) voucher_NoTextBox.Clear();
+            if (voucher_DateDateTimePicker != null) voucher_DateDateTimePicker.DateValue = DateTime.Now;
+
+            if (rbtnCash != null)
+            {
+                isUpdatingRadioBoxes = true;
+                rbtnCash.Checked = true;
+                if (rbtnBank != null) rbtnBank.Checked = false;
+                isUpdatingRadioBoxes = false;
+            }
+
+            if (is_PostedCheckBox != null)
+            {
+                is_PostedCheckBox.Checked = false;
+                is_PostedCheckBox.Enabled = false;
+            }
+
+            await LoadBoxAccountsAsync(false);
+
+            if (box_Acc_IDComboBox != null) box_Acc_IDComboBox.SelectedIndex = -1;
+            if (cur_IDComboBox != null) cur_IDComboBox.DataSource = null;
+            if (exchange_RateTextBox != null) exchange_RateTextBox.Text = "1.0000";
+            if (amountTextBox != null) amountTextBox.Text = "0.00";
+            if (amount_ForeignTextBox != null) { amount_ForeignTextBox.Text = "0.00"; amount_ForeignTextBox.Enabled = false; }
+            if (notesTextBox != null) notesTextBox.Clear();
+            if (grid_Details != null) grid_Details.Rows.Clear();
+            if (total_grid != null) total_grid.Text = "0.00";
+            if (txt_Difference != null) { txt_Difference.Text = "0.00"; txt_Difference.ForeColor = Color.Green; }
+
+            AttachHeaderEvents();
+            ChangeFormMode(FormMode.View);
         }
 
         public override async void OnSearch()
         {
             try
             {
-                using (var search = new AlRowad_ERP.HelpForms.UniversalSearchForm("بحث عن سندات الصرف", VoucherRepository.GetVouchersSearchQuery(2)))
+                using (var search = new UniversalSearchForm("بحث عن سندات الصرف", VoucherRepository.GetVouchersSearchQuery(PaymentDocTypeId)))
                 {
                     if (search.ShowDialog() == DialogResult.OK)
                     {
@@ -1044,139 +1408,164 @@ namespace AlRowad_ERP.Forms
             }
         }
 
-        // 🌟 الجلب اللامتزامن
         private async Task LoadVoucherDataAsync(int voucherId)
         {
             CashVoucherHeader voucher = await VoucherRepository.GetVoucherAsync(voucherId);
             if (voucher == null) return;
 
+            _originalVoucherSnapshot = voucher;
             _currentRowVersion = voucher.RowVersion;
             currentVoucherId = voucher.VoucherID;
 
             bool isPeriodLocked = IsPeriodClosed(voucher.VoucherDate);
 
             if (voucher.IsPosted == 1 || isPeriodLocked)
-            {
                 this.CurrentDocumentStatus = DocumentStatus.Posted;
-            }
             else
-            {
                 this.CurrentDocumentStatus = DocumentStatus.Pending;
-            }
 
             DetachHeaderEvents();
 
-            voucher_NoTextBox.Text = voucher.VoucherNo;
-            voucher_DateDateTimePicker.DateValue = voucher.VoucherDate;
+            if (voucher_NoTextBox != null) voucher_NoTextBox.Text = voucher.VoucherNo;
+            if (voucher_DateDateTimePicker != null) voucher_DateDateTimePicker.DateValue = voucher.VoucherDate;
+
+            if (is_PostedCheckBox != null)
+            {
+                is_PostedCheckBox.Checked = (voucher.IsPosted == 1);
+                is_PostedCheckBox.Enabled = false;
+            }
 
             isUpdatingRadioBoxes = true;
-            if (voucher.BoxAccID.StartsWith("110102"))
+            if (!string.IsNullOrWhiteSpace(voucher.BoxAccID) && voucher.BoxAccID.StartsWith("110102"))
             {
-                rbtnBank.Checked = true;
-                rbtnCash.Checked = false;
+                if (rbtnBank != null) rbtnBank.Checked = true;
+                if (rbtnCash != null) rbtnCash.Checked = false;
                 await LoadBoxAccountsAsync(true);
             }
             else
             {
-                rbtnCash.Checked = true;
-                rbtnBank.Checked = false;
+                if (rbtnCash != null) rbtnCash.Checked = true;
+                if (rbtnBank != null) rbtnBank.Checked = false;
                 await LoadBoxAccountsAsync(false);
             }
             isUpdatingRadioBoxes = false;
 
-            box_Acc_IDComboBox.SelectedValue = voucher.BoxAccID;
-            await LoadHeaderAccountCurrenciesAsync(voucher.BoxAccID);
-            cur_IDComboBox.SelectedValue = voucher.CurID;
-
-            exchange_RateTextBox.Text = voucher.ExchangeRate.ToString("F4");
-            amountTextBox.Text = voucher.Amount.ToString("F2");
-            if (amount_ForeignTextBox != null) amount_ForeignTextBox.Text = voucher.AmountForeign.ToString("F2");
-            notesTextBox.Text = voucher.Notes;
-
-            grid_Details.Rows.Clear();
-
-            foreach (var det in voucher.Details)
+            if (box_Acc_IDComboBox != null)
             {
-                int rowIndex = grid_Details.Rows.Add();
-                var rowG = grid_Details.Rows[rowIndex];
+                box_Acc_IDComboBox.SelectedValue = voucher.BoxAccID;
+                await LoadHeaderAccountCurrenciesAsync(voucher.BoxAccID, false, voucher.CurID);
+            }
 
-                rowG.Cells["Acc_ID"].Value = det.AccID;
-                rowG.Cells["Acc_Name"].Value = det.AccName;
-                rowG.Cells["Amount_Debit"].Value = det.AmountDebit.ToString("F2");
+            if (cur_IDComboBox != null) cur_IDComboBox.SelectedValue = voucher.CurID;
+            if (exchange_RateTextBox != null) exchange_RateTextBox.Text = voucher.ExchangeRate.ToString("F4");
+            if (amountTextBox != null) amountTextBox.Text = voucher.Amount.ToString("F2");
+            if (amount_ForeignTextBox != null) amount_ForeignTextBox.Text = voucher.AmountForeign.ToString("F2");
+            if (notesTextBox != null) notesTextBox.Text = voucher.Notes;
 
-                DataTable dtAllowedCur = await Task.Run(() => CurrencyHelper.GetAllowedCurrenciesForAccount(det.AccID));
-                DataGridViewComboBoxCell comboCell = (DataGridViewComboBoxCell)rowG.Cells["Cur_ID"];
-                comboCell.DataSource = dtAllowedCur;
-                comboCell.DisplayMember = "Cur_Name";
-                comboCell.ValueMember = "Cur_ID";
-                comboCell.Value = det.CurrencyID;
+            if (grid_Details != null)
+            {
+                grid_Details.Rows.Clear();
 
-                rowG.Cells["Exchange_Rate"].Value = det.ExchangeRate.ToString("F4");
-                rowG.Cells["Notes"].Value = det.Notes;
+                foreach (var det in voucher.Details)
+                {
+                    int rowIndex = grid_Details.Rows.Add();
+                    var rowG = grid_Details.Rows[rowIndex];
 
-                var foreignCol = grid_Details.Columns["Amount_Foreign"];
-                if (foreignCol != null) rowG.Cells[foreignCol.Index].Value = det.AmountForeign.ToString("F2");
+                    rowG.Cells["Acc_ID"].Value = det.AccID;
+                    rowG.Cells["Acc_Name"].Value = det.AccName;
+                    rowG.Cells["Amount_Debit"].Value = det.AmountDebit.ToString("F2");
 
-                تحديث_حالة_حقل_العملة_الأجنبية(rowG);
+                    DataTable dtAllowedCur = await Task.Run(() => CurrencyHelper.GetAllowedCurrenciesForAccount(det.AccID, det.CurrencyID));
+                    if (rowG.Cells["Cur_ID"] is DataGridViewComboBoxCell comboCell)
+                    {
+                        comboCell.DataSource = dtAllowedCur;
+                        comboCell.DisplayMember = "Cur_Name";
+                        comboCell.ValueMember = "Cur_ID";
+                        comboCell.Value = det.CurrencyID;
+                    }
+
+                    rowG.Cells["Exchange_Rate"].Value = det.ExchangeRate.ToString("F4");
+                    if (grid_Details.Columns.Contains("Notes"))
+                        rowG.Cells["Notes"].Value = det.Notes;
+
+                    var foreignCol = grid_Details.Columns["Amount_Foreign"];
+                    if (foreignCol != null) rowG.Cells[foreignCol.Index].Value = det.AmountForeign.ToString("F2");
+
+                    تحديث_حالة_حقل_العملة_الأجنبية(rowG);
+                }
             }
 
             if (this.Controls.ContainsKey("txt_CreatedBy"))
                 txt_CreatedBy.Text = FormatUserInfo(voucher.CreatedBy, voucher.CreatedByName);
             if (this.Controls.ContainsKey("txt_CreatedAt"))
-                txt_CreatedAt.Text = voucher.CreatedAt.HasValue ? voucher.CreatedAt.Value.ToString("yyyy/MM/dd  hh:mm tt") : "";
+                txt_CreatedAt.Text = voucher.CreatedAt.HasValue ? voucher.CreatedAt.Value.ToString("yyyy/MM/dd  hh:mm tt") : string.Empty;
 
             if (this.Controls.ContainsKey("txt_UpdatedBy"))
                 txt_UpdatedBy.Text = FormatUserInfo(voucher.UpdatedBy, voucher.UpdatedByName);
             if (this.Controls.ContainsKey("txt_UpdatedAt"))
-                txt_UpdatedAt.Text = voucher.UpdatedAt.HasValue ? voucher.UpdatedAt.Value.ToString("yyyy/MM/dd  hh:mm tt") : "";
+                txt_UpdatedAt.Text = voucher.UpdatedAt.HasValue ? voucher.UpdatedAt.Value.ToString("yyyy/MM/dd  hh:mm tt") : string.Empty;
 
             CalculateGridTotals();
             AttachHeaderEvents();
 
             ChangeFormMode(FormMode.RecordSelected);
 
-            if (isPeriodLocked && !UserSession.IsSuperAdmin)
+            if (isPeriodLocked)
             {
-                MessageBox.Show("تنبيه أمني: هذا السند يقع ضمن فترة محاسبية مقفلة، لذلك تم عرضه في وضع القراءة فقط لحماية الدفاتر.",
-                                "فترة مقفلة", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(
+                    "تنبيه أمني: هذا السند يقع ضمن فترة محاسبية مقفلة، لذلك تم عرضه في وضع القراءة فقط لحماية الدفاتر.",
+                    "فترة مقفلة",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
             }
         }
 
         public override async void OnCancel()
         {
-            if (MessageBox.Show("هل أنت متأكد من التراجع وإلغاء التعديلات الحالية؟", "تنبيه التراجع", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            if (MessageBox.Show(
+                "هل أنت متأكد من التراجع وإلغاء التعديلات الحالية؟",
+                "تنبيه التراجع",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question) != DialogResult.Yes)
             {
-                if (currentVoucherId > 0)
-                {
-                    await LoadVoucherDataAsync(currentVoucherId);
-                }
-                else
-                {
-                    ClearFormFields(this);
-                    grid_Details.Rows.Clear();
-                    if (txt_Difference != null) { txt_Difference.Text = "0.00"; txt_Difference.ForeColor = System.Drawing.Color.Green; }
-                    if (total_grid != null) total_grid.Text = "0.00";
+                return;
+            }
 
-                    ChangeFormMode(FormMode.View);
-                }
+            if (currentVoucherId > 0)
+            {
+                await LoadVoucherDataAsync(currentVoucherId);
+            }
+            else
+            {
+                await ResetToViewModeAsync();
             }
         }
         #endregion
 
-        private string FormatUserInfo(object userIdObj, object userNameObj)
-        {
-            if (userIdObj == null || userIdObj == DBNull.Value || Convert.ToInt32(userIdObj) == 0) return "";
-            string name = (userNameObj != null && userNameObj != DBNull.Value) ? userNameObj.ToString() : "مجهول";
-            return $"{name} || {userIdObj}";
-        }
-
         protected override async Task<bool> ValidateDependenciesBeforeDeleteAsync()
         {
-            string voucherNo = voucher_NoTextBox.Text;
+            if (currentVoucherId <= 0) return false;
 
-            if (await IsRecordUsedInTableAsync("Invoice_Allocations", "Voucher_No", voucherNo))
+            var state = await VoucherRepository.GetVoucherConcurrencyStateAsync(currentVoucherId);
+            if (!state.Exists)
             {
-                MessageBox.Show("منع أمني ومحاسبي: لا يمكن حذف هذا السند لأنه تم استخدامه في تسوية أو تسديد فواتير سابقة. يرجى إلغاء التسوية أولاً.", "ارتباط مالي", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                MessageBox.Show(
+                    "تم حذف هذا السند مسبقاً من شاشة أخرى أو من قِبل مستخدم آخر.\nسيتم إرجاع الشاشة لوضع العرض.",
+                    "سند محذوف",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+                await OnAfterDeleteAsync();
+                return false;
+            }
+
+            if (state.IsPosted)
+            {
+                MessageBox.Show(
+                    "لا يمكن الحذف: تم ترحيل هذا السند محاسبياً من شاشة أخرى.\nسيتم تحديث بيانات الشاشة.",
+                    "منع الحذف",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Stop);
+                await LoadVoucherDataAsync(currentVoucherId);
                 return false;
             }
 

@@ -1,29 +1,100 @@
 ﻿using System;
 using System.Data;
 using System.Data.SqlClient;
+using System.Text;
 using System.Threading.Tasks; // 🌟 دعم التزامن
 using AlRowad_ERP.Core;
 using AlRowad_ERP.Models;
 using AlRowad_ERP.UI.Base;
 using AlRowad_ERP.Core.Constants;
 
-
-
-namespace AlRowad_ERP.Data { 
-
+namespace AlRowad_ERP.Data
+{
     public static class VoucherRepository
     {
-        // 🌟 توليد رقم السند بشكل لا متزامن
+        // 🌟 توليد رقم السند بشكل لا متزامن وآمن بالبارامترات
         public static async Task<string> GetNewVoucherNoAsync(int docTypeId)
         {
-            string query = $"SELECT ISNULL(MAX(CAST(Voucher_No AS INT)), 0) + 1 FROM Cash_Vouchers WHERE ISNUMERIC(Voucher_No) = 1 AND Doc_Type_ID = {docTypeId}";
-            object res = await DatabaseHelper.ExecuteScalarAsync(query);
+            string query = "SELECT ISNULL(MAX(CAST(Voucher_No AS INT)), 0) + 1 FROM Cash_Vouchers WHERE ISNUMERIC(Voucher_No) = 1 AND Doc_Type_ID = @DocTypeID";
+            object res = await DatabaseHelper.ExecuteScalarAsync(query, new[] { new SqlParameter("@DocTypeID", docTypeId) });
             return res != null ? res.ToString().PadLeft(4, '0') : "0001";
         }
 
         public static string GetVouchersSearchQuery(int docTypeId)
         {
             return $"SELECT Voucher_ID, Voucher_No AS [رقم السند], Voucher_Date AS [التاريخ], Amount AS [المبلغ] FROM Cash_Vouchers WHERE Doc_Type_ID = {docTypeId}";
+        }
+
+        // 🌟 صياغة البيان الموحدة لقيود السندات (نوع المستند | البيان إن توفر)
+        public static string BuildJournalDescription(string docTypeTitle, string rawNotes)
+        {
+            string title = docTypeTitle?.Trim() ?? string.Empty;
+            string cleanNotes = rawNotes?.Trim() ?? string.Empty;
+
+            return string.IsNullOrWhiteSpace(cleanNotes)
+                ? title
+                : $"{title} | {cleanNotes}";
+        }
+        // 🌟 فحص حي للوجود وحالة الترحيل ونسخة RowVersion في قاعدة البيانات
+        public static async Task<(bool Exists, bool IsPosted, byte[] RowVersion)> GetVoucherConcurrencyStateAsync(int voucherId)
+        {
+            string sql = "SELECT Is_Posted, RowVersion FROM Cash_Vouchers WHERE Voucher_ID = @Vid";
+            DataTable dt = await DatabaseHelper.GetTableAsync(sql, new[] { new SqlParameter("@Vid", voucherId) });
+
+            if (dt == null || dt.Rows.Count == 0)
+                return (false, false, null);
+
+            DataRow r = dt.Rows[0];
+            bool isPosted = r["Is_Posted"] != DBNull.Value && Convert.ToBoolean(r["Is_Posted"]);
+            byte[] rowVersion = r["RowVersion"] != DBNull.Value ? (byte[])r["RowVersion"] : null;
+
+            return (true, isPosted, rowVersion);
+        }
+
+        // 🌟 مقارنة بايت ببايت لنسخة RowVersion
+        public static bool AreRowVersionsEqual(byte[] current, byte[] latest)
+        {
+            if (current == null && latest == null) return true;
+            if (current == null || latest == null || current.Length != latest.Length) return false;
+
+            for (int i = 0; i < current.Length; i++)
+            {
+                if (current[i] != latest[i]) return false;
+            }
+            return true;
+        }
+
+        // 🌟 بناء لقطة تدقيق تفصيلية (للرأس والسطور) تُستخدم في Old_Values و New_Values لسجل الرقابة
+        public static string BuildAuditSummary(CashVoucherHeader voucher)
+        {
+            if (voucher == null) return string.Empty;
+
+            var sb = new StringBuilder();
+            sb.Append($"رقم السند: {voucher.VoucherNo} | التاريخ: {voucher.VoucherDate:yyyy/MM/dd} | الصندوق/البنك: {voucher.BoxAccID}");
+            sb.Append($" | المبلغ: {voucher.Amount:N2} | العملة: {voucher.CurID} | الصرف: {voucher.ExchangeRate:F4}");
+
+            if (voucher.AmountForeign > 0)
+                sb.Append($" | الأجنبي: {voucher.AmountForeign:N2}");
+
+            sb.Append($" | البيان: {(string.IsNullOrWhiteSpace(voucher.Notes) ? "-" : voucher.Notes.Trim())}");
+
+            if (voucher.Details != null && voucher.Details.Count > 0)
+            {
+                sb.Append(" || التفاصيل: ");
+                for (int i = 0; i < voucher.Details.Count; i++)
+                {
+                    var d = voucher.Details[i];
+                    if (i > 0) sb.Append(" ; ");
+                    sb.Append($"[حساب: {d.AccID} ({d.AccName}) | مدين: {d.AmountDebit:N2} | دائن: {d.AmountCredit:N2} | عملة: {d.CurrencyID} | صرف: {d.ExchangeRate:F4}");
+                    if (d.AmountForeign > 0)
+                        sb.Append($" | أجنبي: {d.AmountForeign:N2}");
+                    if (!string.IsNullOrWhiteSpace(d.Notes))
+                        sb.Append($" | بيان: {d.Notes.Trim()}");
+                    sb.Append("]");
+                }
+            }
+
+            return sb.ToString();
         }
 
         // 🌟 الحفظ اللامتزامن المدعوم بالـ Transactions والثوابت
@@ -156,7 +227,7 @@ namespace AlRowad_ERP.Data {
                 AmountForeign = r["Amount_Foreign"] != DBNull.Value ? Convert.ToDecimal(r["Amount_Foreign"]) : 0,
                 CurID = Convert.ToInt32(r["Cur_ID"]),
                 ExchangeRate = Convert.ToDecimal(r["Exchange_Rate"]),
-                Notes = r["Notes"].ToString(),
+                Notes = r["Notes"] != DBNull.Value ? r["Notes"].ToString() : string.Empty,
                 IsPosted = (dtHeader.Columns.Contains("Is_Posted") && r["Is_Posted"] != DBNull.Value) ? Convert.ToInt32(Convert.ToBoolean(r["Is_Posted"])) : 0,
 
                 RowVersion = (dtHeader.Columns.Contains("RowVersion") && r["RowVersion"] != DBNull.Value) ? (byte[])r["RowVersion"] : null,
@@ -182,10 +253,11 @@ namespace AlRowad_ERP.Data {
                     CurrencyID = Convert.ToInt32(rowDet["Currency_ID"]),
                     ExchangeRate = Convert.ToDecimal(rowDet["Exchange_Rate"]),
                     AmountForeign = rowDet["Amount_Foreign"] != DBNull.Value ? Convert.ToDecimal(rowDet["Amount_Foreign"]) : 0,
-                    Notes = rowDet["Notes"].ToString()
+                    Notes = rowDet["Notes"] != DBNull.Value ? rowDet["Notes"].ToString() : string.Empty
                 });
             }
             return voucher;
         }
+                                                                                                                                    
     }
 }

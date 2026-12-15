@@ -128,22 +128,33 @@ namespace AlRowad_ERP.Core
             }
             return true;
         }
-        public static DataTable GetAllowedCurrenciesForAccount(string accId)
+        public static DataTable GetAllowedCurrenciesForAccount(string accId, int? includeHistoricalCurId = null)
         {
-            // حماية مبكرة: إذا كان الحساب فارغاً، أعد جدولاً فارغاً فوراً دون استدعاء قاعدة البيانات
             if (string.IsNullOrWhiteSpace(accId))
             {
-                return new DataTable(); // يمنع الـ Timeout الناتج عن الاستعلامات الميتة
+                return new DataTable();
             }
 
-            string query = @"SELECT c.Cur_ID, c.Cur_Name 
-                     FROM Currencies c
-                     INNER JOIN Account_Allowed_Currencies a ON c.Cur_ID = a.Cur_ID
-                     WHERE a.Acc_ID = @AccID AND c.Is_Active = 1";
+            string query = @"
+                SELECT c.Cur_ID, c.Cur_Name
+                FROM Currencies c
+                INNER JOIN Account_Allowed_Currencies a ON c.Cur_ID = a.Cur_ID
+                WHERE a.Acc_ID = @AccID AND c.Is_Active = 1
+                UNION
+                SELECT c.Cur_ID, c.Cur_Name
+                FROM Currencies c
+                WHERE @HistoricalCurID IS NOT NULL AND c.Cur_ID = @HistoricalCurID";
 
-            SqlParameter[] pars = { new SqlParameter("@AccID", accId.Trim()) };
+            SqlParameter[] pars = {
+                new SqlParameter("@AccID", accId.Trim()),
+                new SqlParameter("@HistoricalCurID", SqlDbType.Int)
+                {
+                    Value = includeHistoricalCurId.HasValue ? (object)includeHistoricalCurId.Value : DBNull.Value
+                }
+            };
             return DatabaseHelper.ExecuteQuery(query, pars);
-        }        // المحرك المركزي لترحيل الحركات مدعوماً بالتوثيق المصدري (ACID Compliant)
+        }
+
         public static void PostToLedger(string accID, decimal debit, decimal credit, int curID, decimal rate, string notes, int docTypeId, string sourceDocNo, SqlTransaction trans)
         {
             string sql = @"INSERT INTO System_Ledger (Acc_ID, Debit_Local, Credit_Local, Currency_ID, Exchange_Rate, Notes, Post_Date, Doc_Type_ID, Source_Doc_No) 

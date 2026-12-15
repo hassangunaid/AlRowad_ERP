@@ -202,6 +202,7 @@
       <DesignTime>True</DesignTime>
       <DependentUpon>AlRowad_ERPDataSet.xsd</DependentUpon>
     </Compile>
+    <Compile Include="Core\RecordLockService.cs" />
     <Compile Include="Core\CurrencyTafqeetHelper.cs" />
     <Compile Include="Data\AgentModules\FarmerInvoiceRepository.cs" />
     <Compile Include="Data\AgentModules\DriverRepository.cs" />
@@ -215,6 +216,7 @@
     <Compile Include="Models\AgentModules\AgencyDeductionDefaultsDto.cs" />
     <Compile Include="Models\AgentModules\FarmerInvoiceModel.cs" />
     <Compile Include="Models\AgentModules\ShipmentReceiptHeaderDto.cs" />
+    <Compile Include="Models\QuickCashActionRequest.cs" />
     <Compile Include="Models\CompanyInfoDto.cs" />
     <Compile Include="Models\Reports\FarmerInvoiceReportDto.cs" />
     <Compile Include="Reports\Data\ReportAccountRepository.cs" />
@@ -229,6 +231,7 @@
     <Compile Include="Models\JournalHeaderModel.cs" />
     <Compile Include="Models\CustomerCurrencyDto.cs" />
     <Compile Include="Models\Reports\AccountStatementDto.cs" />
+    <Compile Include="Services\Accounting\QuickVoucherService.cs" />
     <Compile Include="System\Windows\Forms\AlRowadDataGridView.cs" />
     <Compile Include="UI\Controls\AlRowadAccountsGrid.cs">
       <SubType>Component</SubType>
@@ -238,6 +241,12 @@
     </Compile>
     <Compile Include="UI\Controls\AlRowadSettingsToolBar.Designer.cs">
       <DependentUpon>AlRowadSettingsToolBar.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Forms\Accounts\Frm_QuickAccountReview.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Forms\Accounts\Frm_QuickAccountReview.Designer.cs">
+      <DependentUpon>Frm_QuickAccountReview.cs</DependentUpon>
     </Compile>
     <Compile Include="UI\Forms\Accounts\Frm_OpeningBalances.cs">
       <SubType>Form</SubType>
@@ -517,7 +526,6 @@
     <Content Include="SqlServerTypes\x86\SqlServerSpatial140.dll">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="UI\Forms\VoucherForm.cs%27%27%27%27%27.txt" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Reports\Templates\Rpt_FarmerInvoiceContent.rdlc" />
@@ -535,6 +543,9 @@
     <EmbeddedResource Include="Reports\Templates\Rpt_Master.rdlc" />
     <EmbeddedResource Include="UI\Controls\AlRowadSettingsToolBar.resx">
       <DependentUpon>AlRowadSettingsToolBar.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\Forms\Accounts\Frm_QuickAccountReview.resx">
+      <DependentUpon>Frm_QuickAccountReview.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Forms\Accounts\Frm_OpeningBalances.resx">
       <DependentUpon>Frm_OpeningBalances.cs</DependentUpon>

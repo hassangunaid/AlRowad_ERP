@@ -65,10 +65,10 @@ namespace AlRowad_ERP.Core
         /// </summary>
         private static async Task<(bool isSuccess, string errorMessage)> ExecutePostOperationsAsync(DateTime date, string desc, string refNo, int entryType, DataTable dtItems, SqlTransaction currentTrans)
         {
-            // 2. إدخال رأس القيد
-            string entryQuery = @"INSERT INTO Journal_Entries (Entry_Date, Description, Reference_No, Entry_Type) 
+            // 2. إدخال رأس القيد بحالة غير مرحّل (Is_Posted = 0) صراحةً وفق دستور النظام
+            string entryQuery = @"INSERT INTO Journal_Entries (Entry_Date, Description, Reference_No, Entry_Type, Is_Posted) 
                                   OUTPUT INSERTED.Journal_ID 
-                                  VALUES (@Date, @Desc, @Ref, @Type)";
+                                  VALUES (@Date, @Desc, @Ref, @Type, 0)";
 
             SqlParameter[] pEntry = {
                 new SqlParameter("@Date", date),
