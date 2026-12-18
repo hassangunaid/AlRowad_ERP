@@ -36,11 +36,13 @@
             System.Windows.Forms.Label cur_IDLabel;
             System.Windows.Forms.Label notesLabel;
             System.Windows.Forms.Label is_PostedLabel;
-            System.Windows.Forms.Label label4;
-            System.Windows.Forms.Label label3;
-            System.Windows.Forms.Label label2;
-            System.Windows.Forms.Label label5;
-            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.Label label6;
+            System.Windows.Forms.Label label7;
+            System.Windows.Forms.Label label9;
+            System.Windows.Forms.Label label10;
+            System.Windows.Forms.Label label11;
+            System.Windows.Forms.Label label12;
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();
             this.split_RV = new System.Windows.Forms.SplitContainer();
             this.rbtnCash = new System.Windows.Forms.CheckBox();
             this.rbtnBank = new System.Windows.Forms.CheckBox();
@@ -64,13 +66,15 @@
             this.Amount_Credit = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Cost_Center_ID = new System.Windows.Forms.DataGridViewComboBoxColumn();
             this.AlRowadToolBar = new AlRowad_ERP.UI.Controls.AlRowadToolBar();
-            this.label1 = new System.Windows.Forms.Label();
-            this.total_grid = new System.Windows.Forms.TextBox();
+            this.panel1 = new System.Windows.Forms.Panel();
+            this.label8 = new System.Windows.Forms.Label();
             this.txt_Difference = new System.Windows.Forms.TextBox();
             this.txt_UpdatedAt = new System.Windows.Forms.TextBox();
             this.txt_UpdatedBy = new System.Windows.Forms.TextBox();
-            this.txt_CreatedBy = new System.Windows.Forms.TextBox();
             this.txt_CreatedAt = new System.Windows.Forms.TextBox();
+            this.label13 = new System.Windows.Forms.Label();
+            this.total_grid = new System.Windows.Forms.TextBox();
+            this.txt_CreatedBy = new System.Windows.Forms.TextBox();
             voucher_NoLabel = new System.Windows.Forms.Label();
             voucher_DateLabel = new System.Windows.Forms.Label();
             doc_Type_IDLabel = new System.Windows.Forms.Label();
@@ -79,15 +83,18 @@
             cur_IDLabel = new System.Windows.Forms.Label();
             notesLabel = new System.Windows.Forms.Label();
             is_PostedLabel = new System.Windows.Forms.Label();
-            label4 = new System.Windows.Forms.Label();
-            label3 = new System.Windows.Forms.Label();
-            label2 = new System.Windows.Forms.Label();
-            label5 = new System.Windows.Forms.Label();
+            label6 = new System.Windows.Forms.Label();
+            label7 = new System.Windows.Forms.Label();
+            label9 = new System.Windows.Forms.Label();
+            label10 = new System.Windows.Forms.Label();
+            label11 = new System.Windows.Forms.Label();
+            label12 = new System.Windows.Forms.Label();
             ((System.ComponentModel.ISupportInitialize)(this.split_RV)).BeginInit();
             this.split_RV.Panel1.SuspendLayout();
             this.split_RV.Panel2.SuspendLayout();
             this.split_RV.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.grid_Details)).BeginInit();
+            this.panel1.SuspendLayout();
             this.SuspendLayout();
             // 
             // voucher_NoLabel
@@ -162,65 +169,95 @@
             is_PostedLabel.TabIndex = 20;
             is_PostedLabel.Text = "مرحل";
             // 
-            // label4
+            // label6
             // 
-            label4.AutoSize = true;
-            label4.Cursor = System.Windows.Forms.Cursors.Default;
-            label4.ForeColor = System.Drawing.Color.Black;
-            label4.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            label4.Location = new System.Drawing.Point(198, 849);
-            label4.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            label4.Name = "label4";
-            label4.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            label4.Size = new System.Drawing.Size(107, 25);
-            label4.TabIndex = 70;
-            label4.Text = "تاريخ التعديل :";
-            label4.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            label6.AutoSize = true;
+            label6.Cursor = System.Windows.Forms.Cursors.Default;
+            label6.ForeColor = System.Drawing.Color.Black;
+            label6.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            label6.Location = new System.Drawing.Point(466, 113);
+            label6.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            label6.Name = "label6";
+            label6.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            label6.Size = new System.Drawing.Size(108, 25);
+            label6.TabIndex = 72;
+            label6.Text = "تاريخ الانشاء :";
+            label6.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
-            // label3
+            // label7
             // 
-            label3.AutoSize = true;
-            label3.Cursor = System.Windows.Forms.Cursors.Default;
-            label3.ForeColor = System.Drawing.Color.Black;
-            label3.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            label3.Location = new System.Drawing.Point(705, 805);
-            label3.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            label3.Name = "label3";
-            label3.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            label3.Size = new System.Drawing.Size(105, 25);
-            label3.TabIndex = 69;
-            label3.Text = "المستـــخــدم : ";
-            label3.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            label7.AutoSize = true;
+            label7.Cursor = System.Windows.Forms.Cursors.Default;
+            label7.ForeColor = System.Drawing.Color.Black;
+            label7.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            label7.Location = new System.Drawing.Point(466, 157);
+            label7.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            label7.Name = "label7";
+            label7.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            label7.Size = new System.Drawing.Size(107, 25);
+            label7.TabIndex = 71;
+            label7.Text = "تاريخ التعديل :";
+            label7.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
-            // label2
+            // label9
             // 
-            label2.AutoSize = true;
-            label2.Cursor = System.Windows.Forms.Cursors.Default;
-            label2.ForeColor = System.Drawing.Color.Black;
-            label2.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            label2.Location = new System.Drawing.Point(705, 849);
-            label2.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            label2.Name = "label2";
-            label2.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            label2.Size = new System.Drawing.Size(105, 25);
-            label2.TabIndex = 68;
-            label2.Text = "المستـــخــدم : ";
-            label2.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            label9.AutoSize = true;
+            label9.Cursor = System.Windows.Forms.Cursors.Default;
+            label9.ForeColor = System.Drawing.Color.Black;
+            label9.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            label9.Location = new System.Drawing.Point(-281, 79);
+            label9.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            label9.Name = "label9";
+            label9.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            label9.Size = new System.Drawing.Size(107, 25);
+            label9.TabIndex = 70;
+            label9.Text = "تاريخ التعديل :";
+            label9.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
-            // label5
+            // label10
             // 
-            label5.AutoSize = true;
-            label5.Cursor = System.Windows.Forms.Cursors.Default;
-            label5.ForeColor = System.Drawing.Color.Black;
-            label5.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            label5.Location = new System.Drawing.Point(198, 805);
-            label5.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            label5.Name = "label5";
-            label5.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            label5.Size = new System.Drawing.Size(108, 25);
-            label5.TabIndex = 67;
-            label5.Text = "تاريخ الانشاء :";
-            label5.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            label10.AutoSize = true;
+            label10.Cursor = System.Windows.Forms.Cursors.Default;
+            label10.ForeColor = System.Drawing.Color.Black;
+            label10.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            label10.Location = new System.Drawing.Point(1008, 113);
+            label10.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            label10.Name = "label10";
+            label10.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            label10.Size = new System.Drawing.Size(105, 25);
+            label10.TabIndex = 69;
+            label10.Text = "المستـــخــدم : ";
+            label10.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            // 
+            // label11
+            // 
+            label11.AutoSize = true;
+            label11.Cursor = System.Windows.Forms.Cursors.Default;
+            label11.ForeColor = System.Drawing.Color.Black;
+            label11.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            label11.Location = new System.Drawing.Point(-281, 35);
+            label11.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            label11.Name = "label11";
+            label11.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            label11.Size = new System.Drawing.Size(108, 25);
+            label11.TabIndex = 67;
+            label11.Text = "تاريخ الانشاء :";
+            label11.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            // 
+            // label12
+            // 
+            label12.AutoSize = true;
+            label12.Cursor = System.Windows.Forms.Cursors.Default;
+            label12.ForeColor = System.Drawing.Color.Black;
+            label12.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            label12.Location = new System.Drawing.Point(1008, 157);
+            label12.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            label12.Name = "label12";
+            label12.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            label12.Size = new System.Drawing.Size(105, 25);
+            label12.TabIndex = 68;
+            label12.Text = "المستـــخــدم : ";
+            label12.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // split_RV
             // 
@@ -374,14 +411,14 @@
             // grid_Details
             // 
             this.grid_Details.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.Single;
-            dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle1.BackColor = System.Drawing.SystemColors.Control;
-            dataGridViewCellStyle1.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F);
-            dataGridViewCellStyle1.ForeColor = System.Drawing.SystemColors.WindowText;
-            dataGridViewCellStyle1.SelectionBackColor = System.Drawing.SystemColors.Highlight;
-            dataGridViewCellStyle1.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
-            dataGridViewCellStyle1.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
-            this.grid_Details.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
+            dataGridViewCellStyle2.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle2.BackColor = System.Drawing.SystemColors.Control;
+            dataGridViewCellStyle2.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F);
+            dataGridViewCellStyle2.ForeColor = System.Drawing.SystemColors.WindowText;
+            dataGridViewCellStyle2.SelectionBackColor = System.Drawing.SystemColors.Highlight;
+            dataGridViewCellStyle2.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
+            dataGridViewCellStyle2.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
+            this.grid_Details.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
             this.grid_Details.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             this.grid_Details.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.Acc_ID,
@@ -470,30 +507,41 @@
             this.AlRowadToolBar.Size = new System.Drawing.Size(984, 53);
             this.AlRowadToolBar.TabIndex = 1;
             // 
-            // label1
+            // panel1
             // 
-            this.label1.AutoSize = true;
-            this.label1.Location = new System.Drawing.Point(801, 687);
-            this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(67, 25);
-            this.label1.TabIndex = 2;
-            this.label1.Text = "الاجمالي";
+            this.panel1.Controls.Add(this.label8);
+            this.panel1.Controls.Add(label6);
+            this.panel1.Controls.Add(label7);
+            this.panel1.Controls.Add(label9);
+            this.panel1.Controls.Add(label10);
+            this.panel1.Controls.Add(label11);
+            this.panel1.Controls.Add(label12);
+            this.panel1.Controls.Add(this.txt_Difference);
+            this.panel1.Controls.Add(this.txt_UpdatedAt);
+            this.panel1.Controls.Add(this.txt_UpdatedBy);
+            this.panel1.Controls.Add(this.txt_CreatedAt);
+            this.panel1.Controls.Add(this.label13);
+            this.panel1.Controls.Add(this.total_grid);
+            this.panel1.Controls.Add(this.txt_CreatedBy);
+            this.panel1.Location = new System.Drawing.Point(8, 760);
+            this.panel1.Name = "panel1";
+            this.panel1.Size = new System.Drawing.Size(1264, 222);
+            this.panel1.TabIndex = 72;
             // 
-            // total_grid
+            // label8
             // 
-            this.total_grid.Font = new System.Drawing.Font("Microsoft Sans Serif", 11F);
-            this.total_grid.ForeColor = System.Drawing.Color.Red;
-            this.total_grid.Location = new System.Drawing.Point(927, 687);
-            this.total_grid.Name = "total_grid";
-            this.total_grid.ReadOnly = true;
-            this.total_grid.Size = new System.Drawing.Size(205, 32);
-            this.total_grid.TabIndex = 3;
+            this.label8.AutoSize = true;
+            this.label8.Location = new System.Drawing.Point(671, 25);
+            this.label8.Name = "label8";
+            this.label8.Size = new System.Drawing.Size(63, 25);
+            this.label8.TabIndex = 73;
+            this.label8.Text = "الفارق :";
             // 
             // txt_Difference
             // 
             this.txt_Difference.Font = new System.Drawing.Font("Microsoft Sans Serif", 11F);
             this.txt_Difference.ForeColor = System.Drawing.Color.Lime;
-            this.txt_Difference.Location = new System.Drawing.Point(590, 687);
+            this.txt_Difference.Location = new System.Drawing.Point(444, 18);
             this.txt_Difference.Name = "txt_Difference";
             this.txt_Difference.ReadOnly = true;
             this.txt_Difference.Size = new System.Drawing.Size(205, 32);
@@ -501,31 +549,50 @@
             // 
             // txt_UpdatedAt
             // 
-            this.txt_UpdatedAt.Location = new System.Drawing.Point(342, 846);
+            this.txt_UpdatedAt.Location = new System.Drawing.Point(123, 154);
             this.txt_UpdatedAt.Name = "txt_UpdatedAt";
             this.txt_UpdatedAt.Size = new System.Drawing.Size(336, 30);
-            this.txt_UpdatedAt.TabIndex = 66;
+            this.txt_UpdatedAt.TabIndex = 65;
             // 
             // txt_UpdatedBy
             // 
-            this.txt_UpdatedBy.Location = new System.Drawing.Point(820, 846);
+            this.txt_UpdatedBy.Location = new System.Drawing.Point(665, 154);
             this.txt_UpdatedBy.Name = "txt_UpdatedBy";
             this.txt_UpdatedBy.Size = new System.Drawing.Size(336, 30);
-            this.txt_UpdatedBy.TabIndex = 65;
-            // 
-            // txt_CreatedBy
-            // 
-            this.txt_CreatedBy.Location = new System.Drawing.Point(820, 802);
-            this.txt_CreatedBy.Name = "txt_CreatedBy";
-            this.txt_CreatedBy.Size = new System.Drawing.Size(336, 30);
-            this.txt_CreatedBy.TabIndex = 64;
+            this.txt_UpdatedBy.TabIndex = 66;
             // 
             // txt_CreatedAt
             // 
-            this.txt_CreatedAt.Location = new System.Drawing.Point(342, 802);
+            this.txt_CreatedAt.Location = new System.Drawing.Point(123, 110);
             this.txt_CreatedAt.Name = "txt_CreatedAt";
             this.txt_CreatedAt.Size = new System.Drawing.Size(336, 30);
-            this.txt_CreatedAt.TabIndex = 63;
+            this.txt_CreatedAt.TabIndex = 64;
+            // 
+            // label13
+            // 
+            this.label13.AutoSize = true;
+            this.label13.Location = new System.Drawing.Point(336, 25);
+            this.label13.Name = "label13";
+            this.label13.Size = new System.Drawing.Size(78, 25);
+            this.label13.TabIndex = 2;
+            this.label13.Text = "الاجمالي :";
+            // 
+            // total_grid
+            // 
+            this.total_grid.Font = new System.Drawing.Font("Microsoft Sans Serif", 11F);
+            this.total_grid.ForeColor = System.Drawing.Color.Red;
+            this.total_grid.Location = new System.Drawing.Point(125, 21);
+            this.total_grid.Name = "total_grid";
+            this.total_grid.ReadOnly = true;
+            this.total_grid.Size = new System.Drawing.Size(205, 32);
+            this.total_grid.TabIndex = 3;
+            // 
+            // txt_CreatedBy
+            // 
+            this.txt_CreatedBy.Location = new System.Drawing.Point(665, 110);
+            this.txt_CreatedBy.Name = "txt_CreatedBy";
+            this.txt_CreatedBy.Size = new System.Drawing.Size(336, 30);
+            this.txt_CreatedBy.TabIndex = 63;
             // 
             // ReceiptVoucher
             // 
@@ -533,17 +600,7 @@
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.MintCream;
             this.ClientSize = new System.Drawing.Size(1278, 994);
-            this.Controls.Add(label4);
-            this.Controls.Add(label3);
-            this.Controls.Add(label2);
-            this.Controls.Add(label5);
-            this.Controls.Add(this.txt_UpdatedAt);
-            this.Controls.Add(this.txt_UpdatedBy);
-            this.Controls.Add(this.txt_CreatedBy);
-            this.Controls.Add(this.txt_CreatedAt);
-            this.Controls.Add(this.txt_Difference);
-            this.Controls.Add(this.total_grid);
-            this.Controls.Add(this.label1);
+            this.Controls.Add(this.panel1);
             this.Controls.Add(this.AlRowadToolBar);
             this.Controls.Add(this.split_RV);
             this.Margin = new System.Windows.Forms.Padding(4);
@@ -555,8 +612,9 @@
             ((System.ComponentModel.ISupportInitialize)(this.split_RV)).EndInit();
             this.split_RV.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.grid_Details)).EndInit();
+            this.panel1.ResumeLayout(false);
+            this.panel1.PerformLayout();
             this.ResumeLayout(false);
-            this.PerformLayout();
 
         }
 
@@ -571,8 +629,6 @@
         private System.Windows.Forms.CheckBox is_PostedCheckBox;
         private UI.Controls.AlRowadToolBar AlRowadToolBar;
         private System.Windows.Forms.DataGridView grid_Details;
-        private System.Windows.Forms.Label label1;
-        private System.Windows.Forms.TextBox total_grid;
         private System.Windows.Forms.DataGridViewTextBoxColumn Acc_ID;
         private System.Windows.Forms.DataGridViewTextBoxColumn Acc_Name;
         private System.Windows.Forms.DataGridViewTextBoxColumn Notes;
@@ -581,16 +637,20 @@
         private System.Windows.Forms.DataGridViewTextBoxColumn Amount_Foreign;
         private System.Windows.Forms.DataGridViewTextBoxColumn Amount_Credit;
         private System.Windows.Forms.DataGridViewComboBoxColumn Cost_Center_ID;
-        private System.Windows.Forms.TextBox txt_Difference;
         private UI.Controls.AlRowadNumericTextBox amountTextBox;
         private UI.Controls.AlRowadNumericTextBox exchange_RateTextBox;
         private UI.Controls.AlRowadNumericTextBox amount_ForeignTextBox;
         private UI.Controls.AlRowadDateTextBox voucher_DateDateTimePicker;
         private System.Windows.Forms.CheckBox rbtnCash;
         private System.Windows.Forms.CheckBox rbtnBank;
+        private System.Windows.Forms.Panel panel1;
+        private System.Windows.Forms.Label label8;
+        private System.Windows.Forms.TextBox txt_Difference;
         private System.Windows.Forms.TextBox txt_UpdatedAt;
         private System.Windows.Forms.TextBox txt_UpdatedBy;
-        private System.Windows.Forms.TextBox txt_CreatedBy;
         private System.Windows.Forms.TextBox txt_CreatedAt;
+        private System.Windows.Forms.Label label13;
+        private System.Windows.Forms.TextBox total_grid;
+        private System.Windows.Forms.TextBox txt_CreatedBy;
     }
 }

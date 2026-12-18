@@ -218,6 +218,8 @@
     <Compile Include="Models\AgentModules\ShipmentReceiptHeaderDto.cs" />
     <Compile Include="Models\QuickCashActionRequest.cs" />
     <Compile Include="Models\CompanyInfoDto.cs" />
+    <Compile Include="Models\Reports\ReceiptVoucherReportDto.cs" />
+    <Compile Include="Models\Reports\PaymentVoucherReportDto.cs" />
     <Compile Include="Models\Reports\FarmerInvoiceReportDto.cs" />
     <Compile Include="Reports\Data\ReportAccountRepository.cs" />
     <Compile Include="Data\SupplierRepository.cs" />
@@ -378,18 +380,6 @@
     <Compile Include="UI\Forms\Items.Designer.cs">
       <DependentUpon>Items.cs</DependentUpon>
     </Compile>
-    <Compile Include="UI\Forms\Item_Balances.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="UI\Forms\Item_Balances.Designer.cs">
-      <DependentUpon>Item_Balances.cs</DependentUpon>
-    </Compile>
-    <Compile Include="UI\Forms\Journal_Header.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="UI\Forms\Journal_Header.Designer.cs">
-      <DependentUpon>Journal_Header.cs</DependentUpon>
-    </Compile>
     <Compile Include="UI\Forms\LongUesr.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -408,35 +398,17 @@
     <Compile Include="UI\Forms\Paymentvoucher.Designer.cs">
       <DependentUpon>paymentvoucher.cs</DependentUpon>
     </Compile>
-    <Compile Include="UI\Forms\Payment_Methods.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="UI\Forms\Payment_Methods.Designer.cs">
-      <DependentUpon>Payment_Methods.cs</DependentUpon>
-    </Compile>
     <Compile Include="UI\Forms\ReceiptVoucher.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="UI\Forms\ReceiptVoucher.Designer.cs">
       <DependentUpon>ReceiptVoucher.cs</DependentUpon>
     </Compile>
-    <Compile Include="UI\Forms\Stores.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="UI\Forms\Stores.Designer.cs">
-      <DependentUpon>Stores.cs</DependentUpon>
-    </Compile>
     <Compile Include="UI\Forms\Suppliers.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="UI\Forms\Suppliers.Designer.cs">
       <DependentUpon>Suppliers.cs</DependentUpon>
-    </Compile>
-    <Compile Include="UI\Forms\System_Shortcuts.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="UI\Forms\System_Shortcuts.Designer.cs">
-      <DependentUpon>System_Shortcuts.cs</DependentUpon>
     </Compile>
     <Compile Include="UI\Forms\UnitsForm.cs">
       <SubType>Form</SubType>
@@ -528,6 +500,12 @@
     </Content>
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Reports\Templates\Rpt_ReceiptVoucherContent.rdlc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports\Templates\Rpt_PaymentVoucherContent.rdlc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
     <EmbeddedResource Include="Reports\Templates\Rpt_FarmerInvoiceContent.rdlc" />
     <EmbeddedResource Include="Reports\Templates\Rpt_AccountStatementContent.rdlc">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -581,8 +559,6 @@
     <EmbeddedResource Include="UI\Forms\AccountsForm.resx">
       <DependentUpon>AccountsForm.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="UI\Forms\AccountsForm1.ar.resx" />
-    <EmbeddedResource Include="UI\Forms\AccountsForm1.resx" />
     <EmbeddedResource Include="UI\Forms\AgentModules\AgencySettingsForm.resx">
       <DependentUpon>AgencySettingsForm.cs</DependentUpon>
     </EmbeddedResource>
@@ -604,12 +580,6 @@
     <EmbeddedResource Include="UI\Forms\Items.resx">
       <DependentUpon>Items.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="UI\Forms\Item_Balances.resx">
-      <DependentUpon>Item_Balances.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="UI\Forms\Journal_Header.resx">
-      <DependentUpon>Journal_Header.cs</DependentUpon>
-    </EmbeddedResource>
     <EmbeddedResource Include="UI\Forms\LongUesr.resx">
       <DependentUpon>LongUesr.cs</DependentUpon>
     </EmbeddedResource>
@@ -620,17 +590,11 @@
     <EmbeddedResource Include="UI\Forms\PaymentVoucher.resx">
       <DependentUpon>paymentvoucher.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="UI\Forms\Payment_Methods.resx">
-      <DependentUpon>Payment_Methods.cs</DependentUpon>
-    </EmbeddedResource>
     <EmbeddedResource Include="UI\Forms\ReceiptVoucher.resx">
       <DependentUpon>ReceiptVoucher.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Forms\Suppliers.resx">
       <DependentUpon>Suppliers.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="UI\Forms\System_Shortcuts.resx">
-      <DependentUpon>System_Shortcuts.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Forms\UnitsForm.resx">
       <DependentUpon>UnitsForm.cs</DependentUpon>

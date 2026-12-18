@@ -39,6 +39,13 @@
             System.Windows.Forms.Label label6;
             this.iconToolStripButton1 = new FontAwesome.Sharp.IconToolStripButton();
             this.currenciesDataGridView = new System.Windows.Forms.DataGridView();
+            this.Cur_Name = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Exchange_Rate = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Min_Exchange_Rate = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Max_Exchange_Rate = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Change_Date = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Modified_By_Col = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Cur_ID = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.cur_IDTextBox = new System.Windows.Forms.TextBox();
             this.cur_NameTextBox = new System.Windows.Forms.TextBox();
             this.exchange_RateTextBox = new System.Windows.Forms.TextBox();
@@ -54,13 +61,6 @@
             this.txt_UpdatedBy = new System.Windows.Forms.TextBox();
             this.txt_CreatedBy = new System.Windows.Forms.TextBox();
             this.txt_CreatedAt = new System.Windows.Forms.TextBox();
-            this.Cur_Name = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.Exchange_Rate = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.Min_Exchange_Rate = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.Max_Exchange_Rate = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.Change_Date = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.Modified_By_Col = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.Cur_ID = new System.Windows.Forms.DataGridViewTextBoxColumn();
             cur_IDLabel = new System.Windows.Forms.Label();
             cur_NameLabel = new System.Windows.Forms.Label();
             cur_SymbolLabel = new System.Windows.Forms.Label();
@@ -213,6 +213,57 @@
             this.currenciesDataGridView.Size = new System.Drawing.Size(1231, 357);
             this.currenciesDataGridView.TabIndex = 0;
             // 
+            // Cur_Name
+            // 
+            this.Cur_Name.HeaderText = "اسم العملة";
+            this.Cur_Name.MinimumWidth = 8;
+            this.Cur_Name.Name = "Cur_Name";
+            this.Cur_Name.Width = 150;
+            // 
+            // Exchange_Rate
+            // 
+            this.Exchange_Rate.HeaderText = "سعر الصرف";
+            this.Exchange_Rate.MinimumWidth = 8;
+            this.Exchange_Rate.Name = "Exchange_Rate";
+            this.Exchange_Rate.Width = 150;
+            // 
+            // Min_Exchange_Rate
+            // 
+            this.Min_Exchange_Rate.HeaderText = "الحد الادنى لسعر الصرف";
+            this.Min_Exchange_Rate.MinimumWidth = 8;
+            this.Min_Exchange_Rate.Name = "Min_Exchange_Rate";
+            this.Min_Exchange_Rate.Width = 150;
+            // 
+            // Max_Exchange_Rate
+            // 
+            this.Max_Exchange_Rate.HeaderText = "الحد الاعلى لسعر الصرف";
+            this.Max_Exchange_Rate.MinimumWidth = 8;
+            this.Max_Exchange_Rate.Name = "Max_Exchange_Rate";
+            this.Max_Exchange_Rate.Width = 150;
+            // 
+            // Change_Date
+            // 
+            this.Change_Date.HeaderText = "تاريخ التعديل";
+            this.Change_Date.MinimumWidth = 8;
+            this.Change_Date.Name = "Change_Date";
+            this.Change_Date.Width = 150;
+            // 
+            // Modified_By_Col
+            // 
+            this.Modified_By_Col.DataPropertyName = "ModifiedBy";
+            this.Modified_By_Col.HeaderText = "اسم المستخدم";
+            this.Modified_By_Col.MinimumWidth = 8;
+            this.Modified_By_Col.Name = "Modified_By_Col";
+            this.Modified_By_Col.Width = 150;
+            // 
+            // Cur_ID
+            // 
+            this.Cur_ID.HeaderText = "رقم العملة";
+            this.Cur_ID.MinimumWidth = 8;
+            this.Cur_ID.Name = "Cur_ID";
+            this.Cur_ID.Visible = false;
+            this.Cur_ID.Width = 150;
+            // 
             // cur_IDTextBox
             // 
             this.cur_IDTextBox.Location = new System.Drawing.Point(221, 167);
@@ -338,62 +389,11 @@
             this.txt_CreatedAt.Size = new System.Drawing.Size(336, 30);
             this.txt_CreatedAt.TabIndex = 55;
             // 
-            // Cur_Name
-            // 
-            this.Cur_Name.HeaderText = "اسم العملة";
-            this.Cur_Name.MinimumWidth = 8;
-            this.Cur_Name.Name = "Cur_Name";
-            this.Cur_Name.Width = 150;
-            // 
-            // Exchange_Rate
-            // 
-            this.Exchange_Rate.HeaderText = "سعر الصرف";
-            this.Exchange_Rate.MinimumWidth = 8;
-            this.Exchange_Rate.Name = "Exchange_Rate";
-            this.Exchange_Rate.Width = 150;
-            // 
-            // Min_Exchange_Rate
-            // 
-            this.Min_Exchange_Rate.HeaderText = "الحد الادنى لسعر الصرف";
-            this.Min_Exchange_Rate.MinimumWidth = 8;
-            this.Min_Exchange_Rate.Name = "Min_Exchange_Rate";
-            this.Min_Exchange_Rate.Width = 150;
-            // 
-            // Max_Exchange_Rate
-            // 
-            this.Max_Exchange_Rate.HeaderText = "الحد الاعلى لسعر الصرف";
-            this.Max_Exchange_Rate.MinimumWidth = 8;
-            this.Max_Exchange_Rate.Name = "Max_Exchange_Rate";
-            this.Max_Exchange_Rate.Width = 150;
-            // 
-            // Change_Date
-            // 
-            this.Change_Date.HeaderText = "تاريخ التعديل";
-            this.Change_Date.MinimumWidth = 8;
-            this.Change_Date.Name = "Change_Date";
-            this.Change_Date.Width = 150;
-            // 
-            // Modified_By_Col
-            // 
-            this.Modified_By_Col.DataPropertyName = "ModifiedBy";
-            this.Modified_By_Col.HeaderText = "اسم المستخدم";
-            this.Modified_By_Col.MinimumWidth = 8;
-            this.Modified_By_Col.Name = "Modified_By_Col";
-            this.Modified_By_Col.Width = 150;
-            // 
-            // Cur_ID
-            // 
-            this.Cur_ID.HeaderText = "رقم العملة";
-            this.Cur_ID.MinimumWidth = 8;
-            this.Cur_ID.Name = "Cur_ID";
-            this.Cur_ID.Visible = false;
-            this.Cur_ID.Width = 150;
-            // 
             // Currencies
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.BackColor = System.Drawing.Color.MediumBlue;
+            this.BackColor = System.Drawing.SystemColors.ActiveCaption;
             this.ClientSize = new System.Drawing.Size(1304, 979);
             this.Controls.Add(label4);
             this.Controls.Add(label3);

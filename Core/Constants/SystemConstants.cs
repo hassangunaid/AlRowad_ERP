@@ -14,6 +14,14 @@ namespace AlRowad_ERP.Core.Constants
         // 2. الفروع (Nested Classes) لتنظيم الثوابت
         // ---------------------------------------------------
 
+        public static class ScreenSources
+        {
+            public const string QuickAccountReview = "المراجعة السريعة";
+            public const string ReceiptVoucher = "سند القبض";
+            public const string PaymentVoucher = "سند الصرف";
+            public const string OpeningBalances = "الأرصدة الافتتاحية";
+        }
+
         public static class Messages
         {
             public const string LoginFailed = "اسم المستخدم أو كلمة المرور غير صحيحة، أو الحساب غير نشط.";
@@ -45,6 +53,14 @@ namespace AlRowad_ERP.Core.Constants
             public const string Shipment_Receipt_Headers = "Shipment_Receipt_Headers";
             public const string Shipment_Receipt_Details = "Shipment_Receipt_Details";
             public const string Item_Units = "Item_Units";
+            public const string Journal_Entries = "Journal_Entries";
+            public const string Journal_Details = "Journal_Details";
+            public const string Currencies = "Currencies";
+            public const string Account_Allowed_Currencies = "Account_Allowed_Currencies";
+            public const string System_Ledger = "System_Ledger";
+            public const string Cash_Vouchers = "Cash_Vouchers";
+            public const string Cash_Voucher_Details = "Cash_Voucher_Details";
+            public const string Customers = "Customers";
         }
 
         public static class StoredProcedures

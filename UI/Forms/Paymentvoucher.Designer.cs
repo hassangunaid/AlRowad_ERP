@@ -40,7 +40,9 @@ namespace AlRowad_ERP.Forms
             System.Windows.Forms.Label label3;
             System.Windows.Forms.Label label2;
             System.Windows.Forms.Label label5;
-            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle5 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.Label label6;
+            System.Windows.Forms.Label label7;
             this.split_PV = new System.Windows.Forms.SplitContainer();
             this.rbtnCash = new System.Windows.Forms.CheckBox();
             this.rbtnBank = new System.Windows.Forms.CheckBox();
@@ -71,6 +73,8 @@ namespace AlRowad_ERP.Forms
             this.txt_UpdatedBy = new System.Windows.Forms.TextBox();
             this.txt_CreatedBy = new System.Windows.Forms.TextBox();
             this.txt_CreatedAt = new System.Windows.Forms.TextBox();
+            this.panel1 = new System.Windows.Forms.Panel();
+            this.label8 = new System.Windows.Forms.Label();
             voucher_NoLabel = new System.Windows.Forms.Label();
             voucher_DateLabel = new System.Windows.Forms.Label();
             doc_Type_IDLabel = new System.Windows.Forms.Label();
@@ -83,11 +87,14 @@ namespace AlRowad_ERP.Forms
             label3 = new System.Windows.Forms.Label();
             label2 = new System.Windows.Forms.Label();
             label5 = new System.Windows.Forms.Label();
+            label6 = new System.Windows.Forms.Label();
+            label7 = new System.Windows.Forms.Label();
             ((System.ComponentModel.ISupportInitialize)(this.split_PV)).BeginInit();
             this.split_PV.Panel1.SuspendLayout();
             this.split_PV.Panel2.SuspendLayout();
             this.split_PV.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.grid_Details)).BeginInit();
+            this.panel1.SuspendLayout();
             this.SuspendLayout();
             // 
             // voucher_NoLabel
@@ -168,7 +175,7 @@ namespace AlRowad_ERP.Forms
             label4.Cursor = System.Windows.Forms.Cursors.Default;
             label4.ForeColor = System.Drawing.Color.Black;
             label4.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            label4.Location = new System.Drawing.Point(198, 849);
+            label4.Location = new System.Drawing.Point(-281, 79);
             label4.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             label4.Name = "label4";
             label4.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
@@ -183,7 +190,7 @@ namespace AlRowad_ERP.Forms
             label3.Cursor = System.Windows.Forms.Cursors.Default;
             label3.ForeColor = System.Drawing.Color.Black;
             label3.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            label3.Location = new System.Drawing.Point(705, 805);
+            label3.Location = new System.Drawing.Point(1008, 113);
             label3.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             label3.Name = "label3";
             label3.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
@@ -198,7 +205,7 @@ namespace AlRowad_ERP.Forms
             label2.Cursor = System.Windows.Forms.Cursors.Default;
             label2.ForeColor = System.Drawing.Color.Black;
             label2.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            label2.Location = new System.Drawing.Point(705, 849);
+            label2.Location = new System.Drawing.Point(1008, 157);
             label2.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             label2.Name = "label2";
             label2.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
@@ -213,7 +220,7 @@ namespace AlRowad_ERP.Forms
             label5.Cursor = System.Windows.Forms.Cursors.Default;
             label5.ForeColor = System.Drawing.Color.Black;
             label5.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            label5.Location = new System.Drawing.Point(198, 805);
+            label5.Location = new System.Drawing.Point(-281, 35);
             label5.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             label5.Name = "label5";
             label5.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
@@ -227,7 +234,7 @@ namespace AlRowad_ERP.Forms
             this.split_PV.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
             | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
-            this.split_PV.Location = new System.Drawing.Point(8, 75);
+            this.split_PV.Location = new System.Drawing.Point(7, 104);
             this.split_PV.Name = "split_PV";
             this.split_PV.Orientation = System.Windows.Forms.Orientation.Horizontal;
             // 
@@ -375,14 +382,14 @@ namespace AlRowad_ERP.Forms
             // 
             this.grid_Details.BackgroundColor = System.Drawing.Color.CornflowerBlue;
             this.grid_Details.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.Single;
-            dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle1.BackColor = System.Drawing.SystemColors.Control;
-            dataGridViewCellStyle1.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F);
-            dataGridViewCellStyle1.ForeColor = System.Drawing.SystemColors.WindowText;
-            dataGridViewCellStyle1.SelectionBackColor = System.Drawing.SystemColors.Highlight;
-            dataGridViewCellStyle1.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
-            dataGridViewCellStyle1.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
-            this.grid_Details.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
+            dataGridViewCellStyle5.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle5.BackColor = System.Drawing.SystemColors.Control;
+            dataGridViewCellStyle5.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F);
+            dataGridViewCellStyle5.ForeColor = System.Drawing.SystemColors.WindowText;
+            dataGridViewCellStyle5.SelectionBackColor = System.Drawing.SystemColors.Highlight;
+            dataGridViewCellStyle5.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
+            dataGridViewCellStyle5.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
+            this.grid_Details.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
             this.grid_Details.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             this.grid_Details.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.Acc_ID,
@@ -394,14 +401,15 @@ namespace AlRowad_ERP.Forms
             this.Amount_Debit,
             this.Cost_Center_ID});
             this.grid_Details.Cursor = System.Windows.Forms.Cursors.Default;
+            this.grid_Details.Dock = System.Windows.Forms.DockStyle.Fill;
             this.grid_Details.EnableHeadersVisualStyles = false;
             this.grid_Details.GridColor = System.Drawing.SystemColors.ActiveCaptionText;
-            this.grid_Details.Location = new System.Drawing.Point(6, 3);
+            this.grid_Details.Location = new System.Drawing.Point(0, 0);
             this.grid_Details.Name = "grid_Details";
             this.grid_Details.RowHeadersVisible = false;
             this.grid_Details.RowHeadersWidth = 62;
             this.grid_Details.RowTemplate.Height = 29;
-            this.grid_Details.Size = new System.Drawing.Size(1245, 409);
+            this.grid_Details.Size = new System.Drawing.Size(1264, 487);
             this.grid_Details.TabIndex = 0;
             // 
             // Acc_ID
@@ -474,17 +482,17 @@ namespace AlRowad_ERP.Forms
             // label1
             // 
             this.label1.AutoSize = true;
-            this.label1.Location = new System.Drawing.Point(801, 687);
+            this.label1.Location = new System.Drawing.Point(336, 25);
             this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(67, 25);
+            this.label1.Size = new System.Drawing.Size(78, 25);
             this.label1.TabIndex = 2;
-            this.label1.Text = "الاجمالي";
+            this.label1.Text = "الاجمالي :";
             // 
             // total_grid
             // 
             this.total_grid.Font = new System.Drawing.Font("Microsoft Sans Serif", 11F);
             this.total_grid.ForeColor = System.Drawing.Color.Red;
-            this.total_grid.Location = new System.Drawing.Point(927, 687);
+            this.total_grid.Location = new System.Drawing.Point(125, 21);
             this.total_grid.Name = "total_grid";
             this.total_grid.ReadOnly = true;
             this.total_grid.Size = new System.Drawing.Size(205, 32);
@@ -494,7 +502,7 @@ namespace AlRowad_ERP.Forms
             // 
             this.txt_Difference.Font = new System.Drawing.Font("Microsoft Sans Serif", 11F);
             this.txt_Difference.ForeColor = System.Drawing.Color.Lime;
-            this.txt_Difference.Location = new System.Drawing.Point(590, 687);
+            this.txt_Difference.Location = new System.Drawing.Point(444, 18);
             this.txt_Difference.Name = "txt_Difference";
             this.txt_Difference.ReadOnly = true;
             this.txt_Difference.Size = new System.Drawing.Size(205, 32);
@@ -502,31 +510,91 @@ namespace AlRowad_ERP.Forms
             // 
             // txt_UpdatedAt
             // 
-            this.txt_UpdatedAt.Location = new System.Drawing.Point(342, 846);
+            this.txt_UpdatedAt.Location = new System.Drawing.Point(665, 154);
             this.txt_UpdatedAt.Name = "txt_UpdatedAt";
             this.txt_UpdatedAt.Size = new System.Drawing.Size(336, 30);
             this.txt_UpdatedAt.TabIndex = 66;
             // 
             // txt_UpdatedBy
             // 
-            this.txt_UpdatedBy.Location = new System.Drawing.Point(820, 846);
+            this.txt_UpdatedBy.Location = new System.Drawing.Point(123, 154);
             this.txt_UpdatedBy.Name = "txt_UpdatedBy";
             this.txt_UpdatedBy.Size = new System.Drawing.Size(336, 30);
             this.txt_UpdatedBy.TabIndex = 65;
             // 
             // txt_CreatedBy
             // 
-            this.txt_CreatedBy.Location = new System.Drawing.Point(820, 802);
+            this.txt_CreatedBy.Location = new System.Drawing.Point(123, 110);
             this.txt_CreatedBy.Name = "txt_CreatedBy";
             this.txt_CreatedBy.Size = new System.Drawing.Size(336, 30);
             this.txt_CreatedBy.TabIndex = 64;
             // 
             // txt_CreatedAt
             // 
-            this.txt_CreatedAt.Location = new System.Drawing.Point(342, 802);
+            this.txt_CreatedAt.Location = new System.Drawing.Point(665, 110);
             this.txt_CreatedAt.Name = "txt_CreatedAt";
             this.txt_CreatedAt.Size = new System.Drawing.Size(336, 30);
             this.txt_CreatedAt.TabIndex = 63;
+            // 
+            // panel1
+            // 
+            this.panel1.Controls.Add(this.label8);
+            this.panel1.Controls.Add(label6);
+            this.panel1.Controls.Add(label7);
+            this.panel1.Controls.Add(label4);
+            this.panel1.Controls.Add(label3);
+            this.panel1.Controls.Add(label5);
+            this.panel1.Controls.Add(label2);
+            this.panel1.Controls.Add(this.txt_Difference);
+            this.panel1.Controls.Add(this.txt_UpdatedBy);
+            this.panel1.Controls.Add(this.txt_UpdatedAt);
+            this.panel1.Controls.Add(this.txt_CreatedBy);
+            this.panel1.Controls.Add(this.label1);
+            this.panel1.Controls.Add(this.total_grid);
+            this.panel1.Controls.Add(this.txt_CreatedAt);
+            this.panel1.Location = new System.Drawing.Point(7, 760);
+            this.panel1.Name = "panel1";
+            this.panel1.Size = new System.Drawing.Size(1264, 222);
+            this.panel1.TabIndex = 71;
+            // 
+            // label6
+            // 
+            label6.AutoSize = true;
+            label6.Cursor = System.Windows.Forms.Cursors.Default;
+            label6.ForeColor = System.Drawing.Color.Black;
+            label6.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            label6.Location = new System.Drawing.Point(466, 113);
+            label6.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            label6.Name = "label6";
+            label6.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            label6.Size = new System.Drawing.Size(108, 25);
+            label6.TabIndex = 72;
+            label6.Text = "تاريخ الانشاء :";
+            label6.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            // 
+            // label7
+            // 
+            label7.AutoSize = true;
+            label7.Cursor = System.Windows.Forms.Cursors.Default;
+            label7.ForeColor = System.Drawing.Color.Black;
+            label7.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            label7.Location = new System.Drawing.Point(466, 157);
+            label7.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            label7.Name = "label7";
+            label7.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            label7.Size = new System.Drawing.Size(107, 25);
+            label7.TabIndex = 71;
+            label7.Text = "تاريخ التعديل :";
+            label7.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            // 
+            // label8
+            // 
+            this.label8.AutoSize = true;
+            this.label8.Location = new System.Drawing.Point(671, 25);
+            this.label8.Name = "label8";
+            this.label8.Size = new System.Drawing.Size(63, 25);
+            this.label8.TabIndex = 73;
+            this.label8.Text = "الفارق :";
             // 
             // PaymentVoucher
             // 
@@ -534,17 +602,7 @@ namespace AlRowad_ERP.Forms
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.MintCream;
             this.ClientSize = new System.Drawing.Size(1278, 994);
-            this.Controls.Add(label4);
-            this.Controls.Add(label3);
-            this.Controls.Add(label2);
-            this.Controls.Add(label5);
-            this.Controls.Add(this.txt_UpdatedAt);
-            this.Controls.Add(this.txt_UpdatedBy);
-            this.Controls.Add(this.txt_CreatedBy);
-            this.Controls.Add(this.txt_CreatedAt);
-            this.Controls.Add(this.txt_Difference);
-            this.Controls.Add(this.total_grid);
-            this.Controls.Add(this.label1);
+            this.Controls.Add(this.panel1);
             this.Controls.Add(this.AlRowadToolBar);
             this.Controls.Add(this.split_PV);
             this.Margin = new System.Windows.Forms.Padding(4);
@@ -556,8 +614,9 @@ namespace AlRowad_ERP.Forms
             ((System.ComponentModel.ISupportInitialize)(this.split_PV)).EndInit();
             this.split_PV.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.grid_Details)).EndInit();
+            this.panel1.ResumeLayout(false);
+            this.panel1.PerformLayout();
             this.ResumeLayout(false);
-            this.PerformLayout();
 
         }
 
@@ -593,5 +652,7 @@ namespace AlRowad_ERP.Forms
         private System.Windows.Forms.TextBox txt_UpdatedBy;
         private System.Windows.Forms.TextBox txt_CreatedBy;
         private System.Windows.Forms.TextBox txt_CreatedAt;
+        private System.Windows.Forms.Panel panel1;
+        private System.Windows.Forms.Label label8;
     }
 }

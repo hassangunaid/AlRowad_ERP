@@ -49,67 +49,27 @@ namespace AlRowad_ERP.Forms
             unit_IDLabel.AutoSize = true;
             unit_IDLabel.Location = new System.Drawing.Point(311, 93);
             unit_IDLabel.Name = "unit_IDLabel";
-            unit_IDLabel.Size = new System.Drawing.Size(76, 25);
+            unit_IDLabel.Size = new System.Drawing.Size(90, 25);
             unit_IDLabel.TabIndex = 1;
-            unit_IDLabel.Text = "Unit ID:";
+            unit_IDLabel.Text = "رقم الوحدة :";
             // 
             // unit_NameLabel
             // 
             unit_NameLabel.AutoSize = true;
             unit_NameLabel.Location = new System.Drawing.Point(311, 129);
             unit_NameLabel.Name = "unit_NameLabel";
-            unit_NameLabel.Size = new System.Drawing.Size(109, 25);
+            unit_NameLabel.Size = new System.Drawing.Size(90, 25);
             unit_NameLabel.TabIndex = 3;
-            unit_NameLabel.Text = "Unit Name:";
+            unit_NameLabel.Text = "اسم الوحدة :";
             // 
             // conversion_FactorLabel
             // 
             conversion_FactorLabel.AutoSize = true;
             conversion_FactorLabel.Location = new System.Drawing.Point(311, 165);
             conversion_FactorLabel.Name = "conversion_FactorLabel";
-            conversion_FactorLabel.Size = new System.Drawing.Size(178, 25);
+            conversion_FactorLabel.Size = new System.Drawing.Size(103, 25);
             conversion_FactorLabel.TabIndex = 5;
-            conversion_FactorLabel.Text = "Conversion Factor:";
-            // 
-            // unit_IDTextBox
-            // 
-            this.unit_IDTextBox.Location = new System.Drawing.Point(526, 93);
-            this.unit_IDTextBox.Name = "unit_IDTextBox";
-            this.unit_IDTextBox.Size = new System.Drawing.Size(257, 30);
-            this.unit_IDTextBox.TabIndex = 2;
-            // 
-            // unit_NameTextBox
-            // 
-            this.unit_NameTextBox.Location = new System.Drawing.Point(526, 129);
-            this.unit_NameTextBox.Name = "unit_NameTextBox";
-            this.unit_NameTextBox.Size = new System.Drawing.Size(257, 30);
-            this.unit_NameTextBox.TabIndex = 4;
-            // 
-            // conversion_FactorTextBox
-            // 
-            this.conversion_FactorTextBox.Location = new System.Drawing.Point(526, 165);
-            this.conversion_FactorTextBox.Name = "conversion_FactorTextBox";
-            this.conversion_FactorTextBox.Size = new System.Drawing.Size(257, 30);
-            this.conversion_FactorTextBox.TabIndex = 6;
-            // 
-            // unitsDataGridView
-            // 
-            this.unitsDataGridView.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            this.unitsDataGridView.Location = new System.Drawing.Point(28, 217);
-            this.unitsDataGridView.Name = "unitsDataGridView";
-            this.unitsDataGridView.RowHeadersWidth = 62;
-            this.unitsDataGridView.RowTemplate.Height = 29;
-            this.unitsDataGridView.Size = new System.Drawing.Size(969, 420);
-            this.unitsDataGridView.TabIndex = 7;
-            // 
-            // alRowadToolBar1
-            // 
-            this.alRowadToolBar1.BackColor = System.Drawing.Color.Transparent;
-            this.alRowadToolBar1.Cursor = System.Windows.Forms.Cursors.PanNW;
-            this.alRowadToolBar1.Location = new System.Drawing.Point(64, 22);
-            this.alRowadToolBar1.Name = "alRowadToolBar1";
-            this.alRowadToolBar1.Size = new System.Drawing.Size(1014, 53);
-            this.alRowadToolBar1.TabIndex = 8;
+            conversion_FactorLabel.Text = "معامل التحويل";
             // 
             // label4
             // 
@@ -170,6 +130,46 @@ namespace AlRowad_ERP.Forms
             label1.TabIndex = 59;
             label1.Text = "تاريخ الانشاء :";
             label1.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            // 
+            // unit_IDTextBox
+            // 
+            this.unit_IDTextBox.Location = new System.Drawing.Point(526, 93);
+            this.unit_IDTextBox.Name = "unit_IDTextBox";
+            this.unit_IDTextBox.Size = new System.Drawing.Size(257, 30);
+            this.unit_IDTextBox.TabIndex = 2;
+            // 
+            // unit_NameTextBox
+            // 
+            this.unit_NameTextBox.Location = new System.Drawing.Point(526, 129);
+            this.unit_NameTextBox.Name = "unit_NameTextBox";
+            this.unit_NameTextBox.Size = new System.Drawing.Size(257, 30);
+            this.unit_NameTextBox.TabIndex = 4;
+            // 
+            // conversion_FactorTextBox
+            // 
+            this.conversion_FactorTextBox.Location = new System.Drawing.Point(526, 165);
+            this.conversion_FactorTextBox.Name = "conversion_FactorTextBox";
+            this.conversion_FactorTextBox.Size = new System.Drawing.Size(257, 30);
+            this.conversion_FactorTextBox.TabIndex = 6;
+            // 
+            // unitsDataGridView
+            // 
+            this.unitsDataGridView.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            this.unitsDataGridView.Location = new System.Drawing.Point(28, 217);
+            this.unitsDataGridView.Name = "unitsDataGridView";
+            this.unitsDataGridView.RowHeadersWidth = 62;
+            this.unitsDataGridView.RowTemplate.Height = 29;
+            this.unitsDataGridView.Size = new System.Drawing.Size(969, 420);
+            this.unitsDataGridView.TabIndex = 7;
+            // 
+            // alRowadToolBar1
+            // 
+            this.alRowadToolBar1.BackColor = System.Drawing.Color.Transparent;
+            this.alRowadToolBar1.Cursor = System.Windows.Forms.Cursors.PanNW;
+            this.alRowadToolBar1.Location = new System.Drawing.Point(64, 22);
+            this.alRowadToolBar1.Name = "alRowadToolBar1";
+            this.alRowadToolBar1.Size = new System.Drawing.Size(1014, 53);
+            this.alRowadToolBar1.TabIndex = 8;
             // 
             // txt_UpdatedAt
             // 
