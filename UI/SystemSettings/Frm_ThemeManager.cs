@@ -1,4 +1,3 @@
-using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Entities;
 using AlRowad_ERP.Data;
@@ -16,26 +15,6 @@ namespace AlRowadERP.UI.Themes
 {
     public partial class Frm_ThemeManager : BaseForm
     {
-        private readonly DataGridView _themesGrid = new DataGridView();
-        private readonly TextBox _themeName = new TextBox();
-        private readonly CheckBox _isActive = new CheckBox();
-        private readonly Label _defaultStatus = new Label();
-        private readonly ComboBox _fontFamily = new ComboBox();
-        private readonly NumericUpDown _fontSize = new NumericUpDown();
-        private readonly NumericUpDown _gridRowHeight = new NumericUpDown();
-        private readonly Dictionary<string, Button> _colorButtons =
-            new Dictionary<string, Button>();
-        private readonly Button _newButton = new Button();
-        private readonly Button _editButton = new Button();
-        private readonly Button _saveButton = new Button();
-        private readonly Button _cancelButton = new Button();
-        private readonly Button _setDefaultButton = new Button();
-        private readonly Button _refreshButton = new Button();
-        private readonly Panel _previewPanel = new Panel();
-        private readonly Label _previewLabel = new Label();
-        private readonly Button _previewButton = new Button();
-        private readonly TextBox _previewTextBox = new TextBox();
-
         private int _selectedThemeId;
         private int _selectionRequest;
         private bool _isLoading;
@@ -45,10 +24,10 @@ namespace AlRowadERP.UI.Themes
         public Frm_ThemeManager()
         {
             InitializeComponent();
-            BuildInterface();
+            ConfigureInterface();
             SetEditing(false);
-            Load += Frm_ThemeManager_Load;
-            FormClosing += Frm_ThemeManager_FormClosing;
+            this.Load += Frm_ThemeManager_Load;
+            this.FormClosing += Frm_ThemeManager_FormClosing;
         }
 
         private async void Frm_ThemeManager_Load(object sender, EventArgs e)
@@ -66,266 +45,24 @@ namespace AlRowadERP.UI.Themes
             }
         }
 
-        private void BuildInterface()
+        private void ConfigureInterface()
         {
-            SuspendLayout();
-            RightToLeft = RightToLeft.Yes;
-            RightToLeftLayout = true;
-            MinimumSize = new Size(900, 620);
-            Size = new Size(1120, 760);
-            StartPosition = FormStartPosition.CenterScreen;
-            Text = "إدارة الثيمات والألوان والخطوط";
+            foreach (var button in GetColorButtons())
+                button.Click += ChooseColor;
 
-            var split = new SplitContainer
-            {
-                Dock = DockStyle.Fill,
-                FixedPanel = FixedPanel.Panel1,
-                SplitterDistance = 350,
-                BorderStyle = BorderStyle.FixedSingle
-            };
+            txtThemeName.TextChanged += (s, e) => ApplyPreview();
+            cmbFontFamily.SelectedIndexChanged += (s, e) => ApplyPreview();
+            numFontSize.ValueChanged += (s, e) => ApplyPreview();
+            numGridRowHeight.ValueChanged += (s, e) => ApplyPreview();
+            themesGrid.SelectionChanged += ThemesGrid_SelectionChanged;
+            btnNew.Click += OnNewTheme;
+            btnEdit.Click += OnEditTheme;
+            btnSave.Click += OnSaveTheme;
+            btnCancel.Click += OnCancelEdit;
+            btnSetDefault.Click += OnSetDefaultTheme;
+            btnRefresh.Click += OnRefreshThemes;
 
-            BuildThemesGrid();
-            split.Panel1.Padding = new Padding(8);
-            split.Panel1.Controls.Add(_themesGrid);
-
-            var editorScroll = new Panel
-            {
-                Dock = DockStyle.Fill,
-                AutoScroll = true,
-                Padding = new Padding(12)
-            };
-            editorScroll.Controls.Add(BuildEditor());
-            split.Panel2.Padding = new Padding(8);
-            split.Panel2.Controls.Add(editorScroll);
-
-            var actions = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Bottom,
-                Height = 58,
-                Padding = new Padding(8),
-                FlowDirection = FlowDirection.RightToLeft,
-                WrapContents = false
-            };
-
-            ConfigureActionButton(_newButton, "ثيم جديد", OnNewTheme);
-            ConfigureActionButton(_editButton, "تعديل", OnEditTheme);
-            ConfigureActionButton(_saveButton, "حفظ", OnSaveTheme);
-            ConfigureActionButton(_cancelButton, "إلغاء", OnCancelEdit);
-            ConfigureActionButton(_setDefaultButton, "تعيين كافتراضي", OnSetDefaultTheme);
-            ConfigureActionButton(_refreshButton, "تحديث القائمة", OnRefreshThemes);
-
-            actions.Controls.AddRange(new Control[]
-            {
-                _newButton, _editButton, _saveButton, _cancelButton,
-                _setDefaultButton, _refreshButton
-            });
-
-            Controls.Add(split);
-            Controls.Add(actions);
-            ResumeLayout(true);
-
-            _themesGrid.SelectionChanged += ThemesGrid_SelectionChanged;
-            _themeName.TextChanged += (s, e) => ApplyPreview();
-            _fontFamily.SelectedIndexChanged += (s, e) => ApplyPreview();
-            _fontSize.ValueChanged += (s, e) => ApplyPreview();
-            _gridRowHeight.ValueChanged += (s, e) => ApplyPreview();
-        }
-
-        private void BuildThemesGrid()
-        {
-            _themesGrid.Dock = DockStyle.Fill;
-            _themesGrid.ReadOnly = true;
-            _themesGrid.AllowUserToAddRows = false;
-            _themesGrid.AllowUserToDeleteRows = false;
-            _themesGrid.AllowUserToResizeRows = false;
-            _themesGrid.MultiSelect = false;
-            _themesGrid.RowHeadersVisible = false;
-            _themesGrid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            _themesGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            _themesGrid.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                Name = "ThemeId",
-                Visible = false
-            });
-            _themesGrid.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                Name = "ThemeName",
-                HeaderText = "اسم الثيم",
-                FillWeight = 48
-            });
-            _themesGrid.Columns.Add(new DataGridViewCheckBoxColumn
-            {
-                Name = "IsActive",
-                HeaderText = "نشط",
-                FillWeight = 20
-            });
-            _themesGrid.Columns.Add(new DataGridViewCheckBoxColumn
-            {
-                Name = "IsDefault",
-                HeaderText = "افتراضي",
-                FillWeight = 25
-            });
-            _themesGrid.Columns.Add(new DataGridViewCheckBoxColumn
-            {
-                Name = "IsPredefined",
-                HeaderText = "مضمّن",
-                FillWeight = 20
-            });
-        }
-
-        private Control BuildEditor()
-        {
-            var layout = new TableLayoutPanel
-            {
-                Dock = DockStyle.Top,
-                AutoSize = true,
-                ColumnCount = 2,
-                RowCount = 4,
-                Padding = new Padding(4)
-            };
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-
-            _themeName.Dock = DockStyle.Fill;
-            _isActive.Text = "الثيم نشط ومتاح للاستخدام";
-            _isActive.AutoSize = true;
-            _defaultStatus.AutoSize = true;
-
-            AddEditorRow(layout, "اسم الثيم", _themeName);
-            AddEditorRow(layout, "الحالة", _isActive);
-            AddEditorRow(layout, "الثيم الافتراضي", _defaultStatus);
-
-            var appearance = new GroupBox
-            {
-                Text = "الألوان والخطوط",
-                Dock = DockStyle.Top,
-                AutoSize = true,
-                Padding = new Padding(12)
-            };
-            var appearanceLayout = new TableLayoutPanel
-            {
-                Dock = DockStyle.Top,
-                AutoSize = true,
-                ColumnCount = 2,
-                RowCount = 0
-            };
-            appearanceLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
-            appearanceLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-
-            AddEditorRow(appearanceLayout, "اللون الرئيسي", AddColorButton(ThemeTokens.PrimaryColor, Color.SteelBlue));
-            AddEditorRow(appearanceLayout, "خلفية الشاشة", AddColorButton(ThemeTokens.BackgroundColor, SystemColors.Control));
-            AddEditorRow(appearanceLayout, "سطح الحقول", AddColorButton(ThemeTokens.SurfaceColor, Color.White));
-            AddEditorRow(appearanceLayout, "نص الأزرار", AddColorButton(ThemeTokens.TextOnPrimary, Color.White));
-            AddEditorRow(appearanceLayout, "لون النص", AddColorButton(ThemeTokens.TextPrimary, Color.Black));
-
-            _fontFamily.DropDownStyle = ComboBoxStyle.DropDownList;
-            _fontFamily.Dock = DockStyle.Fill;
-            AddEditorRow(appearanceLayout, "نوع الخط", _fontFamily);
-
-            ConfigureNumeric(_fontSize, 8, 24, 10);
-            AddEditorRow(appearanceLayout, "حجم الخط", _fontSize);
-
-            ConfigureNumeric(_gridRowHeight, 18, 80, 28);
-            AddEditorRow(appearanceLayout, "ارتفاع صفوف الجداول", _gridRowHeight);
-
-            appearance.Controls.Add(appearanceLayout);
-            layout.Controls.Add(appearance, 0, 3);
-            layout.SetColumnSpan(appearance, 2);
-
-            var preview = new GroupBox
-            {
-                Text = "معاينة مباشرة",
-                Dock = DockStyle.Top,
-                Height = 150,
-                Padding = new Padding(12)
-            };
-            _previewPanel.Dock = DockStyle.Fill;
-            _previewPanel.Padding = new Padding(12);
-            _previewLabel.AutoSize = true;
-            _previewLabel.Text = "نص معاينة للثيم";
-            _previewTextBox.Width = 220;
-            _previewTextBox.Text = "نص داخل حقل";
-            _previewButton.Text = "زر معاينة";
-            _previewButton.AutoSize = true;
-
-            var previewFlow = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                FlowDirection = FlowDirection.RightToLeft,
-                WrapContents = false,
-                Padding = new Padding(8),
-                AutoScroll = true
-            };
-            previewFlow.Controls.AddRange(new Control[]
-            {
-                _previewLabel, _previewTextBox, _previewButton
-            });
-            _previewPanel.Controls.Add(previewFlow);
-            preview.Controls.Add(_previewPanel);
-
-            var container = new Panel
-            {
-                Dock = DockStyle.Top,
-                AutoSize = true
-            };
-            container.Controls.Add(preview);
-            container.Controls.Add(layout);
-
-            return container;
-        }
-
-        private Button AddColorButton(string token, Color initialColor)
-        {
-            var button = new Button
-            {
-                Text = ColorTranslator.ToHtml(initialColor),
-                BackColor = initialColor,
-                ForeColor = GetContrastingColor(initialColor),
-                Width = 140,
-                Height = 34,
-                Tag = token,
-                FlatStyle = FlatStyle.Flat
-            };
-            button.Click += ChooseColor;
-            _colorButtons[token] = button;
-            return button;
-        }
-
-        private static void AddEditorRow(TableLayoutPanel layout, string label, Control editor)
-        {
-            int row = layout.RowCount++;
-            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-
-            var caption = new Label
-            {
-                Text = label,
-                AutoSize = true,
-                Anchor = AnchorStyles.Right,
-                Margin = new Padding(4, 8, 8, 8)
-            };
-            editor.Margin = new Padding(4, 5, 4, 5);
-            layout.Controls.Add(caption, 0, row);
-            layout.Controls.Add(editor, 1, row);
-        }
-
-        private static void ConfigureNumeric(
-            NumericUpDown control,
-            decimal minimum,
-            decimal maximum,
-            decimal initialValue)
-        {
-            control.Minimum = minimum;
-            control.Maximum = maximum;
-            control.Value = initialValue;
-            control.Width = 120;
-        }
-
-        private void ConfigureActionButton(Button button, string text, EventHandler handler)
-        {
-            button.Text = text;
-            button.AutoSize = true;
-            button.Height = 36;
-            button.Click += handler;
+            ApplyPreview();
         }
 
         private void LoadSystemFonts()
@@ -333,10 +70,7 @@ namespace AlRowadERP.UI.Themes
             using (var collection = new InstalledFontCollection())
             {
                 foreach (FontFamily family in collection.Families)
-                {
-                    _fontFamily.Items.Add(family.Name);
-                    family.Dispose();
-                }
+                    cmbFontFamily.Items.Add(family.Name);
             }
 
             SelectFont("Cairo");
@@ -348,11 +82,11 @@ namespace AlRowadERP.UI.Themes
             try
             {
                 List<ThemeEntity> themes = await ThemeRepository.GetAllThemesAsync();
-                _themesGrid.Rows.Clear();
+                themesGrid.Rows.Clear();
 
                 foreach (ThemeEntity theme in themes)
                 {
-                    int rowIndex = _themesGrid.Rows.Add(
+                    int rowIndex = themesGrid.Rows.Add(
                         theme.ThemeID,
                         theme.ThemeName,
                         theme.IsActive,
@@ -361,8 +95,8 @@ namespace AlRowadERP.UI.Themes
 
                     if (theme.ThemeID == themeIdToSelect)
                     {
-                        _themesGrid.Rows[rowIndex].Selected = true;
-                        _themesGrid.CurrentCell = _themesGrid.Rows[rowIndex].Cells["ThemeName"];
+                        themesGrid.Rows[rowIndex].Selected = true;
+                        themesGrid.CurrentCell = themesGrid.Rows[rowIndex].Cells["ThemeName"];
                     }
                 }
             }
@@ -372,26 +106,29 @@ namespace AlRowadERP.UI.Themes
             }
 
             if (themeIdToSelect > 0)
-                await LoadThemeAsync(themeIdToSelect);
-            else if (_themesGrid.Rows.Count > 0)
             {
-                _themesGrid.Rows[0].Selected = true;
-                _themesGrid.CurrentCell = _themesGrid.Rows[0].Cells["ThemeName"];
-                await LoadThemeAsync(Convert.ToInt32(_themesGrid.Rows[0].Cells["ThemeId"].Value));
+                await LoadThemeAsync(themeIdToSelect);
+            }
+            else if (themesGrid.Rows.Count > 0)
+            {
+                themesGrid.Rows[0].Selected = true;
+                themesGrid.CurrentCell = themesGrid.Rows[0].Cells["ThemeName"];
+                await LoadThemeAsync(Convert.ToInt32(themesGrid.Rows[0].Cells["ThemeId"].Value));
             }
             else
             {
                 _selectedThemeId = 0;
                 ClearEditor();
+                SetEditing(true);
             }
         }
 
         private async void ThemesGrid_SelectionChanged(object sender, EventArgs e)
         {
-            if (_isLoading || _isEditing || _themesGrid.CurrentRow == null)
+            if (_isLoading || _isEditing || themesGrid.CurrentRow == null)
                 return;
 
-            int themeId = Convert.ToInt32(_themesGrid.CurrentRow.Cells["ThemeId"].Value);
+            int themeId = Convert.ToInt32(themesGrid.CurrentRow.Cells["ThemeId"].Value);
             await LoadThemeAsync(themeId);
         }
 
@@ -405,24 +142,21 @@ namespace AlRowadERP.UI.Themes
                     return;
 
                 _selectedThemeId = theme.ThemeID;
-                _themeName.Text = theme.ThemeName;
-                _isActive.Checked = theme.IsActive;
-                _defaultStatus.Text = theme.IsDefault ? "نعم" : "لا";
-                _defaultStatus.Tag = theme.IsDefault;
+                txtThemeName.Text = theme.ThemeName;
+                chkIsActive.Checked = theme.IsActive;
+                lblDefaultStatus.Text = theme.IsDefault ? "نعم" : "لا";
+                lblDefaultStatus.Tag = theme.IsDefault;
+
                 SetColor(ThemeTokens.PrimaryColor, theme, Color.SteelBlue);
                 SetColor(ThemeTokens.BackgroundColor, theme, SystemColors.Control);
                 SetColor(ThemeTokens.SurfaceColor, theme, Color.White);
                 SetColor(ThemeTokens.TextOnPrimary, theme, Color.White);
                 SetColor(ThemeTokens.TextPrimary, theme, Color.Black);
+
                 SelectFont(GetToken(theme, ThemeTokens.BaseFontFamily, ThemeTokens.FontFamily) ?? "Cairo");
-                SetNumericValue(
-                    _fontSize,
-                    GetToken(theme, ThemeTokens.BaseFontSize, ThemeTokens.FontSize),
-                    10);
-                SetNumericValue(
-                    _gridRowHeight,
-                    GetToken(theme, ThemeTokens.GridRowHeight),
-                    28);
+                SetNumericValue(numFontSize, GetToken(theme, ThemeTokens.BaseFontSize, ThemeTokens.FontSize), 10);
+                SetNumericValue(numGridRowHeight, GetToken(theme, ThemeTokens.GridRowHeight), 28);
+
                 SetEditing(false);
                 ApplyPreview();
             }
@@ -435,21 +169,23 @@ namespace AlRowadERP.UI.Themes
         private void OnNewTheme(object sender, EventArgs e)
         {
             _selectedThemeId = 0;
-            _themesGrid.ClearSelection();
-            ClearEditor();
-            _themeName.Text = string.Empty;
-            _isActive.Checked = true;
-            _defaultStatus.Text = "لا - يمكن تعيينه افتراضياً بعد الحفظ";
+            themesGrid.ClearSelection();
+            txtThemeName.Text = string.Empty;
+            chkIsActive.Checked = true;
+            lblDefaultStatus.Text = "لا - يمكن تعيينه افتراضياً بعد الحفظ";
+            lblDefaultStatus.Tag = false;
+
             SetColorValue(ThemeTokens.PrimaryColor, Color.SteelBlue);
             SetColorValue(ThemeTokens.BackgroundColor, SystemColors.Control);
             SetColorValue(ThemeTokens.SurfaceColor, Color.White);
             SetColorValue(ThemeTokens.TextOnPrimary, Color.White);
             SetColorValue(ThemeTokens.TextPrimary, Color.Black);
             SelectFont("Cairo");
-            _fontSize.Value = 10;
-            _gridRowHeight.Value = 28;
+            numFontSize.Value = 10;
+            numGridRowHeight.Value = 28;
+
             SetEditing(true);
-            _themeName.Focus();
+            txtThemeName.Focus();
             ApplyPreview();
         }
 
@@ -459,7 +195,7 @@ namespace AlRowadERP.UI.Themes
                 return;
 
             SetEditing(true);
-            _themeName.Focus();
+            txtThemeName.Focus();
         }
 
         private async void OnSaveTheme(object sender, EventArgs e)
@@ -472,8 +208,8 @@ namespace AlRowadERP.UI.Themes
                 var theme = new ThemeEntity
                 {
                     ThemeID = _selectedThemeId,
-                    ThemeName = _themeName.Text.Trim(),
-                    IsActive = _isActive.Checked,
+                    ThemeName = txtThemeName.Text.Trim(),
+                    IsActive = chkIsActive.Checked,
                     IsPredefined = false
                 };
 
@@ -481,11 +217,14 @@ namespace AlRowadERP.UI.Themes
                 _selectedThemeId = savedId;
                 SetEditing(false);
                 await LoadThemesAsync(savedId);
-                if (_defaultStatus.Tag is bool && (bool)_defaultStatus.Tag)
+
+                bool wasDefault = lblDefaultStatus.Tag is bool && (bool)lblDefaultStatus.Tag;
+                if (wasDefault)
                 {
                     await ThemeManager.ReloadAsync();
                     await RefreshOpenFormsAsync();
                 }
+
                 MessageBox.Show(
                     "تم حفظ الثيم بنجاح.",
                     "إدارة الثيمات",
@@ -503,23 +242,17 @@ namespace AlRowadERP.UI.Themes
             if (_selectedThemeId <= 0)
                 return;
 
-            if (!_isActive.Checked)
+            if (!chkIsActive.Checked)
             {
-                MessageBox.Show(
-                    "لا يمكن تعيين ثيم غير نشط كافتراضي.",
-                    "إدارة الثيمات",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
+                MessageBox.Show("لا يمكن تعيين ثيم غير نشط كافتراضي.", "إدارة الثيمات",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             if (_isEditing)
             {
-                MessageBox.Show(
-                    "احفظ التعديلات أو ألغها قبل تعيين الثيم الافتراضي.",
-                    "إدارة الثيمات",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
+                MessageBox.Show("احفظ التعديلات أو ألغها قبل تعيين الثيم الافتراضي.", "إدارة الثيمات",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -529,6 +262,7 @@ namespace AlRowadERP.UI.Themes
                 await ThemeManager.ReloadAsync();
                 await RefreshOpenFormsAsync();
                 await LoadThemesAsync(_selectedThemeId);
+
                 MessageBox.Show(
                     "تم تعيين الثيم الافتراضي وتطبيقه على النوافذ المفتوحة.",
                     "إدارة الثيمات",
@@ -577,25 +311,19 @@ namespace AlRowadERP.UI.Themes
 
         private bool ValidateTheme()
         {
-            if (string.IsNullOrWhiteSpace(_themeName.Text))
+            if (string.IsNullOrWhiteSpace(txtThemeName.Text))
             {
-                MessageBox.Show(
-                    "أدخل اسماً للثيم قبل الحفظ.",
-                    "التحقق من البيانات",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
-                _themeName.Focus();
+                MessageBox.Show("أدخل اسماً للثيم قبل الحفظ.", "التحقق من البيانات",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtThemeName.Focus();
                 return false;
             }
 
-            if (_fontFamily.SelectedItem == null)
+            if (cmbFontFamily.SelectedItem == null)
             {
-                MessageBox.Show(
-                    "اختر نوع خط متوفراً على هذا الجهاز.",
-                    "التحقق من البيانات",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
-                _fontFamily.Focus();
+                MessageBox.Show("اختر نوع خط متوفراً على هذا الجهاز.", "التحقق من البيانات",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                cmbFontFamily.Focus();
                 return false;
             }
 
@@ -604,31 +332,30 @@ namespace AlRowadERP.UI.Themes
 
         private List<ThemeTokenEntity> BuildTokens()
         {
-            var tokens = new Dictionary<string, string>
+            var values = new Dictionary<string, string>
             {
                 { ThemeTokens.PrimaryColor, GetColorValue(ThemeTokens.PrimaryColor) },
                 { ThemeTokens.BackgroundColor, GetColorValue(ThemeTokens.BackgroundColor) },
                 { ThemeTokens.SurfaceColor, GetColorValue(ThemeTokens.SurfaceColor) },
                 { ThemeTokens.TextOnPrimary, GetColorValue(ThemeTokens.TextOnPrimary) },
                 { ThemeTokens.TextPrimary, GetColorValue(ThemeTokens.TextPrimary) },
-                { ThemeTokens.BaseFontFamily, Convert.ToString(_fontFamily.SelectedItem) },
-                { ThemeTokens.BaseFontSize, _fontSize.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) },
-                { ThemeTokens.GridRowHeight, _gridRowHeight.Value.ToString() },
-                { ThemeTokens.FontFamily, Convert.ToString(_fontFamily.SelectedItem) },
-                { ThemeTokens.FontSize, _fontSize.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) }
+                { ThemeTokens.BaseFontFamily, Convert.ToString(cmbFontFamily.SelectedItem) },
+                { ThemeTokens.BaseFontSize, numFontSize.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+                { ThemeTokens.GridRowHeight, numGridRowHeight.Value.ToString() },
+                { ThemeTokens.FontFamily, Convert.ToString(cmbFontFamily.SelectedItem) },
+                { ThemeTokens.FontSize, numFontSize.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) }
             };
 
-            return tokens.Select(token => new ThemeTokenEntity
+            return values.Select(value => new ThemeTokenEntity
             {
-                TokenKey = token.Key,
-                TokenValue = token.Value
+                TokenKey = value.Key,
+                TokenValue = value.Value
             }).ToList();
         }
 
         private void ChooseColor(object sender, EventArgs e)
         {
-            var button = sender as Button;
-            if (button == null)
+            if (!(sender is Button button) || _isEditing == false)
                 return;
 
             using (var dialog = new ColorDialog
@@ -646,10 +373,20 @@ namespace AlRowadERP.UI.Themes
             }
         }
 
+        private IEnumerable<Button> GetColorButtons()
+        {
+            yield return btnPrimaryColor;
+            yield return btnBackgroundColor;
+            yield return btnSurfaceColor;
+            yield return btnTextOnPrimary;
+            yield return btnTextPrimary;
+        }
+
         private void SetColor(string token, ThemeEntity theme, Color fallback)
         {
             string value = GetToken(theme, token);
             Color color = fallback;
+
             if (!string.IsNullOrWhiteSpace(value))
             {
                 try
@@ -667,8 +404,8 @@ namespace AlRowadERP.UI.Themes
 
         private void SetColorValue(string token, Color color)
         {
-            Button button;
-            if (!_colorButtons.TryGetValue(token, out button))
+            Button button = GetColorButton(token);
+            if (button == null)
                 return;
 
             button.BackColor = color;
@@ -678,13 +415,22 @@ namespace AlRowadERP.UI.Themes
 
         private string GetColorValue(string token)
         {
-            return ColorTranslator.ToHtml(_colorButtons[token].BackColor);
+            return ColorTranslator.ToHtml(GetColorButton(token).BackColor);
+        }
+
+        private Button GetColorButton(string token)
+        {
+            foreach (Button button in GetColorButtons())
+            {
+                if (Convert.ToString(button.Tag) == token)
+                    return button;
+            }
+            return null;
         }
 
         private static Color GetContrastingColor(Color color)
         {
-            double luminance =
-                (0.299 * color.R) + (0.587 * color.G) + (0.114 * color.B);
+            double luminance = (0.299 * color.R) + (0.587 * color.G) + (0.114 * color.B);
             return luminance >= 150 ? Color.Black : Color.White;
         }
 
@@ -693,22 +439,20 @@ namespace AlRowadERP.UI.Themes
             foreach (string key in keys)
             {
                 string value;
-                if (theme.Tokens.TryGetValue(key, out value) &&
-                    !string.IsNullOrWhiteSpace(value))
+                if (theme.Tokens.TryGetValue(key, out value) && !string.IsNullOrWhiteSpace(value))
                     return value;
             }
-
             return null;
         }
 
         private void SelectFont(string family)
         {
-            int index = _fontFamily.Items.IndexOf(family);
+            int index = cmbFontFamily.Items.IndexOf(family);
             if (index < 0)
-                index = _fontFamily.Items.IndexOf("Segoe UI");
-            if (index < 0 && _fontFamily.Items.Count > 0)
+                index = cmbFontFamily.Items.IndexOf("Segoe UI");
+            if (index < 0 && cmbFontFamily.Items.Count > 0)
                 index = 0;
-            _fontFamily.SelectedIndex = index;
+            cmbFontFamily.SelectedIndex = index;
         }
 
         private static void SetNumericValue(NumericUpDown control, string value, decimal fallback)
@@ -724,83 +468,75 @@ namespace AlRowadERP.UI.Themes
 
         private void ClearEditor()
         {
-            _themeName.Clear();
-            _isActive.Checked = false;
-            _defaultStatus.Text = "لا";
-            foreach (string token in _colorButtons.Keys.ToList())
-                SetColorValue(token, Color.White);
+            txtThemeName.Clear();
+            chkIsActive.Checked = false;
+            lblDefaultStatus.Text = "لا";
+            lblDefaultStatus.Tag = false;
+            SetColorValue(ThemeTokens.PrimaryColor, Color.SteelBlue);
+            SetColorValue(ThemeTokens.BackgroundColor, SystemColors.Control);
+            SetColorValue(ThemeTokens.SurfaceColor, Color.White);
+            SetColorValue(ThemeTokens.TextOnPrimary, Color.White);
+            SetColorValue(ThemeTokens.TextPrimary, Color.Black);
             SelectFont("Cairo");
-            _fontSize.Value = 10;
-            _gridRowHeight.Value = 28;
+            numFontSize.Value = 10;
+            numGridRowHeight.Value = 28;
             ApplyPreview();
         }
 
         private void SetEditing(bool editing)
         {
             _isEditing = editing;
-            _themesGrid.Enabled = !editing;
-            _themeName.ReadOnly = !editing;
-            _isActive.Enabled = editing;
-            _fontFamily.Enabled = editing;
-            _fontSize.Enabled = editing;
-            _gridRowHeight.Enabled = editing;
-            foreach (Button button in _colorButtons.Values)
+            themesGrid.Enabled = !editing;
+            txtThemeName.ReadOnly = !editing;
+            chkIsActive.Enabled = editing;
+            cmbFontFamily.Enabled = editing;
+            numFontSize.Enabled = editing;
+            numGridRowHeight.Enabled = editing;
+            foreach (Button button in GetColorButtons())
                 button.Enabled = editing;
 
-            _newButton.Enabled = !editing;
-            _editButton.Enabled = !editing && _selectedThemeId > 0;
-            _saveButton.Enabled = editing;
-            _cancelButton.Enabled = editing;
+            btnNew.Enabled = !editing;
+            btnEdit.Enabled = !editing && _selectedThemeId > 0;
+            btnSave.Enabled = editing;
+            btnCancel.Enabled = editing;
 
-            bool isDefault = _defaultStatus.Tag is bool && (bool)_defaultStatus.Tag;
-            _setDefaultButton.Enabled =
-                !editing && _selectedThemeId > 0 && _isActive.Checked && !isDefault;
+            bool isDefault = lblDefaultStatus.Tag is bool && (bool)lblDefaultStatus.Tag;
+            btnSetDefault.Enabled = !editing && _selectedThemeId > 0 && chkIsActive.Checked && !isDefault;
         }
 
         private void ApplyPreview()
         {
-            Color primary = _colorButtons.ContainsKey(ThemeTokens.PrimaryColor)
-                ? _colorButtons[ThemeTokens.PrimaryColor].BackColor
-                : Color.SteelBlue;
-            Color background = _colorButtons.ContainsKey(ThemeTokens.BackgroundColor)
-                ? _colorButtons[ThemeTokens.BackgroundColor].BackColor
-                : SystemColors.Control;
-            Color surface = _colorButtons.ContainsKey(ThemeTokens.SurfaceColor)
-                ? _colorButtons[ThemeTokens.SurfaceColor].BackColor
-                : Color.White;
-            Color text = _colorButtons.ContainsKey(ThemeTokens.TextPrimary)
-                ? _colorButtons[ThemeTokens.TextPrimary].BackColor
-                : Color.Black;
-            Color buttonText = _colorButtons.ContainsKey(ThemeTokens.TextOnPrimary)
-                ? _colorButtons[ThemeTokens.TextOnPrimary].BackColor
-                : Color.White;
+            Color primary = btnPrimaryColor.BackColor;
+            Color background = btnBackgroundColor.BackColor;
+            Color surface = btnSurfaceColor.BackColor;
+            Color text = btnTextPrimary.BackColor;
+            Color buttonText = btnTextOnPrimary.BackColor;
 
-            _previewPanel.BackColor = background;
-            _previewLabel.ForeColor = text;
-            _previewTextBox.BackColor = surface;
-            _previewTextBox.ForeColor = text;
-            _previewButton.BackColor = primary;
-            _previewButton.ForeColor = buttonText;
+            previewPanel.BackColor = background;
+            lblPreview.ForeColor = text;
+            txtPreview.BackColor = surface;
+            txtPreview.ForeColor = text;
+            btnPreview.BackColor = primary;
+            btnPreview.ForeColor = buttonText;
 
-            if (_fontFamily.SelectedItem != null)
+            if (cmbFontFamily.SelectedItem != null)
             {
                 Font nextFont;
                 try
                 {
-                    nextFont = new Font(
-                        Convert.ToString(_fontFamily.SelectedItem),
-                        (float)_fontSize.Value);
+                    nextFont = new Font(Convert.ToString(cmbFontFamily.SelectedItem),
+                        (float)numFontSize.Value);
                 }
                 catch (ArgumentException)
                 {
-                    nextFont = new Font("Segoe UI", (float)_fontSize.Value);
+                    nextFont = new Font("Segoe UI", (float)numFontSize.Value);
                 }
 
                 Font previousFont = _previewFont;
                 _previewFont = nextFont;
-                _previewLabel.Font = nextFont;
-                _previewTextBox.Font = nextFont;
-                _previewButton.Font = nextFont;
+                lblPreview.Font = nextFont;
+                txtPreview.Font = nextFont;
+                btnPreview.Font = nextFont;
                 if (previousFont != null)
                     previousFont.Dispose();
             }
@@ -829,7 +565,8 @@ namespace AlRowadERP.UI.Themes
 
         private static void ShowError(string message, Exception exception)
         {
-            DatabaseHelper.LogSystemError(exception.Message, exception.StackTrace, "Theme_Manager");
+            AlRowad_ERP.Core.DatabaseHelper.LogSystemError(
+                exception.Message, exception.StackTrace, "Theme_Manager");
             MessageBox.Show(
                 message + Environment.NewLine + exception.Message,
                 "إدارة الثيمات",
