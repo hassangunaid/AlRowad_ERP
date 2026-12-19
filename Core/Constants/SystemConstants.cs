@@ -42,6 +42,7 @@ namespace AlRowad_ERP.Core.Constants
 
         public static class Tables
         {
+            public const string Company_Info = "Company_Info";
             public const string Suppliers = "Suppliers";
             public const string Drivers = "Drivers";
             public const string FinancialPeriods = "Financial_Periods";
@@ -60,7 +61,9 @@ namespace AlRowad_ERP.Core.Constants
             public const string System_Ledger = "System_Ledger";
             public const string Cash_Vouchers = "Cash_Vouchers";
             public const string Cash_Voucher_Details = "Cash_Voucher_Details";
+            public const string Currency_Rates_History = "Currency_Rates_History";
             public const string Customers = "Customers";
+
         }
 
         public static class StoredProcedures

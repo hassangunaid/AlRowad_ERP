@@ -1,5 +1,6 @@
 ﻿using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
+using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data.Reports;
 using AlRowad_ERP.HelpForms;
 using AlRowad_ERP.Models.Reports;
@@ -8,6 +9,7 @@ using AlRowad_ERP.UI.Base;
 using AlRowad_ERP.UI.Controls;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Data;
 using System.Drawing;
 using System.Drawing.Printing;
@@ -18,13 +20,27 @@ using System.Windows.Forms;
 namespace AlRowad_ERP.UI.Reports
 {
     /// <summary>
-    /// شاشة تقرير كشف الحساب (متعدد العملات والتبويبات) - متوافقة مع دستور الرواد ERP المعماري
+    /// شاشة تقرير كشف الحساب (متعدد العملات والتبويبات) - النسخة النهائية المحصّنة
     /// </summary>
     public partial class Frm_AccountStatement : BaseEntryForm
     {
         private readonly ReportAccountRepository _reportRepo;
         private TabControl _tabCurrencies;
         private List<AccountStatementDto> _currentStatementData;
+
+        // لقطة معايير آخر كشف تم تحميله فعلياً لمنع طباعة ترويسة مخالفة للبيانات
+        private string _loadedAccountId = string.Empty;
+        private string _loadedAccountName = string.Empty;
+        private DateTime _loadedFromDate;
+        private DateTime _loadedToDate;
+        private bool _loadedIncludeUnposted;
+        private int _loadedCurrencyId;
+
+        private string _resolvedAccountId = string.Empty;
+        private bool _isBusy = false;
+
+        private bool IsInDesignMode =>
+            LicenseManager.UsageMode == LicenseUsageMode.Designtime || this.DesignMode;
 
         public Frm_AccountStatement()
         {
@@ -50,11 +66,12 @@ namespace AlRowad_ERP.UI.Reports
                 btnPrintOfficial.Click += btnPrintOfficial_Click;
             }
         }
+
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            if (IsInDesignMode) return;
 
-            // 🌟 نقل التركيز الفوري لحقل رقم الحساب وتجاوز TabIndex = 0 الخاص بزر التحديث
             this.BeginInvoke(new Action(() =>
             {
                 if (txtAccountId != null && txtAccountId.CanFocus)
@@ -66,27 +83,28 @@ namespace AlRowad_ERP.UI.Reports
             }));
         }
 
-        // =========================================================
-        // 1. الالتزام بالمادة (1 و 2 و 3 و 5): تهيئة الشاشة وجلب الفترة والعملات عبر المستودع
-        // =========================================================
         protected override async void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
+            if (IsInDesignMode) return;
 
-            // فك القفل عن الشاشة عبر الدالة المركزية لأنها شاشة استعلام (تقرير)
             LockControls(this, false);
 
             if (chkIncludeUnposted != null) chkIncludeUnposted.Checked = true;
             if (dtpTo != null) dtpTo.DateValue = DateTime.Now.Date;
-
             if (txtAccountName != null) txtAccountName.ReadOnly = true;
             if (dgvStatement != null) dgvStatement.ReadOnly = true;
 
             if (txtAccountId != null)
             {
-                txtAccountId.KeyDown -= txtAccountId_KeyDown;
-                txtAccountId.KeyDown += txtAccountId_KeyDown;
-                txtAccountId.Focus();
+                txtAccountId.TextChanged -= txtAccountId_TextChanged;
+                txtAccountId.TextChanged += txtAccountId_TextChanged;
+
+                txtAccountId.Leave -= txtAccountId_Leave;
+                txtAccountId.Leave += txtAccountId_Leave;
+
+                txtAccountId.DoubleClick -= txtAccountId_DoubleClick;
+                txtAccountId.DoubleClick += txtAccountId_DoubleClick;
             }
 
             if (btnLoadData != null)
@@ -95,7 +113,6 @@ namespace AlRowad_ERP.UI.Reports
                 btnLoadData.Click += btnLoadData_Click;
             }
 
-            // جلب تاريخ بداية الفترة المالية وقائمة العملات بشكل غير متزامن
             await InitializeLookupsAsync();
         }
 
@@ -105,12 +122,11 @@ namespace AlRowad_ERP.UI.Reports
             {
                 try
                 {
-                    DateTime startDate = await Task.Run(() => _reportRepo.GetCurrentPeriodStartDate());
-                    dtpFrom.DateValue = startDate;
+                    dtpFrom.DateValue = await _reportRepo.GetCurrentPeriodStartDateAsync();
                 }
                 catch (Exception ex)
                 {
-                    DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "Load_Financial_Period");
+                    GlobalExceptionHandler.LogError(ex, "Frm_AccountStatement.LoadFinancialPeriod");
                     dtpFrom.DateValue = new DateTime(DateTime.Now.Year, 1, 1);
                 }
             }
@@ -129,55 +145,146 @@ namespace AlRowad_ERP.UI.Reports
                 }
                 catch (Exception ex)
                 {
-                    DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "Load_Currencies_Lookup");
+                    GlobalExceptionHandler.LogError(ex, "Frm_AccountStatement.LoadCurrenciesLookup");
                 }
             }
         }
 
-        // =========================================================
-        // 2. التنقل السلس بمفتاح Enter
-        // =========================================================
-        private void txtAccountId_KeyDown(object sender, KeyEventArgs e)
+        #region إدارة الحالة وحماية التداخل والاختصارات
+
+        protected override void LockControls(Control parent, bool isReadOnly)
         {
-            if (e.KeyCode == Keys.Enter)
+            base.LockControls(parent, isReadOnly);
+
+            if (txtAccountName != null) txtAccountName.ReadOnly = true;
+            if (dgvStatement != null)
             {
-                e.Handled = true;
-                e.SuppressKeyPress = true;
-                SendKeys.Send("{TAB}");
+                dgvStatement.ReadOnly = true;
+                dgvStatement.Enabled = !isReadOnly;
+            }
+
+            if (_tabCurrencies != null)
+                _tabCurrencies.Enabled = !isReadOnly;
+
+            SetActionButtonsEnabled(!isReadOnly);
+        }
+
+        private void SetActionButtonsEnabled(bool enabled)
+        {
+            if (btnLoadData != null) btnLoadData.Enabled = enabled;
+            if (btnPrintGrid != null) btnPrintGrid.Enabled = enabled;
+            if (btnPrintOfficial != null) btnPrintOfficial.Enabled = enabled;
+        }
+
+        private void txtAccountId_TextChanged(object sender, EventArgs e)
+        {
+            string current = txtAccountId?.Text?.Trim() ?? string.Empty;
+            if (!string.Equals(current, _resolvedAccountId, StringComparison.OrdinalIgnoreCase))
+            {
+                if (txtAccountName != null) txtAccountName.Clear();
             }
         }
 
-        // =========================================================
-        // 3. الالتزام بالمادة (1 و 5): العملية السيادية F9 عبر المستودع بدون SQL مباشر
-        // =========================================================
-        internal override void OnF9Pressed()
+        private async void txtAccountId_Leave(object sender, EventArgs e)
         {
-            base.OnF9Pressed();
+            if (_isBusy || IsInDesignMode) return;
+            await ResolveManualAccountIdAsync(showNotFoundMessage: false);
+        }
 
-            Control currentActiveControl = GetActiveControlDeep(this);
+        private void txtAccountId_DoubleClick(object sender, EventArgs e)
+        {
+            if (!_isBusy) OpenAccountSearch();
+        }
 
-            if (currentActiveControl != null && currentActiveControl.Name == "txtAccountId")
+        private async Task<bool> ResolveManualAccountIdAsync(bool showNotFoundMessage)
+        {
+            string enteredId = txtAccountId?.Text?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(enteredId))
+            {
+                _resolvedAccountId = string.Empty;
+                if (txtAccountName != null) txtAccountName.Clear();
+                return false;
+            }
+
+            if (string.Equals(enteredId, _resolvedAccountId, StringComparison.OrdinalIgnoreCase) &&
+                !string.IsNullOrWhiteSpace(txtAccountName?.Text))
+            {
+                return true;
+            }
+
+            try
+            {
+                var info = await _reportRepo.GetAccountInfoAsync(enteredId);
+                if (info.Exists)
+                {
+                    _resolvedAccountId = info.AccId;
+                    txtAccountId.Text = info.AccId;
+                    if (txtAccountName != null)
+                        txtAccountName.Text = info.IsStopped ? $"{info.AccName} (موقوف)" : info.AccName;
+                    return true;
+                }
+
+                _resolvedAccountId = string.Empty;
+                if (txtAccountName != null) txtAccountName.Clear();
+
+                if (showNotFoundMessage)
+                {
+                    MessageBox.Show($"رقم الحساب [{enteredId}] غير موجود في دليل الحسابات (اضغط F9 للبحث).",
+                                    "تحقق من الحساب", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txtAccountId?.Focus();
+                    txtAccountId?.SelectAll();
+                }
+
+                return false;
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.LogError(ex, "Frm_AccountStatement.ResolveManualAccountIdAsync");
+                return false;
+            }
+        }
+
+        private void OpenAccountSearch()
+        {
+            try
             {
                 string accountQuery = _reportRepo.GetAccountsLookupQuery();
-
-                using (var searchForm = new UniversalSearchForm("دليل الحسابات", accountQuery))
+                using (var searchForm = new UniversalSearchForm("دليل الحسابات (F9)", accountQuery))
                 {
-                    if (searchForm.ShowDialog() == DialogResult.OK)
+                    if (searchForm.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(searchForm.المعرف_المختار))
                     {
-                        txtAccountId.Text = searchForm.المعرف_المختار;
-                        txtAccountName.Text = searchForm.الاسم_المختار;
+                        _resolvedAccountId = searchForm.المعرف_المختار.Trim();
+                        txtAccountId.Text = _resolvedAccountId;
+                        txtAccountName.Text = searchForm.الاسم_المختار?.Trim() ?? string.Empty;
 
                         if (dtpFrom != null) dtpFrom.Focus();
                     }
                 }
             }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.LogError(ex, "Frm_AccountStatement.OpenAccountSearch");
+                MessageBox.Show($"حدث خطأ أثناء فتح دليل الحسابات: {ex.Message}", "نظام الرواد", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
-        // =========================================================
-        // 4. التقاط المفاتيح وتوجيه F9 للدالة السيادية الموحدة
-        // =========================================================
+        internal override void OnF9Pressed()
+        {
+            base.OnF9Pressed();
+
+            if (_isBusy) return;
+
+            Control currentActiveControl = GetActiveControlDeep(this);
+            if (currentActiveControl != null && currentActiveControl.Name == "txtAccountId")
+            {
+                OpenAccountSearch();
+            }
+        }
+
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            if (_isBusy) return true;
+
             Control currentActiveControl = GetActiveControlDeep(this);
 
             if (keyData == Keys.F9 && currentActiveControl != null && currentActiveControl.Name == "txtAccountId")
@@ -186,9 +293,15 @@ namespace AlRowad_ERP.UI.Reports
                 return true;
             }
 
+            if (keyData == Keys.F5)
+            {
+                btnLoadData_Click(this, EventArgs.Empty);
+                return true;
+            }
+
             if (keyData == Keys.Enter && currentActiveControl != null && currentActiveControl.Name == "txtAccountId")
             {
-                SendKeys.Send("{TAB}");
+                this.SelectNextControl(currentActiveControl, true, true, true, true);
                 return true;
             }
 
@@ -197,7 +310,7 @@ namespace AlRowad_ERP.UI.Reports
 
         private Control GetActiveControlDeep(ContainerControl container)
         {
-            Control activeControl = container.ActiveControl;
+            Control activeControl = container?.ActiveControl;
             while (activeControl is ContainerControl nestedContainer)
             {
                 activeControl = nestedContainer.ActiveControl;
@@ -205,38 +318,101 @@ namespace AlRowad_ERP.UI.Reports
             return activeControl;
         }
 
-        // =========================================================
-        // 5. الالتزام بالمادة (2 و 3): جلب البيانات غير المتزامن وتقسيم التبويبات حسب العملة
-        // =========================================================
+        #endregion
+
+        #region جلب البيانات وتبويبات العملات
+
+        private int GetSelectedCurrencyId()
+        {
+            if (cmbCurrency != null && cmbCurrency.SelectedValue != null &&
+                !(cmbCurrency.SelectedValue is DataRowView) &&
+                int.TryParse(cmbCurrency.SelectedValue.ToString(), out int currId) && currId > 0)
+            {
+                return currId;
+            }
+            return 0;
+        }
+
+        private bool HasUnappliedFilterChanges()
+        {
+            if (_currentStatementData == null || _currentStatementData.Count == 0)
+                return false;
+
+            string uiAccId = txtAccountId?.Text?.Trim() ?? string.Empty;
+            DateTime uiFrom = dtpFrom != null ? dtpFrom.DateValue.Date : DateTime.MinValue;
+            DateTime uiTo = dtpTo != null ? dtpTo.DateValue.Date : DateTime.MinValue;
+            bool uiUnposted = chkIncludeUnposted != null && chkIncludeUnposted.Checked;
+            int uiCurId = GetSelectedCurrencyId();
+
+            return !string.Equals(uiAccId, _loadedAccountId, StringComparison.OrdinalIgnoreCase) ||
+                   uiFrom != _loadedFromDate ||
+                   uiTo != _loadedToDate ||
+                   uiUnposted != _loadedIncludeUnposted ||
+                   uiCurId != _loadedCurrencyId;
+        }
+
         private async void btnLoadData_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(txtAccountId.Text))
+            if (_isBusy) return;
+
+            string enteredAccId = txtAccountId?.Text?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(enteredAccId))
             {
-                MessageBox.Show("يرجى اختيار الحساب المراد عرض كشفه.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("يرجى اختيار الحساب المراد عرض كشفه (اضغط F9).", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtAccountId?.Focus();
                 return;
             }
 
+            DateTime fromDate = dtpFrom != null ? dtpFrom.DateValue.Date : new DateTime(DateTime.Now.Year, 1, 1);
+            DateTime toDate = dtpTo != null ? dtpTo.DateValue.Date : DateTime.Now.Date;
+
+            if (fromDate > toDate)
+            {
+                MessageBox.Show("تاريخ «من» لا يمكن أن يكون أكبر من تاريخ «إلى».", "تحقق من الفترة", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                dtpFrom?.Focus();
+                return;
+            }
+
+            _isBusy = true;
             LockControls(this, true);
+            this.UseWaitCursor = true;
+
             try
             {
-                int? selectedCurrencyId = null;
-                if (cmbCurrency != null && cmbCurrency.SelectedValue != null &&
-                    int.TryParse(cmbCurrency.SelectedValue.ToString(), out int currId) && currId > 0)
+                // التحقق من الحساب وجلب اسمه الحقيقي قبل تنفيذ الإجراء المخزّن
+                bool validAccount = await ResolveManualAccountIdAsync(showNotFoundMessage: true);
+                if (!validAccount)
                 {
-                    selectedCurrencyId = currId;
+                    _currentStatementData = null;
+                    ClearStatementDisplay();
+                    return;
                 }
 
+                int selectedCur = GetSelectedCurrencyId();
+                int? selectedCurrencyId = selectedCur > 0 ? selectedCur : (int?)null;
+                bool includeUnposted = chkIncludeUnposted != null && chkIncludeUnposted.Checked;
+
                 _currentStatementData = await _reportRepo.GetStatementAsync(
-                    txtAccountId.Text.Trim(),
-                    dtpFrom.DateValue,
-                    dtpTo.DateValue,
-                    chkIncludeUnposted.Checked,
+                    _resolvedAccountId,
+                    fromDate,
+                    toDate,
+                    includeUnposted,
                     selectedCurrencyId);
+
+                // تثبيت لقطة المعايير المحمّلة فعلياً لمطابقة الطباعة 100%
+                _loadedAccountId = _resolvedAccountId;
+                _loadedAccountName = (_currentStatementData != null && _currentStatementData.Count > 0 &&
+                                      !string.IsNullOrWhiteSpace(_currentStatementData[0].AccountName))
+                    ? _currentStatementData[0].AccountName
+                    : (txtAccountName?.Text?.Trim() ?? string.Empty);
+                _loadedFromDate = fromDate;
+                _loadedToDate = toDate;
+                _loadedIncludeUnposted = includeUnposted;
+                _loadedCurrencyId = selectedCur;
 
                 dgvStatement.DataSource = _currentStatementData;
                 SetupDataGridViewFormatting(dgvStatement);
 
-                // تقسيم العرض في الشاشة إلى تبويبات مستقلة لكل عملة
                 BindStatementByCurrencyTabs(_currentStatementData);
 
                 if (_currentStatementData == null || _currentStatementData.Count == 0)
@@ -244,22 +420,49 @@ namespace AlRowad_ERP.UI.Reports
                     MessageBox.Show("لا توجد حركات مالية لهذا الحساب في الفترة المحددة.", "معلومة", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
             }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "تحقق من المعايير", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
             catch (Exception ex)
             {
-                DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "Frm_AccountStatement_btnLoadData");
-                MessageBox.Show($"حدث خطأ أثناء جلب البيانات: {ex.Message}", "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                GlobalExceptionHandler.LogError(ex, "Frm_AccountStatement.btnLoadData");
+                MessageBox.Show($"حدث خطأ أثناء جلب بيانات كشف الحساب: {ex.Message}", "نظام الرواد", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {
+                this.UseWaitCursor = false;
+                _isBusy = false;
                 LockControls(this, false);
-                if (txtAccountName != null) txtAccountName.ReadOnly = true;
-                if (dgvStatement != null) dgvStatement.ReadOnly = true;
             }
         }
 
-        // =========================================================
-        // 6. محرك التبويبات الديناميكي (TabControl) لتقسيم الجريد حسب العملة
-        // =========================================================
+        private void ClearStatementDisplay()
+        {
+            if (dgvStatement != null) dgvStatement.DataSource = null;
+            DisposeTabPages();
+        }
+
+        private void DisposeTabPages()
+        {
+            if (_tabCurrencies == null || _tabCurrencies.IsDisposed) return;
+
+            _tabCurrencies.SuspendLayout();
+            try
+            {
+                while (_tabCurrencies.TabPages.Count > 0)
+                {
+                    TabPage page = _tabCurrencies.TabPages[0];
+                    _tabCurrencies.TabPages.RemoveAt(0);
+                    page.Dispose();
+                }
+            }
+            finally
+            {
+                _tabCurrencies.ResumeLayout();
+            }
+        }
+
         private void BindStatementByCurrencyTabs(List<AccountStatementDto> allData)
         {
             if (_tabCurrencies == null)
@@ -279,92 +482,91 @@ namespace AlRowad_ERP.UI.Reports
                 parentContainer.Controls.Add(_tabCurrencies);
                 _tabCurrencies.BringToFront();
 
-                // إخفاء الجريد الأصلي واستخدامه كمرجع قياسي
                 dgvStatement.Visible = false;
             }
 
-            _tabCurrencies.SuspendLayout();
-            _tabCurrencies.TabPages.Clear();
+            DisposeTabPages();
 
             if (allData == null || allData.Count == 0)
+                return;
+
+            string numFmt = SystemConstants.Formatting.DefaultCurrencyFormat;
+            _tabCurrencies.SuspendLayout();
+            try
+            {
+                var currencyGroups = allData.GroupBy(x => new { x.Currency_ID, x.Currency_Name });
+
+                foreach (var group in currencyGroups)
+                {
+                    string currencyTitle = !string.IsNullOrWhiteSpace(group.Key.Currency_Name)
+                        ? group.Key.Currency_Name
+                        : "محلي";
+
+                    var groupItems = group.ToList();
+                    var summaryItem = groupItems.First();
+
+                    TabPage tabPage = new TabPage(
+                        $"{currencyTitle}  ({summaryItem.Final_Balance.ToString(numFmt)} {summaryItem.Balance_Type_Text})")
+                    {
+                        BackColor = Color.White,
+                        Padding = new Padding(4),
+                        Tag = currencyTitle
+                    };
+
+                    var dgvCurrency = new AlRowadDataGridView
+                    {
+                        Dock = DockStyle.Fill,
+                        ReadOnly = true,
+                        AllowUserToAddRows = false,
+                        AllowUserToDeleteRows = false,
+                        AllowUserToOrderColumns = true,
+                        BackgroundColor = dgvStatement.BackgroundColor,
+                        BorderStyle = dgvStatement.BorderStyle,
+                        CellBorderStyle = dgvStatement.CellBorderStyle,
+                        ColumnHeadersBorderStyle = dgvStatement.ColumnHeadersBorderStyle,
+                        ColumnHeadersDefaultCellStyle = dgvStatement.ColumnHeadersDefaultCellStyle.Clone(),
+                        EnableHeadersVisualStyles = false,
+                        RightToLeft = RightToLeft.Yes,
+                        RowHeadersVisible = false,
+                        SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                        DataSource = groupItems
+                    };
+
+                    SetupDataGridViewFormatting(dgvCurrency);
+
+                    Panel pnlSummary = new Panel
+                    {
+                        Dock = DockStyle.Bottom,
+                        Height = 40,
+                        BackColor = Color.AliceBlue,
+                        BorderStyle = BorderStyle.FixedSingle
+                    };
+
+                    Label lblSummary = new Label
+                    {
+                        Dock = DockStyle.Fill,
+                        TextAlign = ContentAlignment.MiddleRight,
+                        Font = new Font("Arial", 10, FontStyle.Bold),
+                        ForeColor = Color.DarkBlue,
+                        Padding = new Padding(0, 0, 10, 0),
+                        Text = $"إجمالي المدين: {summaryItem.Total_Debit.ToString(numFmt)}   |   " +
+                               $"إجمالي الدائن: {summaryItem.Total_Credit.ToString(numFmt)}   |   " +
+                               $"الرصيد ({summaryItem.Balance_Type_Text}): {summaryItem.Final_Balance.ToString(numFmt)} {currencyTitle} — {summaryItem.Amount_In_Words}"
+                    };
+
+                    pnlSummary.Controls.Add(lblSummary);
+                    tabPage.Controls.Add(dgvCurrency);
+                    tabPage.Controls.Add(pnlSummary);
+
+                    _tabCurrencies.TabPages.Add(tabPage);
+                }
+            }
+            finally
             {
                 _tabCurrencies.ResumeLayout();
-                return;
             }
-
-            var currencyGroups = allData.GroupBy(x => new { x.Currency_ID, x.Currency_Name });
-
-            foreach (var group in currencyGroups)
-            {
-                string currencyTitle = !string.IsNullOrWhiteSpace(group.Key.Currency_Name)
-                    ? group.Key.Currency_Name
-                    : "محلي";
-
-                var groupItems = group.ToList();
-                var summaryItem = groupItems.First();
-
-                TabPage tabPage = new TabPage($"{currencyTitle}  ({summaryItem.Final_Balance:#,##0.00} {summaryItem.Balance_Type_Text})")
-                {
-                    BackColor = Color.White,
-                    Padding = new Padding(4),
-                    Tag = currencyTitle
-                };
-
-                AlRowad_ERP.UI.Controls.AlRowadDataGridView dgvCurrency = new AlRowad_ERP.UI.Controls.AlRowadDataGridView
-                {
-                    Dock = DockStyle.Fill,
-                    ReadOnly = true,
-                    AllowUserToAddRows = false,
-                    AllowUserToDeleteRows = false,
-                    AllowUserToOrderColumns = true,
-                    BackgroundColor = dgvStatement.BackgroundColor,
-                    BorderStyle = dgvStatement.BorderStyle,
-                    CellBorderStyle = dgvStatement.CellBorderStyle,
-                    ColumnHeadersBorderStyle = dgvStatement.ColumnHeadersBorderStyle,
-                    ColumnHeadersDefaultCellStyle = dgvStatement.ColumnHeadersDefaultCellStyle.Clone(),
-                    EnableHeadersVisualStyles = false,
-                    RightToLeft = RightToLeft.Yes,
-                    RowHeadersVisible = false,
-                    SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-                    DataSource = groupItems
-                };
-
-                SetupDataGridViewFormatting(dgvCurrency);
-
-                // شريط الخلاصة الختامية والتفقيط أسفل كل تبويب عملة
-                Panel pnlSummary = new Panel
-                {
-                    Dock = DockStyle.Bottom,
-                    Height = 40,
-                    BackColor = Color.AliceBlue,
-                    BorderStyle = BorderStyle.FixedSingle
-                };
-
-                Label lblSummary = new Label
-                {
-                    Dock = DockStyle.Fill,
-                    TextAlign = ContentAlignment.MiddleRight,
-                    Font = new Font("Arial", 10, FontStyle.Bold),
-                    ForeColor = Color.DarkBlue,
-                    Padding = new Padding(0, 0, 10, 0),
-                    Text = $"إجمالي المدين: {summaryItem.Total_Debit:#,##0.00}   |   " +
-                           $"إجمالي الدائن: {summaryItem.Total_Credit:#,##0.00}   |   " +
-                           $"الرصيد ({summaryItem.Balance_Type_Text}): {summaryItem.Final_Balance:#,##0.00} {currencyTitle} — {summaryItem.Amount_In_Words}"
-                };
-
-                pnlSummary.Controls.Add(lblSummary);
-                tabPage.Controls.Add(dgvCurrency);
-                tabPage.Controls.Add(pnlSummary);
-
-                _tabCurrencies.TabPages.Add(tabPage);
-            }
-
-            _tabCurrencies.ResumeLayout();
         }
 
-        // =========================================================
-        // 7. إعداد وتنسيق الجريد بالسياسة الموحدة للأرقام والتواريخ
-        // =========================================================
         private void SetupDataGridViewFormatting(DataGridView grid)
         {
             if (grid == null || grid.Columns.Count == 0) return;
@@ -380,7 +582,7 @@ namespace AlRowad_ERP.UI.Reports
             {
                 grid.Columns["Trans_Date"].HeaderText = "التاريخ";
                 grid.Columns["Trans_Date"].Width = 120;
-                grid.Columns["Trans_Date"].DefaultCellStyle.Format = "yyyy-MM-dd";
+                grid.Columns["Trans_Date"].DefaultCellStyle.Format = "yyyy/MM/dd";
                 grid.Columns["Trans_Date"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
                 grid.Columns["Trans_Date"].DisplayIndex = 0;
             }
@@ -444,9 +646,6 @@ namespace AlRowad_ERP.UI.Reports
             grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
         }
 
-        /// <summary>
-        /// الحصول على الشبكة النشطة حالياً (من التبويب المفتوح أو الشبكة الافتراضية)
-        /// </summary>
         private DataGridView GetActiveCurrencyGrid(out string activeCurrencyName)
         {
             activeCurrencyName = "كافة العملات";
@@ -459,256 +658,334 @@ namespace AlRowad_ERP.UI.Reports
             return dgvStatement;
         }
 
-        // =========================================================
-        // 8. طباعة الشبكة المرنة (تطبع شبكة التبويب النشط مع عملته وخلاصته)
-        // =========================================================
+        private bool ConfirmPrintIfFiltersChanged()
+        {
+            if (!HasUnappliedFilterChanges())
+                return true;
+
+            DialogResult answer = MessageBox.Show(
+                $"تنبيه: لقد قمت بتغيير معايير البحث دون الضغط على «تحديث».\n\n" +
+                $"البيانات الجاهزة للطباعة حالياً تخص الحساب:\n" +
+                $"• {_loadedAccountId} - {_loadedAccountName}\n" +
+                $"• الفترة: من {_loadedFromDate:yyyy/MM/dd} إلى {_loadedToDate:yyyy/MM/dd}\n\n" +
+                $"هل تريد طباعة هذه البيانات المحمّلة كما هي؟ (اختر «لا» للرجوع والضغط على تحديث أولاً).",
+                "تحقق من مطابقة بيانات الطباعة",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button2);
+
+            return answer == DialogResult.Yes;
+        }
+
+        #endregion
+
+        #region طباعة الشبكة المرنة (محمية بالكامل ضد تسريب GDI+ واقتصاص النصوص)
+
         private void btnPrintGrid_Click(object sender, EventArgs e)
         {
+            if (_isBusy) return;
+
             DataGridView targetGrid = GetActiveCurrencyGrid(out string activeCurrencyName);
 
             if (targetGrid == null || targetGrid.Rows.Count == 0)
             {
-                MessageBox.Show("لا توجد بيانات في الشبكة لطباعتها. يرجى تحديث البيانات أولاً.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("لا توجد بيانات في الشبكة لطباعتها. يرجى الضغط على «تحديث» أولاً.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
+            if (!ConfirmPrintIfFiltersChanged())
+                return;
+
+            var visibleCols = targetGrid.Columns.Cast<DataGridViewColumn>()
+                .Where(c => c.Visible && c.Width > 0)
+                .OrderBy(c => c.DisplayIndex)
+                .ToList();
+
+            if (visibleCols.Count == 0)
+            {
+                MessageBox.Show("لا توجد أعمدة مرئية للطباعة.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            string numFmt = SystemConstants.Formatting.DefaultCurrencyFormat;
+            string printUser = SystemConstants.CurrentUser?.FullName ?? SystemConstants.CurrentUser?.Username ?? "System";
+
             try
             {
-                PrintDocument printDocument = new PrintDocument();
-                int currentRow = 0;
-
-                printDocument.PrintPage += (s, ev) =>
+                using (var printDocument = new PrintDocument())
                 {
-                    float leftMargin = ev.MarginBounds.Left;
-                    float topMargin = ev.MarginBounds.Top;
-                    float rightMargin = ev.MarginBounds.Right;
-                    float currentY = topMargin + 10;
+                    int currentRow = 0;
+                    int pageNumber = 0;
+                    bool summaryPrinted = false;
 
-                    StringFormat rtlFormat = new StringFormat
+                    printDocument.DocumentName = $"كشف حساب - {_loadedAccountId} ({activeCurrencyName})";
+
+                    printDocument.BeginPrint += (s, ev) =>
                     {
-                        FormatFlags = StringFormatFlags.DirectionRightToLeft
+                        currentRow = 0;
+                        pageNumber = 0;
+                        summaryPrinted = false;
                     };
 
-                    // 1. ترويسة التقرير الرئيسية
-                    Font titleFont = new Font("Arial", 14, FontStyle.Bold);
-                    ev.Graphics.DrawString($"كشف حساب تفصيلي ({activeCurrencyName}) - نظام الرواد ERP", titleFont, Brushes.DarkBlue, rightMargin, currentY, rtlFormat);
-                    currentY += 35;
-
-                    // 2. ترويسة معلومات الحساب
-                    Font infoFont = new Font("Arial", 10, FontStyle.Bold);
-                    string accountInfo = $"رقم الحساب: {txtAccountId.Text}    |    اسم الحساب: {txtAccountName.Text}    |    العملة: {activeCurrencyName}";
-                    ev.Graphics.DrawString(accountInfo, infoFont, Brushes.Black, rightMargin, currentY, rtlFormat);
-                    currentY += 25;
-
-                    Font subInfoFont = new Font("Arial", 9, FontStyle.Regular);
-                    string periodInfo = $"الفترة من: {dtpFrom.Text} إلى: {dtpTo.Text}";
-                    ev.Graphics.DrawString(periodInfo, subInfoFont, Brushes.Gray, rightMargin, currentY, rtlFormat);
-                    currentY += 35;
-
-                    // 3. جلب الأعمدة المرئية مرتبة حسب الشاشة
-                    var visibleCols = targetGrid.Columns.Cast<DataGridViewColumn>()
-                        .Where(c => c.Visible)
-                        .OrderBy(c => c.DisplayIndex)
-                        .ToList();
-
-                    float totalColsWidth = visibleCols.Sum(c => c.Width);
-                    float availableWidth = rightMargin - leftMargin;
-                    float scaleFactor = availableWidth / totalColsWidth;
-
-                    Dictionary<int, float> colXPositions = new Dictionary<int, float>();
-                    Dictionary<int, float> colWidths = new Dictionary<int, float>();
-
-                    float activeX = rightMargin;
-                    foreach (var col in visibleCols)
+                    printDocument.PrintPage += (s, ev) =>
                     {
-                        float adjustedWidth = col.Width * scaleFactor;
-                        activeX -= adjustedWidth;
-                        colXPositions[col.Index] = activeX;
-                        colWidths[col.Index] = adjustedWidth;
-                    }
+                        pageNumber++;
+                        float leftMargin = ev.MarginBounds.Left;
+                        float topMargin = ev.MarginBounds.Top;
+                        float rightMargin = ev.MarginBounds.Right;
+                        float footerTop = ev.MarginBounds.Bottom - 22f;
+                        float currentY = topMargin + 5f;
 
-                    // 4. رسم رؤوس الأعمدة
-                    Font headerFont = new Font("Arial", 9, FontStyle.Bold);
-                    Brush headerBrush = new SolidBrush(Color.LightGray);
-                    Pen borderPen = new Pen(Color.Black, 1);
-
-                    foreach (var col in visibleCols)
-                    {
-                        float colX = colXPositions[col.Index];
-                        float colW = colWidths[col.Index];
-
-                        ev.Graphics.FillRectangle(headerBrush, colX, currentY, colW, 25);
-                        ev.Graphics.DrawRectangle(borderPen, colX, currentY, colW, 25);
-
-                        ev.Graphics.DrawString(col.HeaderText, headerFont, Brushes.Black,
-                            new RectangleF(colX, currentY + 4, colW, 20),
-                            new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center });
-                    }
-                    currentY += 25;
-
-                    // 5. رسم صفوف البيانات
-                    Font rowFont = new Font("Arial", 9, FontStyle.Regular);
-                    Pen cellPen = new Pen(Color.Silver, 1);
-                    float lineHeight = 25;
-
-                    while (currentRow < targetGrid.Rows.Count)
-                    {
-                        DataGridViewRow row = targetGrid.Rows[currentRow];
-
-                        foreach (var col in visibleCols)
+                        using (var rtlFormat = new StringFormat { FormatFlags = StringFormatFlags.DirectionRightToLeft })
+                        using (var centerFormat = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                        using (var nearCellFormat = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.DirectionRightToLeft })
+                        using (var farCellFormat = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center })
+                        using (var titleFont = new Font("Arial", 14, FontStyle.Bold))
+                        using (var infoFont = new Font("Arial", 10, FontStyle.Bold))
+                        using (var subInfoFont = new Font("Arial", 9, FontStyle.Regular))
+                        using (var headerFont = new Font("Arial", 9, FontStyle.Bold))
+                        using (var rowFont = new Font("Arial", 9, FontStyle.Regular))
+                        using (var headerBrush = new SolidBrush(Color.LightGray))
+                        using (var borderPen = new Pen(Color.Black, 1))
+                        using (var cellPen = new Pen(Color.Silver, 1))
                         {
-                            float colX = colXPositions[col.Index];
-                            float colW = colWidths[col.Index];
+                            // 1. ترويسة التقرير (تقرأ حصراً من اللقطة المحمّلة فعلياً)
+                            ev.Graphics.DrawString(
+                                $"كشف حساب تفصيلي ({activeCurrencyName}) - نظام الرواد ERP",
+                                titleFont, Brushes.DarkBlue, rightMargin, currentY, rtlFormat);
+                            currentY += 32f;
 
-                            object rawVal = row.Cells[col.Index].Value;
-                            string cellValue = string.Empty;
+                            string statusLabel = _loadedIncludeUnposted ? "شامل قبل الترحيل" : "المرحّل فقط";
+                            string accountInfo = $"رقم الحساب: {_loadedAccountId}    |    اسم الحساب: {_loadedAccountName}    |    العملة: {activeCurrencyName}";
+                            ev.Graphics.DrawString(accountInfo, infoFont, Brushes.Black, rightMargin, currentY, rtlFormat);
+                            currentY += 22f;
 
-                            if (rawVal is DateTime dt)
+                            string periodInfo = $"الفترة من: {_loadedFromDate:yyyy/MM/dd} إلى: {_loadedToDate:yyyy/MM/dd}    |    الوضع: {statusLabel}";
+                            ev.Graphics.DrawString(periodInfo, subInfoFont, Brushes.DimGray, rightMargin, currentY, rtlFormat);
+                            currentY += 28f;
+
+                            // 2. حساب عرض ومواقع الأعمدة المرئية
+                            float totalColsWidth = visibleCols.Sum(c => c.Width);
+                            float availableWidth = rightMargin - leftMargin;
+                            float scaleFactor = totalColsWidth > 0 ? (availableWidth / totalColsWidth) : 1f;
+
+                            var colXPositions = new Dictionary<int, float>(visibleCols.Count);
+                            var colWidths = new Dictionary<int, float>(visibleCols.Count);
+
+                            float activeX = rightMargin;
+                            foreach (var col in visibleCols)
                             {
-                                cellValue = dt.ToString("yyyy-MM-dd");
+                                float adjustedWidth = col.Width * scaleFactor;
+                                activeX -= adjustedWidth;
+                                colXPositions[col.Index] = activeX;
+                                colWidths[col.Index] = adjustedWidth;
                             }
-                            else if (rawVal is decimal decVal)
+
+                            // 3. رسم رؤوس الأعمدة عند وجود سطور للطباعة
+                            if (currentRow < targetGrid.Rows.Count)
                             {
-                                cellValue = decVal.ToString(SystemConstants.Formatting.DefaultCurrencyFormat);
+                                const float headerHeight = 26f;
+                                foreach (var col in visibleCols)
+                                {
+                                    float colX = colXPositions[col.Index];
+                                    float colW = colWidths[col.Index];
+
+                                    ev.Graphics.FillRectangle(headerBrush, colX, currentY, colW, headerHeight);
+                                    ev.Graphics.DrawRectangle(borderPen, colX, currentY, colW, headerHeight);
+                                    ev.Graphics.DrawString(col.HeaderText, headerFont, Brushes.Black,
+                                        new RectangleF(colX + 2, currentY + 2, colW - 4, headerHeight - 4), centerFormat);
+                                }
+                                currentY += headerHeight;
                             }
-                            else if (rawVal != null)
+
+                            // 4. رسم صفوف البيانات بارتفاع ديناميكي يمنع اقتصاص عمود البيان
+                            int rowsDrawnOnPage = 0;
+                            while (currentRow < targetGrid.Rows.Count)
                             {
-                                cellValue = rawVal.ToString();
+                                DataGridViewRow row = targetGrid.Rows[currentRow];
+                                var formattedValues = new Dictionary<int, string>(visibleCols.Count);
+                                float dynamicRowHeight = 24f;
+
+                                foreach (var col in visibleCols)
+                                {
+                                    string cellText = FormatCellValueForPrint(row.Cells[col.Index].Value, numFmt);
+                                    formattedValues[col.Index] = cellText;
+
+                                    float colW = Math.Max(10f, colWidths[col.Index] - 6f);
+                                    SizeF measured = ev.Graphics.MeasureString(cellText, rowFont, (int)Math.Ceiling(colW));
+                                    float neededH = measured.Height + 8f;
+                                    if (neededH > dynamicRowHeight) dynamicRowHeight = neededH;
+                                }
+
+                                if (currentY + dynamicRowHeight > footerTop && rowsDrawnOnPage > 0)
+                                {
+                                    DrawPrintFooter(ev.Graphics, subInfoFont, leftMargin, rightMargin, footerTop, pageNumber, printUser, rtlFormat);
+                                    ev.HasMorePages = true;
+                                    return;
+                                }
+
+                                foreach (var col in visibleCols)
+                                {
+                                    float colX = colXPositions[col.Index];
+                                    float colW = colWidths[col.Index];
+
+                                    ev.Graphics.DrawRectangle(cellPen, colX, currentY, colW, dynamicRowHeight);
+
+                                    StringFormat fmt = nearCellFormat;
+                                    if (col.Name == "Debit" || col.Name == "Credit" || col.Name == "Running_Balance")
+                                        fmt = farCellFormat;
+                                    else if (col.Name == "Trans_Date" || col.Name == "Source_ID" || col.Name == "Post_Status" || col.Name == "Currency_Name")
+                                        fmt = centerFormat;
+
+                                    ev.Graphics.DrawString(
+                                        formattedValues[col.Index],
+                                        rowFont,
+                                        Brushes.Black,
+                                        new RectangleF(colX + 3, currentY + 2, colW - 6, dynamicRowHeight - 4),
+                                        fmt);
+                                }
+
+                                currentY += dynamicRowHeight;
+                                currentRow++;
+                                rowsDrawnOnPage++;
                             }
 
-                            ev.Graphics.DrawRectangle(cellPen, colX, currentY, colW, lineHeight);
-
-                            StringAlignment alignment = StringAlignment.Near;
-                            if (col.Name == "Debit" || col.Name == "Credit" || col.Name == "Running_Balance")
-                                alignment = StringAlignment.Far;
-                            else if (col.Name == "Trans_Date" || col.Name == "Source_ID" || col.Name == "Post_Status" || col.Name == "Currency_Name")
-                                alignment = StringAlignment.Center;
-
-                            StringFormat cellFormat = new StringFormat
+                            // 5. رسم خلاصة العملة والتفقيط أسفل الجدول (مع حماية التجاوز لصفحة جديدة)
+                            if (!summaryPrinted && targetGrid.DataSource is List<AccountStatementDto> tabList && tabList.Count > 0)
                             {
-                                Alignment = alignment,
-                                LineAlignment = StringAlignment.Center
-                            };
+                                const float summaryBlockHeight = 58f;
+                                if (currentY + summaryBlockHeight > footerTop)
+                                {
+                                    DrawPrintFooter(ev.Graphics, subInfoFont, leftMargin, rightMargin, footerTop, pageNumber, printUser, rtlFormat);
+                                    ev.HasMorePages = true;
+                                    return;
+                                }
 
-                            ev.Graphics.DrawString(cellValue, rowFont, Brushes.Black,
-                                new RectangleF(colX + 2, currentY, colW - 4, lineHeight), cellFormat);
+                                var summary = tabList.First();
+                                currentY += 10f;
+                                string summaryLine =
+                                    $"إجمالي المدين: {summary.Total_Debit.ToString(numFmt)}  |  " +
+                                    $"إجمالي الدائن: {summary.Total_Credit.ToString(numFmt)}  |  " +
+                                    $"الرصيد ({summary.Balance_Type_Text}): {summary.Final_Balance.ToString(numFmt)} {summary.Currency_Name}";
+
+                                ev.Graphics.DrawString(summaryLine, infoFont, Brushes.DarkBlue, rightMargin, currentY, rtlFormat);
+                                currentY += 22f;
+                                ev.Graphics.DrawString($"المبلغ كتابةً: {summary.Amount_In_Words}", infoFont, Brushes.DarkRed, rightMargin, currentY, rtlFormat);
+                                summaryPrinted = true;
+                            }
+
+                            DrawPrintFooter(ev.Graphics, subInfoFont, leftMargin, rightMargin, footerTop, pageNumber, printUser, rtlFormat);
+                            ev.HasMorePages = false;
                         }
+                    };
 
-                        currentY += lineHeight;
-                        currentRow++;
-
-                        if (currentY + lineHeight > ev.MarginBounds.Bottom)
-                        {
-                            ev.HasMorePages = true;
-                            return;
-                        }
-                    }
-
-                    // رسم خلاصة العملة أسفل الجدول في الصفحة الأخيرة
-                    if (targetGrid.DataSource is List<AccountStatementDto> tabList && tabList.Count > 0)
+                    using (var customPreviewForm = new Form
                     {
-                        var summary = tabList.First();
-                        currentY += 10;
-                        string summaryLine = $"إجمالي المدين: {summary.Total_Debit:#,##0.00}  |  إجمالي الدائن: {summary.Total_Credit:#,##0.00}  |  الرصيد ({summary.Balance_Type_Text}): {summary.Final_Balance:#,##0.00} {summary.Currency_Name}";
-                        ev.Graphics.DrawString(summaryLine, infoFont, Brushes.DarkBlue, rightMargin, currentY, rtlFormat);
-                        currentY += 22;
-                        ev.Graphics.DrawString($"المبلغ كتابةً: {summary.Amount_In_Words}", infoFont, Brushes.DarkRed, rightMargin, currentY, rtlFormat);
+                        Text = $"معاينة طباعة كشف الحساب ({activeCurrencyName}) - نظام الرواد ERP",
+                        Width = 1000,
+                        Height = 800,
+                        RightToLeft = RightToLeft.Yes,
+                        RightToLeftLayout = true,
+                        StartPosition = FormStartPosition.CenterScreen
+                    })
+                    using (var previewControl = new PrintPreviewControl
+                    {
+                        Document = printDocument,
+                        Dock = DockStyle.Fill,
+                        Zoom = 1.0
+                    })
+                    using (var panelTop = new FlowLayoutPanel
+                    {
+                        Dock = DockStyle.Top,
+                        Height = 45,
+                        FlowDirection = FlowDirection.RightToLeft,
+                        Padding = new Padding(10)
+                    })
+                    using (var btnZoomIn = new Button { Text = "🔍 تكبير (+)", Width = 100, Height = 30 })
+                    using (var btnZoomOut = new Button { Text = "🔍 تصغير (-)", Width = 100, Height = 30 })
+                    using (var btnPrint = new Button { Text = "🖨️ طباعة", Width = 90, Height = 30 })
+                    {
+                        btnZoomIn.Click += (s, ev) => { if (previewControl.Zoom < 3.0) previewControl.Zoom += 0.25; };
+                        btnZoomOut.Click += (s, ev) => { if (previewControl.Zoom > 0.4) previewControl.Zoom -= 0.25; };
+                        btnPrint.Click += (s, ev) =>
+                        {
+                            using (var pDialog = new PrintDialog { Document = printDocument })
+                            {
+                                if (pDialog.ShowDialog(customPreviewForm) == DialogResult.OK)
+                                    printDocument.Print();
+                            }
+                        };
+
+                        panelTop.Controls.Add(btnPrint);
+                        panelTop.Controls.Add(btnZoomIn);
+                        panelTop.Controls.Add(btnZoomOut);
+
+                        customPreviewForm.Controls.Add(previewControl);
+                        customPreviewForm.Controls.Add(panelTop);
+
+                        customPreviewForm.ShowDialog(this);
                     }
-
-                    ev.HasMorePages = false;
-                    currentRow = 0;
-                };
-
-                Form customPreviewForm = new Form
-                {
-                    Text = $"معاينة طباعة كشف الحساب ({activeCurrencyName}) - نظام الرواد ERP",
-                    Width = 1000,
-                    Height = 800,
-                    RightToLeft = RightToLeft.Yes,
-                    RightToLeftLayout = true,
-                    StartPosition = FormStartPosition.CenterScreen
-                };
-
-                PrintPreviewControl previewControl = new PrintPreviewControl
-                {
-                    Document = printDocument,
-                    Dock = DockStyle.Fill,
-                    Zoom = 1.0
-                };
-
-                FlowLayoutPanel panelTop = new FlowLayoutPanel
-                {
-                    Dock = DockStyle.Top,
-                    Height = 45,
-                    FlowDirection = FlowDirection.RightToLeft,
-                    Padding = new Padding(10)
-                };
-
-                Button btnZoomIn = new Button { Text = "🔍 تكبير (+)", Width = 100, Height = 30 };
-                Button btnZoomOut = new Button { Text = "🔍 تصغير (-)", Width = 100, Height = 30 };
-                Button btnPrint = new Button { Text = "🖨️ طباعة", Width = 90, Height = 30 };
-
-                btnZoomIn.Click += (s, ev) => { if (previewControl.Zoom < 3.0) previewControl.Zoom += 0.25; };
-                btnZoomOut.Click += (s, ev) => { if (previewControl.Zoom > 0.4) previewControl.Zoom -= 0.25; };
-                btnPrint.Click += (s, ev) =>
-                {
-                    PrintDialog pDialog = new PrintDialog { Document = printDocument };
-                    if (pDialog.ShowDialog() == DialogResult.OK) printDocument.Print();
-                };
-
-                panelTop.Controls.Add(btnPrint);
-                panelTop.Controls.Add(btnZoomIn);
-                panelTop.Controls.Add(btnZoomOut);
-
-                customPreviewForm.Controls.Add(previewControl);
-                customPreviewForm.Controls.Add(panelTop);
-
-                customPreviewForm.ShowDialog(this);
+                }
             }
             catch (Exception ex)
             {
-                DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "Frm_AccountStatement_btnPrintGrid");
+                GlobalExceptionHandler.LogError(ex, "Frm_AccountStatement.btnPrintGrid");
                 MessageBox.Show($"حدث خطأ أثناء معاينة الطباعة: {ex.Message}", "خطأ فني", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
-        // =========================================================
-        // 9. الطباعة الرسمية RDLC: تطبع العملة المختارة أو كافة العملات (كل عملة في صفحة مستقلة)
-        // =========================================================
-        // =========================================================
-        // 9. الطباعة الرسمية RDLC: فصل اسم التقرير الرسمي عن عنوان التبويب ودعم تعدد التقارير غير المقيد
-        // =========================================================
-        // =========================================================
-        // 9. الطباعة الرسمية RDLC عبر معمارية (التقرير الأب / التقرير الفرعي)
-        // =========================================================
+        private static string FormatCellValueForPrint(object rawVal, string numFmt)
+        {
+            if (rawVal == null || rawVal == DBNull.Value) return string.Empty;
+            if (rawVal is DateTime dt) return dt.ToString("yyyy/MM/dd");
+            if (rawVal is decimal decVal) return decVal.ToString(numFmt);
+            return rawVal.ToString();
+        }
+
+        private static void DrawPrintFooter(
+            Graphics g, Font font, float leftMargin, float rightMargin,
+            float footerTop, int pageNumber, string userName, StringFormat rtlFormat)
+        {
+            g.DrawString(
+                $"صفحة {pageNumber}   |   تاريخ الطباعة: {DateTime.Now:yyyy/MM/dd hh:mm tt}   |   المستخدم: {userName}",
+                font, Brushes.Gray, rightMargin, footerTop, rtlFormat);
+        }
+
+        #endregion
+
+        #region الطباعة الرسمية RDLC (التقرير الأب / التقرير الفرعي)
+
         private async void btnPrintOfficial_Click(object sender, EventArgs e)
         {
+            if (_isBusy) return;
+
             if (_currentStatementData == null || _currentStatementData.Count == 0)
             {
-                MessageBox.Show("لا توجد بيانات لطباعتها. يرجى استدعاء البيانات أولاً.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("لا توجد بيانات لطباعتها. يرجى الضغط على «تحديث» أولاً.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
+            if (!ConfirmPrintIfFiltersChanged())
+                return;
+
+            _isBusy = true;
+            SetActionButtonsEnabled(false);
+            this.UseWaitCursor = true;
+
             try
             {
-                // 1. الاسم الرسمي للتقرير (يظهر في منتصف الترويسة)
                 string officialReportTitle = "كشف حساب تفصيلي";
 
-                // 2. تجهيز المعاملات الإضافية التي ستُرسل للتقرير الأب (Master)
+                // تمرير التواريخ واسم الحساب من اللقطة المحمّلة فعلياً لضمان تطابق 100% مع جدول التفاصيل
                 var extraParams = new Dictionary<string, string>
                 {
-                    ["FromDate"] = dtpFrom.DateValue.ToString("yyyy/MM/dd"),
-                    ["ToDate"] = dtpTo.DateValue.ToString("yyyy/MM/dd"),
-                    // يمكنك تمرير اسم الحساب هنا إذا أردت ظهوره كمعلومة إضافية في الترويسة 
-                    ["AccountName"] = txtAccountName.Text.Trim()
+                    ["FromDate"] = _loadedFromDate.ToString("yyyy/MM/dd"),
+                    ["ToDate"] = _loadedToDate.ToString("yyyy/MM/dd"),
+                    ["AccountName"] = _loadedAccountName
                 };
 
-                // اسم مجموعة البيانات كما هو مُعرف في التقرير الفرعي
                 string dataSetName = "Rpt_AccountStatement";
 
-                // 🌟 استدعاء العارض المركزي عبر المحرك الديناميكي الجديد
-                // لاحظ أننا نمرر اسم التقرير الفرعي (Rpt_AccountStatementContent.rdlc) 
-                // الذي يحتوي على الجداول فقط.
                 await Frm_ReportViewer.OpenDynamicMasterReportTabAsync(
                     "Rpt_AccountStatementContent.rdlc",
                     dataSetName,
@@ -718,9 +995,23 @@ namespace AlRowad_ERP.UI.Reports
             }
             catch (Exception ex)
             {
-                DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "Frm_AccountStatement_btnPrintOfficial");
+                GlobalExceptionHandler.LogError(ex, "Frm_AccountStatement.btnPrintOfficial");
                 MessageBox.Show($"حدث خطأ أثناء فتح عارض التقارير: {ex.Message}", "خطأ فني", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+            finally
+            {
+                this.UseWaitCursor = false;
+                _isBusy = false;
+                SetActionButtonsEnabled(true);
+            }
         }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            DisposeTabPages();
+            base.OnFormClosed(e);
+        }
+
+        #endregion
     }
 }

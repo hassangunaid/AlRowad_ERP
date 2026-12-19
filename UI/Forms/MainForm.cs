@@ -1,222 +1,353 @@
 ﻿using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
+using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.UI.Base;
 using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Drawing;
 using System.Globalization;
 using System.Linq;
+using System.Reflection;
 using System.Windows.Forms;
+
 namespace AlRowad_ERP.Forms
 {
-    // الوراثة من كلاس النخاع الشوكي (BaseForm) لضمان استقرار الواجهة الحاوية
     public partial class MainForm : BaseForm
     {
+        private static readonly Dictionary<string, Type> _formTypeCache =
+            new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase);
+
+        private static readonly CultureInfo _arabicCulture = ResolveArabicCulture();
+
+        private bool _isOpeningForm = false;
+        private bool _isSwitchingUser = false;
+
+        private bool IsInDesignMode =>
+            LicenseManager.UsageMode == LicenseUsageMode.Designtime || this.DesignMode;
+
         public MainForm()
         {
             InitializeComponent();
+
+            // منع تكرار ربط الحدث حتى لو أعيد توليده من المصمم
+            this.Load -= MainForm_Load;
             this.Load += MainForm_Load;
+        }
+
+        private static CultureInfo ResolveArabicCulture()
+        {
+            try { return new CultureInfo("ar-YE"); }
+            catch
+            {
+                try { return new CultureInfo("ar-SA"); }
+                catch { return CultureInfo.CurrentCulture; }
+            }
         }
 
         private void MainForm_Load(object sender, EventArgs e)
         {
-            // 1. تثبيت الشاشة الرئيسية في وضع ملء الشاشة الصارم (مرة واحدة فقط عند الإقلاع وهي كافية جداً)
-            this.WindowState = FormWindowState.Maximized;
-            BindCurrentUserData();
+            if (IsInDesignMode) return;
 
-            // 2. تشغيل التوقيت فوراً عند تحميل الشاشة
-            تحديث_التاريخ_الحالي();
-
-        }
-
-        // الحدث العالمي المعتمد لفتح الشاشات بالماوس (النقر المزدوج فقط)
-        private void tree_الشاشات_NodeMouseDoubleClick(object sender, TreeNodeMouseClickEventArgs e)
-        {
-            if (e.Node == null) return;
-
-            // تجاهل المجموعات (القسم الأب)
-            if (e.Node.Name.StartsWith("sec_"))
+            try
             {
-                return;
-            }
+                this.WindowState = FormWindowState.Maximized;
 
-            // فتح الشاشة عند النقر المزدوج على عنصر لديه Tag
-            if (e.Node.Tag != null && !string.IsNullOrEmpty(e.Node.Tag.ToString()))
-            {
-                string forms = e.Node.Tag.ToString();
-
-                // 🛠️ الحل: تأخير الفتح إلى ما بعد انتهاء نقرات الماوس تماماً
-                this.BeginInvoke(new Action(() => {
-                    فتح_الشاشة_ديناميقيا(forms);
-                }));
-            }
-        }
-        // نظام فتح الشاشات عبر لوحة المفاتيح (زر Enter بدون صوت تنبيه)
-        private void treeView_KeyDown(object sender, KeyEventArgs e)
-        {
-            if (e.KeyCode == Keys.Enter)
-            {
-                // منع الصوت بشكل آني فقط لحدث Enter
-                e.SuppressKeyPress = true;
-
-                TreeView tree = sender as TreeView;
-                if (tree != null && tree.SelectedNode != null)
+                if (Uesr_Name != null)
                 {
-                    TreeNode selectedNode = tree.SelectedNode;
-
-                    // عند ضغط Enter على مجموعة: نقوم بتبديل حالتها بأمان
-                    if (selectedNode.Name.StartsWith("sec_"))
-                    {
-                        if (selectedNode.IsExpanded)
-                            selectedNode.Collapse();
-                        else
-                            selectedNode.Expand();
-
-                        return;
-                    }
-
-                    // عند ضغط Enter على شاشة فرعية: نفتح الواجهة فوراً
-                    if (selectedNode.Tag != null && !string.IsNullOrEmpty(selectedNode.Tag.ToString()))
-                    {
-                        string forms = selectedNode.Tag.ToString();
-                        فتح_الشاشة_ديناميقيا(forms);
-                    }
+                    Uesr_Name.ReadOnly = true;
+                    Uesr_Name.TabStop = false;
                 }
+
+                ApplyEnvironmentIndicator();
+
+                if (!BindCurrentUserData())
+                    return;
+
+                تحديث_التاريخ_الحالي();
+
+                if (time_day != null)
+                    time_day.Start();
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.LogError(ex, "MainForm_Load");
+                MessageBox.Show("حدث خطأ أثناء تهيئة الشاشة الرئيسية: " + ex.Message,
+                                "نظام الرواد ERP", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
-        // محرك الـ Reflection الديناميكي المحمي لتوليد شاشات الـ ERP في الذاكرة الحرة
-        private void فتح_الشاشة_ديناميقيا(string forms)
+        private void ApplyEnvironmentIndicator()
         {
             try
             {
-                // 1. البحث الذكي المعماري: نبحث عن الكلاس بالاسم في كامل مساحات الأسماء (Namespaces)
-                Type formType = System.Reflection.Assembly.GetExecutingAssembly()
-                                .GetTypes()
-                                .FirstOrDefault(t => t.Name == forms || t.FullName == forms);
+                this.Text = "نظام الرواد ERP - الشاشة الرئيسية";
+                string currentEnv = DatabaseHelper.GetCurrentEnvironmentName();
 
+                if (string.Equals(currentEnv, "DEV", StringComparison.OrdinalIgnoreCase))
+                {
+                    this.Text += "  [*** بيئة التطوير التجريبية - DEV ***]";
+                    if (data_day != null)
+                    {
+                        data_day.BackColor = Color.FromArgb(255, 243, 205);
+                        data_day.ForeColor = Color.DarkRed;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.LogError(ex, "MainForm.ApplyEnvironmentIndicator");
+            }
+        }
+
+        #region إدارة شجرة الشاشات والمحرك الديناميكي المحصّن
+
+        private static bool IsGroupNode(TreeNode node)
+        {
+            if (node == null) return true;
+            if (node.Nodes.Count > 0) return true;
+            if (!string.IsNullOrWhiteSpace(node.Name) &&
+                node.Name.StartsWith("sec_", StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            return string.IsNullOrWhiteSpace(node.Tag?.ToString());
+        }
+
+        private void tree_الشاشات_NodeMouseDoubleClick(object sender, TreeNodeMouseClickEventArgs e)
+        {
+            if (e.Node == null || IsGroupNode(e.Node))
+                return;
+
+            string formName = e.Node.Tag.ToString().Trim();
+            this.BeginInvoke(new Action(() => فتح_الشاشة_ديناميقيا(formName)));
+        }
+
+        private void treeView_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode != Keys.Enter) return;
+
+            e.SuppressKeyPress = true;
+
+            if (!(sender is TreeView tree) || tree.SelectedNode == null)
+                return;
+
+            TreeNode selectedNode = tree.SelectedNode;
+
+            if (IsGroupNode(selectedNode))
+            {
+                if (selectedNode.Nodes.Count > 0)
+                {
+                    if (selectedNode.IsExpanded)
+                        selectedNode.Collapse();
+                    else
+                        selectedNode.Expand();
+                }
+                return;
+            }
+
+            string formName = selectedNode.Tag.ToString().Trim();
+            فتح_الشاشة_ديناميقيا(formName);
+        }
+
+        private static Type ResolveFormType(string formName)
+        {
+            if (string.IsNullOrWhiteSpace(formName)) return null;
+
+            if (_formTypeCache.TryGetValue(formName, out Type cachedType))
+                return cachedType;
+
+            Type foundType = Assembly.GetExecutingAssembly()
+                .GetTypes()
+                .FirstOrDefault(t =>
+                    typeof(Form).IsAssignableFrom(t) &&
+                    !t.IsAbstract &&
+                    (string.Equals(t.Name, formName, StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(t.FullName, formName, StringComparison.OrdinalIgnoreCase)));
+
+            if (foundType != null)
+                _formTypeCache[formName] = foundType;
+
+            return foundType;
+        }
+
+        private void فتح_الشاشة_ديناميقيا(string formName)
+        {
+            if (_isOpeningForm || string.IsNullOrWhiteSpace(formName))
+                return;
+
+            if (SystemConstants.CurrentUser == null)
+            {
+                MessageBox.Show("انتهت جلسة المستخدم أو لم يتم تسجيل الدخول. يرجى إعادة الدخول للنظام.",
+                                "حماية الجلسة", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                return;
+            }
+
+            try
+            {
+                _isOpeningForm = true;
+                this.UseWaitCursor = true;
+
+                Type formType = ResolveFormType(formName);
                 if (formType == null)
                 {
-                    MessageBox.Show($"خطأ معماري: الشاشة المطلوبة ({forms}) غير معرفة في أي مجلد داخل النظام.",
+                    MessageBox.Show($"الشاشة المطلوبة ({formName}) غير معرّفة داخل النظام.",
                                     "تنبيه النظام", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
 
-                // 2. إنشاء نسخة مستقلة تماماً (New Instance)
                 Form frm = (Form)Activator.CreateInstance(formType);
-
-                // =========================================================================
-                // 🚀 تحرير الواجهات واستقرار الأبعاد الثابتة
-                // =========================================================================
-
-                // أولاً: ضبط موضع الانطلاق في مركز الشاشة لتظهر بشكل مريح للمستخدم
                 frm.StartPosition = FormStartPosition.CenterScreen;
-
-                // ثانياً: التأكد من أن النافذة تظهر كشاشة مستقلة تماماً في نظام التشغيل
                 frm.ShowInTaskbar = true;
 
-                // دستور الرواد: إدخال الشاشة الجديدة في نظام الرصد العائم قبل ظهورها
-                AlRowad_ERP.Core.FormMonitor.راقب_الشاشة(frm);
+                FormMonitor.راقب_الشاشة(frm);
 
-                // ثالثاً: استدعاء العرض والتركيز
                 frm.Show();
-                Application.DoEvents();
+                frm.BringToFront();
                 frm.Activate();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"فشل في توليد واجهة المستخدم المتعددة. التفاصيل: {ex.Message}",
-                                "خطأ نظام حرج", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Exception realEx = (ex is TargetInvocationException tie && tie.InnerException != null)
+                    ? tie.InnerException
+                    : ex;
+
+                GlobalExceptionHandler.LogError(realEx, $"MainForm.OpenForm({formName})");
+                MessageBox.Show($"تعذّر فتح الشاشة ({formName}).\nالتفاصيل: {realEx.Message}",
+                                "خطأ نظام - نظام الرواد", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                this.UseWaitCursor = false;
+                _isOpeningForm = false;
             }
         }
-        // زر الخروج - يغلق الشاشة الرئيسية فقط
-        private void butend_Click(object sender, EventArgs e)
+
+        #endregion
+
+        #region إدارة حالة المستخدم والوقت والإغلاق الآمن
+
+        private bool BindCurrentUserData()
         {
-            this.Close();
+            if (SystemConstants.CurrentUser != null)
+            {
+                string displayName = !string.IsNullOrWhiteSpace(SystemConstants.CurrentUser.FullName)
+                    ? SystemConstants.CurrentUser.FullName.Trim()
+                    : SystemConstants.CurrentUser.Username;
+
+                if (Uesr_Name != null)
+                    Uesr_Name.Text = displayName;
+
+                return true;
+            }
+
+            if (Uesr_Name != null)
+                Uesr_Name.Text = "مستخدم غير مصرح";
+
+            MessageBox.Show("تم اكتشاف وصول غير مصرح به. سيتم إغلاق النظام.",
+                            "خرق أمني", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+            Application.Exit();
+            return false;
         }
 
-        // دالة مخصصة لجلب التاريخ واسم اليوم بالتنسيق العربي القياسي للرواد
         private void تحديث_التاريخ_الحالي()
         {
+            if (this.IsDisposed || data_day == null || data_day.IsDisposed)
+                return;
+
             try
             {
-                var arabicCulture = new CultureInfo("ar-YE");
-                string dateText = DateTime.Now.ToString("dddd، dd MMMM yyyy", arabicCulture);
-
-                if (data_day != null)
-                {
-                    data_day.Text = dateText;
-                }
+                string dateTimeText = DateTime.Now.ToString("dddd، dd MMMM yyyy\nhh:mm:ss tt", _arabicCulture);
+                if (data_day.Text != dateTimeText)
+                    data_day.Text = dateTimeText;
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"خطأ في تحديث الوقت: {ex.Message}");
             }
         }
-        #region إدارة حالة المستخدم (User State Management)
 
-        private void BindCurrentUserData()
-        {
-            // 1. إجراء أمني (Security Check): التأكد من أن هناك مستخدم مسجل دخول فعلياً
-            if (SystemConstants.CurrentUser != null)
-            {
-                // 2. تطبيق الدستور: قراءة البيانات من الكيان المركزي 
-                // نستخدم FullName لعرض الاسم الصريح، أو Username لعرض رقم/معرف المستخدم
-                Uesr_Name.Text = SystemConstants.CurrentUser.FullName;
-
-                // (اختياري) تقييد صلاحيات أخرى في الشاشة الرئيسية بناءً على الكيان
-                // if (!SystemConstants.CurrentUser.IsSuperAdmin) { ... }
-            }
-            else
-            {
-                // 3. مسار الطوارئ (Fallback): في حال تم تجاوز شاشة الدخول بطريقة ما
-                Uesr_Name.Text = "مستخدم غير مصرح";
-
-                // معمارياً: يُفضل إغلاق الشاشة فوراً لحماية النظام المحاسبي
-                MessageBox.Show("تم اكتشاف وصول غير مصرح به. سيتم إغلاق النظام.", "خرق أمني", MessageBoxButtons.OK, MessageBoxIcon.Stop);
-                Application.Exit();
-            }
-        }
-
-        #endregion
-
-        protected override void OnLoad(EventArgs e)
-        {
-            base.OnLoad(e);
-
-            string currentEnv = DatabaseHelper.GetCurrentEnvironmentName();
-            if (currentEnv == "DEV")
-            {
-                this.Text += " [*** بيئة التطوير التجريبية - DEV ***]";
-                // يمكنك هنا تغيير لون شريط العنوان للون تحذيري (برتقالي مثلاً)
-            }
-        }
-
-        // الحدث النبضي للـ Timer
         private void time_day_Tick(object sender, EventArgs e)
         {
             تحديث_التاريخ_الحالي();
         }
 
-        private void BtnSwitchUser_Click(object sender, EventArgs e)
+        private void butend_Click(object sender, EventArgs e)
         {
-            // فتح شاشة الدخول للحساب الجديد
-            using (var loginForm = new LongUesr())
+            this.Close();
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (!IsInDesignMode && !_isSwitchingUser && e.CloseReason == CloseReason.UserClosing)
             {
-                if (loginForm.ShowDialog() == DialogResult.OK)
+                var activeEditingForms = Application.OpenForms
+                    .OfType<BaseEntryForm>()
+                    .Where(f => !f.IsDisposed && (f.CurrentMode == FormMode.New || f.CurrentMode == FormMode.Edit))
+                    .ToList();
+
+                if (activeEditingForms.Count > 0)
                 {
-                    // تم تغيير SystemConstants.CurrentUser بنجاح في شاشة الدخول
+                    DialogResult warn = MessageBox.Show(
+                        $"تنبيه: توجد ({activeEditingForms.Count}) شاشة إدخال/تعديل مفتوحة ولم تُحفظ بعد.\nهل تريد إغلاق الشاشة الرئيسية فقط والإبقاء عليها مفتوحة؟",
+                        "تأكيد الإغلاق",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Warning,
+                        MessageBoxDefaultButton.Button2);
 
-                    // إنشاء شاشة رئيسية جديدة للمستخدم الجديد وتسجيلها في الرادار
-                    MainForm newMain = new MainForm();
-                    AlRowad_ERP.Core.FormMonitor.راقب_الشاشة(newMain);
-                    newMain.Show();
-
-                    // إغلاق الشاشة الرئيسية الحالية. 
-                    // الشاشات الفرعية القديمة ستظل مفتوحة، والرادار لن يقتل النظام لأنها مسجلة فيه.
-                    this.Close();
+                    if (warn != DialogResult.Yes)
+                    {
+                        e.Cancel = true;
+                        return;
+                    }
                 }
             }
-        }
-    }
 
-        // 🛑 تم حذف حدث MainForm_Activated بالكامل من هنا لأنه المسبب الأساسي لارتجاج الواجهات وانكماش حجمها!
+            if (time_day != null)
+                time_day.Stop();
+
+            base.OnFormClosing(e);
+        }
+
+        private void BtnSwitchUser_Click(object sender, EventArgs e)
+        {
+            if (_isSwitchingUser) return;
+
+            try
+            {
+                _isSwitchingUser = true;
+                if (BtnSwitchUser != null) BtnSwitchUser.Enabled = false;
+
+                using (var loginForm = new LongUesr())
+                {
+                    if (loginForm.ShowDialog(this) == DialogResult.OK)
+                    {
+                        if (time_day != null) time_day.Stop();
+
+                        MainForm newMain = new MainForm();
+                        FormMonitor.راقب_الشاشة(newMain);
+                        newMain.Show();
+
+                        this.Close();
+                        return;
+                    }
+                }
+
+                _isSwitchingUser = false;
+                if (BtnSwitchUser != null && !BtnSwitchUser.IsDisposed)
+                    BtnSwitchUser.Enabled = true;
+            }
+            catch (Exception ex)
+            {
+                _isSwitchingUser = false;
+                if (BtnSwitchUser != null && !BtnSwitchUser.IsDisposed)
+                    BtnSwitchUser.Enabled = true;
+
+                GlobalExceptionHandler.LogError(ex, "MainForm.BtnSwitchUser_Click");
+                MessageBox.Show("حدث خطأ أثناء تبديل المستخدم: " + ex.Message,
+                                "نظام الرواد ERP", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        #endregion
     }
+}

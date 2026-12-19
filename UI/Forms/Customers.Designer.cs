@@ -97,9 +97,9 @@
             cust_PhoneLabel.ForeColor = System.Drawing.Color.Black;
             cust_PhoneLabel.Location = new System.Drawing.Point(202, 258);
             cust_PhoneLabel.Name = "cust_PhoneLabel";
-            cust_PhoneLabel.Size = new System.Drawing.Size(72, 25);
+            cust_PhoneLabel.Size = new System.Drawing.Size(80, 25);
             cust_PhoneLabel.TabIndex = 6;
-            cust_PhoneLabel.Text = "رقم تلفون";
+            cust_PhoneLabel.Text = "رقم التلفون";
             // 
             // cust_NameLabel
             // 
@@ -109,7 +109,7 @@
             cust_NameLabel.Name = "cust_NameLabel";
             cust_NameLabel.Size = new System.Drawing.Size(78, 25);
             cust_NameLabel.TabIndex = 4;
-            cust_NameLabel.Text = "اسم العيمل";
+            cust_NameLabel.Text = "اسم العميل";
             // 
             // cust_IDLabel
             // 
@@ -364,11 +364,12 @@
             // 
             this.chk_IsAuctionBuyer.AutoSize = true;
             this.chk_IsAuctionBuyer.CheckAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.chk_IsAuctionBuyer.Location = new System.Drawing.Point(761, 221);
+            this.chk_IsAuctionBuyer.Location = new System.Drawing.Point(691, 221);
             this.chk_IsAuctionBuyer.Name = "chk_IsAuctionBuyer";
-            this.chk_IsAuctionBuyer.Size = new System.Drawing.Size(127, 29);
+            this.chk_IsAuctionBuyer.Size = new System.Drawing.Size(216, 29);
             this.chk_IsAuctionBuyer.TabIndex = 63;
-            this.chk_IsAuctionBuyer.Text = "حساب مزارع";
+            this.chk_IsAuctionBuyer.Tag = "Is_Auction_Buyer";
+            this.chk_IsAuctionBuyer.Text = "عميل مزاد (وحدة الوكالات)";
             this.chk_IsAuctionBuyer.UseVisualStyleBackColor = true;
             // 
             // Customers
@@ -403,7 +404,7 @@
             this.Cursor = System.Windows.Forms.Cursors.Default;
             this.Margin = new System.Windows.Forms.Padding(4);
             this.Name = "Customers";
-            this.Text = "نهيئة العملاء";
+            this.Text = "تهيئة العملاء";
             this.Load += new System.EventHandler(this.Customers_Load);
             this.GrBox_currencies.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.dgv_currencies)).EndInit();

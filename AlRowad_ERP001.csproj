@@ -210,17 +210,26 @@
     <Compile Include="Data\AgentModules\ShipmentReceiptRepository.cs" />
     <Compile Include="Data\AgentModules\AgencySettingsRepository.cs" />
     <Compile Include="Data\CompanyRepository.cs" />
+    <Compile Include="Data\CurrencyRepository.cs" />
     <Compile Include="Infrastructure\Database\DatabasePatcher.cs" />
+    <Compile Include="Infrastructure\Database\Migrations\InitializeBackupSettingsMigration.cs" />
+    <Compile Include="Infrastructure\Database\SchemaMigrationRunner.cs" />
     <Compile Include="Infrastructure\Services\AutoBackupScheduler.cs" />
     <Compile Include="Infrastructure\Services\BackupEngine.cs" />
     <Compile Include="Models\AgentModules\AgencyDeductionDefaultsDto.cs" />
     <Compile Include="Models\AgentModules\FarmerInvoiceModel.cs" />
     <Compile Include="Models\AgentModules\ShipmentReceiptHeaderDto.cs" />
+    <Compile Include="Models\AccountModel.cs" />
+    <Compile Include="Models\CurrencyModel.cs" />
+    <Compile Include="Models\CustomerModel.cs" />
+    <Compile Include="Models\ItemModel.cs" />
+    <Compile Include="Models\SupplierModel.cs" />
     <Compile Include="Models\QuickCashActionRequest.cs" />
     <Compile Include="Models\CompanyInfoDto.cs" />
     <Compile Include="Models\Reports\ReceiptVoucherReportDto.cs" />
     <Compile Include="Models\Reports\PaymentVoucherReportDto.cs" />
     <Compile Include="Models\Reports\FarmerInvoiceReportDto.cs" />
+    <Compile Include="Models\UnitModel.cs" />
     <Compile Include="Reports\Data\ReportAccountRepository.cs" />
     <Compile Include="Data\SupplierRepository.cs" />
     <Compile Include="Data\UnitRepository.cs" />
@@ -234,7 +243,6 @@
     <Compile Include="Models\CustomerCurrencyDto.cs" />
     <Compile Include="Models\Reports\AccountStatementDto.cs" />
     <Compile Include="Services\Accounting\QuickVoucherService.cs" />
-    <Compile Include="System\Windows\Forms\AlRowadDataGridView.cs" />
     <Compile Include="UI\Controls\AlRowadAccountsGrid.cs">
       <SubType>Component</SubType>
     </Compile>
@@ -268,10 +276,10 @@
     <Compile Include="UI\Forms\AgentModules\FarmerInvoiceForm.Designer.cs">
       <DependentUpon>FarmerInvoiceForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="UI\Forms\Frm_CompanyInfo.cs">
+    <Compile Include="UI\Settings\Frm_CompanyInfo.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="UI\Forms\Frm_CompanyInfo.Designer.cs">
+    <Compile Include="UI\Settings\Frm_CompanyInfo.Designer.cs">
       <DependentUpon>Frm_CompanyInfo.cs</DependentUpon>
     </Compile>
     <Compile Include="Reports\Form\Frm_ReportViewer.cs">
@@ -534,7 +542,7 @@
     <EmbeddedResource Include="UI\Forms\AgentModules\FarmerInvoiceForm.resx">
       <DependentUpon>FarmerInvoiceForm.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="UI\Forms\Frm_CompanyInfo.resx">
+    <EmbeddedResource Include="UI\Settings\Frm_CompanyInfo.resx">
       <DependentUpon>Frm_CompanyInfo.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Reports\Form\Frm_ReportViewer.resx">
@@ -629,6 +637,7 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="cood\" />
+    <Folder Include="System\Windows\Forms\" />
     <Folder Include="UI\Reports\" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
