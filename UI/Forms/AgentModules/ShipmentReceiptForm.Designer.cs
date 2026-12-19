@@ -57,10 +57,8 @@
             this.txt_Driver_Name = new System.Windows.Forms.TextBox();
             this.txt_Driver_Phone = new System.Windows.Forms.TextBox();
             this.txt_Total_Estimated = new System.Windows.Forms.TextBox();
-            this.AlRowadToolBar = new AlRowad_ERP.UI.Controls.AlRowadToolBar();
-            this.object_5ff8d5d3_0f9b_4a07_9152_ce98e5e1eeef = new AlRowad_ERP.UI.Controls.AlRowadToolBar();
             this.dgv_Details = new AlRowad_ERP.UI.Controls.AlRowadDataGridView();
-            this.alRowadToolBar1 = new AlRowad_ERP.UI.Controls.AlRowadToolBar();
+            this.AlRowadToolBar = new AlRowad_ERP.UI.Controls.AlRowadToolBar();
             this.Col_Serial = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Col_Farmer_Name = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Col_Farmer_ID = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -306,25 +304,6 @@
             this.txt_Total_Estimated.Size = new System.Drawing.Size(253, 30);
             this.txt_Total_Estimated.TabIndex = 82;
             // 
-            // AlRowadToolBar
-            // 
-            this.AlRowadToolBar.BackColor = System.Drawing.Color.Transparent;
-            this.AlRowadToolBar.Cursor = System.Windows.Forms.Cursors.PanNW;
-            this.AlRowadToolBar.Location = new System.Drawing.Point(272, 12);
-            this.AlRowadToolBar.Name = "AlRowadToolBar";
-            this.AlRowadToolBar.Size = new System.Drawing.Size(984, 53);
-            this.AlRowadToolBar.TabIndex = 0;
-            // 
-            // object_5ff8d5d3_0f9b_4a07_9152_ce98e5e1eeef
-            // 
-            this.object_5ff8d5d3_0f9b_4a07_9152_ce98e5e1eeef.BackColor = System.Drawing.Color.Transparent;
-            this.object_5ff8d5d3_0f9b_4a07_9152_ce98e5e1eeef.Cursor = System.Windows.Forms.Cursors.PanNW;
-            this.object_5ff8d5d3_0f9b_4a07_9152_ce98e5e1eeef.Location = new System.Drawing.Point(272, 12);
-            this.object_5ff8d5d3_0f9b_4a07_9152_ce98e5e1eeef.Name = "object_5ff8d5d3_0f9b_4a07_9152_ce98e5e1eeef";
-            this.object_5ff8d5d3_0f9b_4a07_9152_ce98e5e1eeef.Size = new System.Drawing.Size(984, 53);
-            this.object_5ff8d5d3_0f9b_4a07_9152_ce98e5e1eeef.TabIndex = 1;
-            this.object_5ff8d5d3_0f9b_4a07_9152_ce98e5e1eeef.Visible = false;
-            // 
             // dgv_Details
             // 
             this.dgv_Details.BackgroundColor = System.Drawing.SystemColors.Control;
@@ -362,14 +341,14 @@
             this.dgv_Details.Size = new System.Drawing.Size(1536, 602);
             this.dgv_Details.TabIndex = 83;
             // 
-            // alRowadToolBar1
+            // AlRowadToolBar  
             // 
-            this.alRowadToolBar1.BackColor = System.Drawing.Color.Transparent;
-            this.alRowadToolBar1.Cursor = System.Windows.Forms.Cursors.PanNW;
-            this.alRowadToolBar1.Location = new System.Drawing.Point(285, 23);
-            this.alRowadToolBar1.Name = "alRowadToolBar1";
-            this.alRowadToolBar1.Size = new System.Drawing.Size(984, 53);
-            this.alRowadToolBar1.TabIndex = 84;
+            this.AlRowadToolBar.BackColor = System.Drawing.Color.Transparent;
+            this.AlRowadToolBar.Cursor = System.Windows.Forms.Cursors.PanNW;
+            this.AlRowadToolBar.Location = new System.Drawing.Point(285, 23);
+            this.AlRowadToolBar.Name = "AlRowadToolBar";
+            this.AlRowadToolBar.Size = new System.Drawing.Size(984, 53);
+            this.AlRowadToolBar.TabIndex = 84;
             // 
             // Col_Serial
             // 
@@ -477,7 +456,7 @@
             this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1613, 1050);
-            this.Controls.Add(this.alRowadToolBar1);
+            this.Controls.Add(this.AlRowadToolBar);
             this.Controls.Add(this.dgv_Details);
             this.Controls.Add(this.txt_Total_Estimated);
             this.Controls.Add(this.txt_Driver_Phone);
@@ -526,7 +505,6 @@
         private System.Windows.Forms.TextBox txt_Vehicle_Number;
         private System.Windows.Forms.TextBox txt_Notes;
         private System.Windows.Forms.Label ملاحظات;
-        private object label1;
         private System.Windows.Forms.TextBox txt_UpdatedAt;
         private System.Windows.Forms.TextBox txt_UpdatedBy;
         private System.Windows.Forms.TextBox txt_CreatedBy;
@@ -534,10 +512,9 @@
         private System.Windows.Forms.TextBox txt_Driver_Name;
         private System.Windows.Forms.TextBox txt_Driver_Phone;
         private System.Windows.Forms.TextBox txt_Total_Estimated;
-        private UI.Controls.AlRowadToolBar AlRowadToolBar;
         private UI.Controls.AlRowadToolBar object_5ff8d5d3_0f9b_4a07_9152_ce98e5e1eeef;
         private UI.Controls.AlRowadDataGridView dgv_Details;
-        private UI.Controls.AlRowadToolBar alRowadToolBar1;
+        private UI.Controls.AlRowadToolBar AlRowadToolBar;
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Serial;
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Farmer_Name;
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Farmer_ID;

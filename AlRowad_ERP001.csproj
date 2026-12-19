@@ -217,9 +217,14 @@
     <Compile Include="Infrastructure\Services\AutoBackupScheduler.cs" />
     <Compile Include="Infrastructure\Services\BackupEngine.cs" />
     <Compile Include="Models\AgentModules\AgencyDeductionDefaultsDto.cs" />
+    <Compile Include="Models\AgentModules\AgencySettingsModel.cs" />
+    <Compile Include="Models\AgentModules\DriverModel.cs" />
     <Compile Include="Models\AgentModules\FarmerInvoiceModel.cs" />
+    <Compile Include="Models\AgentModules\FarmerInvoiceSnapshot.cs" />
+    <Compile Include="Models\AgentModules\ShipmentEvaluationSnapshot.cs" />
     <Compile Include="Models\AgentModules\ShipmentReceiptHeaderDto.cs" />
     <Compile Include="Models\AccountModel.cs" />
+    <Compile Include="Models\AgentModules\ShipmentReceiptSnapshot.cs" />
     <Compile Include="Models\CurrencyModel.cs" />
     <Compile Include="Models\CustomerModel.cs" />
     <Compile Include="Models\ItemModel.cs" />
