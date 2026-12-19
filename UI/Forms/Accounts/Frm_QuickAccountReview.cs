@@ -27,6 +27,8 @@ namespace AlRowad_ERP.Forms
 
         private readonly QuickVoucherService _quickService;
         private readonly ReportAccountRepository _reportRepo;
+        private readonly int _formOwnerUserId;
+        private readonly string _formOwnerUserName;
 
         // محرك القفل النشط الفريد لهذه النافذة (موحّد مع RecordLockService وشاشات السندات)
         private readonly string _formInstanceId = Guid.NewGuid().ToString("N");
@@ -46,6 +48,10 @@ namespace AlRowad_ERP.Forms
         public Frm_QuickAccountReview()
         {
             InitializeComponent();
+            _formOwnerUserId = SystemConstants.CurrentUser?.UserID ?? 0;
+            _formOwnerUserName = !string.IsNullOrWhiteSpace(SystemConstants.CurrentUser?.FullName)
+                ? SystemConstants.CurrentUser.FullName
+                : SystemConstants.CurrentUser?.Username ?? string.Empty;
             _quickService = new QuickVoucherService();
             _reportRepo = new ReportAccountRepository();
             this.Load += Frm_QuickAccountReview_Load;
@@ -55,21 +61,12 @@ namespace AlRowad_ERP.Forms
 
         private int GetEffectiveUserId()
         {
-            return (SystemConstants.CurrentUser != null && SystemConstants.CurrentUser.UserID > 0)
-                ? SystemConstants.CurrentUser.UserID
-                : UserSession.UserId;
+            return _formOwnerUserId;
         }
 
         private string GetEffectiveUserName()
         {
-            if (SystemConstants.CurrentUser != null)
-            {
-                if (!string.IsNullOrWhiteSpace(SystemConstants.CurrentUser.FullName))
-                    return SystemConstants.CurrentUser.FullName;
-                if (!string.IsNullOrWhiteSpace(SystemConstants.CurrentUser.Username))
-                    return SystemConstants.CurrentUser.Username;
-            }
-            return "مستخدم";
+            return string.IsNullOrWhiteSpace(_formOwnerUserName) ? "مستخدم" : _formOwnerUserName;
         }
 
         private async void Frm_QuickAccountReview_Load(object sender, EventArgs e)

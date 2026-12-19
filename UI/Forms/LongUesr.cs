@@ -245,6 +245,7 @@ namespace AlRowad_ERP.Forms
                 if (loggedInUser != null)
                 {
                     SaveRememberedSettings();
+                    UserSession.SetSession(loggedInUser);
                     SystemConstants.CurrentUser = loggedInUser;
                     this.DialogResult = DialogResult.OK;
                     this.Close();
