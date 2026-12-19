@@ -19,7 +19,10 @@ namespace AlRowadERP.UI.Themes
         private int _selectionRequest;
         private bool _isLoading;
         private bool _isEditing;
+        private bool _isUpdatingColorCode;
         private Font _previewFont;
+        private readonly Dictionary<string, TextBox> _colorCodeInputs =
+            new Dictionary<string, TextBox>(StringComparer.Ordinal);
 
         public Frm_ThemeManager()
         {
@@ -47,8 +50,11 @@ namespace AlRowadERP.UI.Themes
 
         private void ConfigureInterface()
         {
-            foreach (var button in GetColorButtons())
+            foreach (Button button in GetColorButtons())
+            {
                 button.Click += ChooseColor;
+                AddColorCodeInput(button);
+            }
 
             txtThemeName.TextChanged += (s, e) => ApplyPreview();
             cmbFontFamily.SelectedIndexChanged += (s, e) => ApplyPreview();
@@ -327,6 +333,21 @@ namespace AlRowadERP.UI.Themes
                 return false;
             }
 
+            foreach (KeyValuePair<string, TextBox> colorInput in _colorCodeInputs)
+            {
+                Color parsedColor;
+                if (!TryParseHexColor(colorInput.Value.Text, out parsedColor))
+                {
+                    MessageBox.Show(
+                        "أدخل كود لون صحيحاً بصيغة RRGGBB أو #RRGGBB.",
+                        "التحقق من البيانات",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    colorInput.Value.Focus();
+                    return false;
+                }
+            }
+
             return true;
         }
 
@@ -411,6 +432,14 @@ namespace AlRowadERP.UI.Themes
             button.BackColor = color;
             button.ForeColor = GetContrastingColor(color);
             button.Text = ColorTranslator.ToHtml(color);
+
+            TextBox codeInput;
+            if (_colorCodeInputs.TryGetValue(token, out codeInput))
+            {
+                _isUpdatingColorCode = true;
+                codeInput.Text = color.R.ToString("X2") + color.G.ToString("X2") + color.B.ToString("X2");
+                _isUpdatingColorCode = false;
+            }
         }
 
         private string GetColorValue(string token)
@@ -426,6 +455,92 @@ namespace AlRowadERP.UI.Themes
                     return button;
             }
             return null;
+        }
+
+        private void AddColorCodeInput(Button button)
+        {
+            TableLayoutPanel layout = button.Parent as TableLayoutPanel;
+            if (layout == null)
+                return;
+
+            int row = layout.GetRow(button);
+            layout.Controls.Remove(button);
+
+            var rowPanel = new FlowLayoutPanel
+            {
+                AutoSize = true,
+                Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.RightToLeft,
+                WrapContents = false,
+                Margin = new Padding(4, 5, 4, 5)
+            };
+            button.Margin = new Padding(4, 0, 4, 0);
+
+            var codeInput = new TextBox
+            {
+                Width = 100,
+                MaxLength = 7,
+                TextAlign = HorizontalAlignment.Center,
+                AccessibleName = "كود اللون بصيغة HEX",
+                Margin = new Padding(4, 3, 4, 3),
+                ReadOnly = !_isEditing
+            };
+            string token = Convert.ToString(button.Tag);
+            _colorCodeInputs[token] = codeInput;
+            codeInput.TextChanged += (sender, args) =>
+            {
+                if (_isUpdatingColorCode)
+                    return;
+
+                Color color;
+                if (TryParseHexColor(codeInput.Text, out color))
+                {
+                    button.BackColor = color;
+                    button.ForeColor = GetContrastingColor(color);
+                    button.Text = ColorTranslator.ToHtml(color);
+                    ApplyPreview();
+                }
+            };
+            codeInput.Leave += (sender, args) =>
+            {
+                if (_isUpdatingColorCode)
+                    return;
+
+                Color color;
+                if (!TryParseHexColor(codeInput.Text, out color))
+                {
+                    MessageBox.Show(
+                        "أدخل كود لون صحيحاً بصيغة RRGGBB أو #RRGGBB.",
+                        "كود لون غير صحيح",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    SetColorValue(token, button.BackColor);
+                }
+            };
+
+            rowPanel.Controls.Add(button);
+            rowPanel.Controls.Add(codeInput);
+            layout.Controls.Add(rowPanel, 1, row);
+        }
+
+        private static bool TryParseHexColor(string value, out Color color)
+        {
+            color = Color.Empty;
+            if (string.IsNullOrWhiteSpace(value))
+                return false;
+
+            string hex = value.Trim();
+            if (hex.StartsWith("#", StringComparison.Ordinal))
+                hex = hex.Substring(1);
+
+            int rgb;
+            if (hex.Length != 6 ||
+                !int.TryParse(hex, System.Globalization.NumberStyles.HexNumber,
+                    System.Globalization.CultureInfo.InvariantCulture, out rgb))
+                return false;
+
+            color = Color.FromArgb((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+            return true;
         }
 
         private static Color GetContrastingColor(Color color)
@@ -494,6 +609,8 @@ namespace AlRowadERP.UI.Themes
             numGridRowHeight.Enabled = editing;
             foreach (Button button in GetColorButtons())
                 button.Enabled = editing;
+            foreach (TextBox codeInput in _colorCodeInputs.Values)
+                codeInput.ReadOnly = !editing;
 
             btnNew.Enabled = !editing;
             btnEdit.Enabled = !editing && _selectedThemeId > 0;
