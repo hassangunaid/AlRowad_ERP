@@ -5,10 +5,11 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using AlRowad_ERP.Core;
+using AlRowad_ERP.UI.Base;
 
 namespace AlRowad_ERP.HelpForms
 {
-    public class UniversalSearchForm : Form
+    public class UniversalSearchForm : BaseForm
     {
         public TextBox txt_البحث_الفوري;
         public DataGridView grid_نتائج_البحث;

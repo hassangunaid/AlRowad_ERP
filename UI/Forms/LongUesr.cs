@@ -6,10 +6,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using AlRowad_ERP.UI.Base;
 
 namespace AlRowad_ERP.Forms
 {
-    public partial class LongUesr : Form
+    public partial class LongUesr : BaseForm
     {
         #region الحقول والمتغيرات (Fields)
 

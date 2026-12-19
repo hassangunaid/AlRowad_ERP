@@ -1,130 +1,254 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Entities;
 using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Threading.Tasks;
-using System.Windows.Forms;
-using AlRowad_ERP.UI.Base;
-using AlRowad_ERP.Core.Constants;
 
 namespace AlRowad_ERP.Data
 {
     public static class ThemeRepository
     {
-        /// <summary>
-        /// جلب الثيم الافتراضي النشط باستخدام دوال DatabaseHelper المركزية (بدون اتصال يدوي مكشوف)
-        /// </summary>
-        public static async Task<ThemeEntity> GetDefaultThemeAsync()
+        public static async Task<List<ThemeEntity>> GetAllThemesAsync()
         {
-            string query = "SELECT TOP 1 * FROM Sys_Themes WHERE Is_Default = 1 AND Is_Active = 1";
-            DataTable dt = await DatabaseHelper.GetTableAsync(query);
+            const string query = @"
+                SELECT ThemeID, ThemeName, Is_Active, Is_Default, Is_Predefined
+                FROM dbo.Sys_Themes
+                ORDER BY Is_Default DESC, ThemeName, ThemeID;";
 
-            if (dt != null && dt.Rows.Count > 0)
+            DataTable table = await DatabaseHelper.GetTableAsync(query);
+            var themes = new List<ThemeEntity>();
+
+            foreach (DataRow row in table.Rows)
             {
-                DataRow reader = dt.Rows[0];
-                return new ThemeEntity
+                themes.Add(new ThemeEntity
                 {
-                    ThemeID = Convert.ToInt32(reader["ThemeID"]),
-                    ThemeName = reader["ThemeName"].ToString()
-                    // قم بتعبئة باقي خصائص الثيم هنا حسب حقول قاعدة البيانات الفعلية
-                };
+                    ThemeID = Convert.ToInt32(row["ThemeID"]),
+                    ThemeName = Convert.ToString(row["ThemeName"]),
+                    IsActive = row["Is_Active"] != DBNull.Value &&
+                               Convert.ToBoolean(row["Is_Active"]),
+                    IsDefault = row["Is_Default"] != DBNull.Value &&
+                                Convert.ToBoolean(row["Is_Default"]),
+                    IsPredefined = row["Is_Predefined"] != DBNull.Value &&
+                                   Convert.ToBoolean(row["Is_Predefined"])
+                });
             }
 
-            return null; // في حال عدم وجود ثيم افتراضي
+            return themes;
         }
 
-        /// <summary>
-        /// الحذف المنطقي الآمن ضمن سياق ACID Transaction ممرر مسبقاً
-        /// </summary>
-        public static async Task<bool> SoftDeleteAsync(int themeId, int userId, SqlTransaction transaction)
+        public static async Task<ThemeEntity> GetThemeAsync(int themeId)
         {
-            // بناء استعلام نظيف خالٍ من الـ Magic Strings ومعتمد على SystemConstants
-            string query = $@"
-            UPDATE [Themes] 
-            SET {SystemConstants.AuditFields.IsDeleted} = 1, 
-                {SystemConstants.AuditFields.DeletedBy} = @UserId, 
-                {SystemConstants.AuditFields.DeletedAt} = GETDATE() 
-            WHERE Theme_ID = @ID";
+            const string query = @"
+                SELECT ThemeID, ThemeName, Is_Active, Is_Default, Is_Predefined
+                FROM dbo.Sys_Themes
+                WHERE ThemeID = @ThemeID;";
 
-            SqlParameter[] parameters = {
-                new SqlParameter("@ID", themeId),
-                new SqlParameter("@UserId", userId)
+            SqlParameter[] parameters =
+            {
+                new SqlParameter("@ThemeID", SqlDbType.Int) { Value = themeId }
             };
 
-            // تنفيذ الحذف ضمن سياق الـ ACID Transaction الممرر من الواجهة
-            int rowsAffected = await DatabaseHelper.ExecuteNonQueryAsync(query, parameters, transaction);
+            DataTable table = await DatabaseHelper.GetTableAsync(query, parameters);
+            if (table.Rows.Count == 0)
+                return null;
 
-            return rowsAffected > 0;
-        }
-
-        /// <summary>
-        /// جلب الثيمات الجاهزة عبر المحرك المركزي الآمن
-        /// </summary>
-        public static async Task<List<ThemeEntity>> GetPredefinedThemesAsync()
-        {
-            var list = new List<ThemeEntity>();
-            string query = "SELECT * FROM Sys_Themes WHERE Is_Predefined = 1";
-            DataTable dt = await DatabaseHelper.GetTableAsync(query);
-
-            if (dt != null)
+            DataRow row = table.Rows[0];
+            var theme = new ThemeEntity
             {
-                foreach (DataRow r in dt.Rows)
-                {
-                    list.Add(new ThemeEntity
-                    {
-                        ThemeID = Convert.ToInt32(r["ThemeID"]),
-                        ThemeName = r["ThemeName"].ToString()
-                    });
-                }
+                ThemeID = Convert.ToInt32(row["ThemeID"]),
+                ThemeName = Convert.ToString(row["ThemeName"]),
+                IsActive = row["Is_Active"] != DBNull.Value &&
+                           Convert.ToBoolean(row["Is_Active"]),
+                IsDefault = row["Is_Default"] != DBNull.Value &&
+                            Convert.ToBoolean(row["Is_Default"]),
+                IsPredefined = row["Is_Predefined"] != DBNull.Value &&
+                               Convert.ToBoolean(row["Is_Predefined"])
+            };
+
+            const string tokenQuery = @"
+                SELECT TokenKey, TokenValue
+                FROM dbo.Sys_Theme_Tokens
+                WHERE ThemeID = @ThemeID;";
+
+            SqlParameter[] tokenParameters =
+            {
+                new SqlParameter("@ThemeID", SqlDbType.Int) { Value = theme.ThemeID }
+            };
+            DataTable tokens = await DatabaseHelper.GetTableAsync(tokenQuery, tokenParameters);
+            foreach (DataRow token in tokens.Rows)
+            {
+                string key = Convert.ToString(token["TokenKey"]);
+                if (!string.IsNullOrWhiteSpace(key))
+                    theme.Tokens[key] = token["TokenValue"] == DBNull.Value
+                        ? string.Empty
+                        : Convert.ToString(token["TokenValue"]);
             }
 
-            return list;
+            return theme;
         }
 
-        /// <summary>
-        /// دالة الحفظ ككتلة واحدة (ACID Transaction - Master/Details) متوافقة مع معمارية الرواد
-        /// </summary>
-        public static async Task<bool> SaveThemeWithTokensAsync(ThemeEntity master, List<ThemeTokenEntity> details, FormMode mode)
+        public static async Task<int> SaveThemeAsync(
+            ThemeEntity theme,
+            IList<ThemeTokenEntity> tokens)
         {
-            // اعتماد المحرك المركزي المعزول DatabaseHelper.ExecuteTransactionAsync لضمان التراجع التلقائي (Rollback) عند الفشل
-            return await DatabaseHelper.ExecuteTransactionAsync(async (transaction) =>
+            if (theme == null)
+                throw new ArgumentNullException(nameof(theme));
+
+            if (string.IsNullOrWhiteSpace(theme.ThemeName))
+                throw new ArgumentException("يجب إدخال اسم للثيم.", nameof(theme));
+
+            int savedThemeId = 0;
+            await DatabaseHelper.ExecuteTransactionAsync(async transaction =>
             {
-                // 1. حفظ رأس الثيم (Sys_Themes - Master) وأخذ الـ Scope_Identity()
-                string masterQuery = @"
-                    INSERT INTO Sys_Themes (ThemeName, Is_Default, Is_Active) 
-                    OUTPUT INSERTED.ThemeID 
-                    VALUES (@ThemeName, @IsDefault, @IsActive)";
-
-                SqlParameter[] masterParams = {
-                    new SqlParameter("@ThemeName", (object)master.ThemeName ?? DBNull.Value),
-                    new SqlParameter("@IsDefault", master.IsDefault),
-                    new SqlParameter("@IsActive", master.IsActive)
-                };
-
-                object scalarResult = await DatabaseHelper.ExecuteScalarAsync(masterQuery, masterParams, transaction);
-                int newThemeId = Convert.ToInt32(scalarResult);
-
-                // 2. حفظ تفاصيل رموز الثيم (Sys_Theme_Tokens - Details) مرتبطة بالـ ID الجديد
-                if (details != null && details.Count > 0)
+                if (theme.ThemeID <= 0)
                 {
-                    string detailQuery = @"
-                        INSERT INTO Sys_Theme_Tokens (ThemeID, TokenKey, TokenValue) 
-                        VALUES (@ThemeID, @TokenKey, @TokenValue)";
+                    const string insertTheme = @"
+                        INSERT INTO dbo.Sys_Themes
+                            (ThemeName, Is_Default, Is_Active, Is_Predefined)
+                        OUTPUT INSERTED.ThemeID
+                        VALUES (@ThemeName, 0, @IsActive, 0);";
 
-                    foreach (var token in details)
+                    object result = await DatabaseHelper.ExecuteScalarAsync(
+                        insertTheme,
+                        CreateThemeParameters(theme),
+                        transaction);
+                    savedThemeId = Convert.ToInt32(result);
+                }
+                else
+                {
+                    const string updateTheme = @"
+                        IF EXISTS
+                        (
+                            SELECT 1
+                            FROM dbo.Sys_Themes
+                            WHERE ThemeID = @ThemeID
+                              AND Is_Default = 1
+                              AND @IsActive = 0
+                        )
+                            THROW 51010, N'لا يمكن تعطيل الثيم الافتراضي قبل تعيين ثيم افتراضي آخر.', 1;
+
+                        UPDATE dbo.Sys_Themes
+                        SET ThemeName = @ThemeName,
+                            Is_Active = @IsActive
+                        WHERE ThemeID = @ThemeID;";
+
+                    SqlParameter[] parameters = CreateThemeParameters(theme);
+                    Array.Resize(ref parameters, parameters.Length + 1);
+                    parameters[parameters.Length - 1] =
+                        new SqlParameter("@ThemeID", SqlDbType.Int) { Value = theme.ThemeID };
+
+                    int affected = await DatabaseHelper.ExecuteNonQueryAsync(
+                        updateTheme,
+                        parameters,
+                        transaction);
+
+                    if (affected == 0)
+                        throw new InvalidOperationException("لم يعد الثيم المحدد موجوداً.");
+
+                    savedThemeId = theme.ThemeID;
+                }
+
+                if (tokens != null)
+                {
+                    foreach (ThemeTokenEntity token in tokens)
                     {
-                        SqlParameter[] detailParams = {
-                            new SqlParameter("@ThemeID", newThemeId),
-                            new SqlParameter("@TokenKey", (object)token.TokenKey ?? DBNull.Value),
-                            new SqlParameter("@TokenValue", (object)token.TokenValue ?? DBNull.Value)
+                        if (token == null || string.IsNullOrWhiteSpace(token.TokenKey))
+                            continue;
+
+                        const string saveToken = @"
+                            UPDATE dbo.Sys_Theme_Tokens
+                            SET TokenValue = @TokenValue
+                            WHERE ThemeID = @ThemeID AND TokenKey = @TokenKey;
+
+                            IF @@ROWCOUNT = 0
+                                INSERT INTO dbo.Sys_Theme_Tokens
+                                    (ThemeID, TokenKey, TokenValue)
+                                VALUES (@ThemeID, @TokenKey, @TokenValue);";
+
+                        SqlParameter[] tokenParameters =
+                        {
+                            new SqlParameter("@ThemeID", SqlDbType.Int) { Value = savedThemeId },
+                            new SqlParameter("@TokenKey", SqlDbType.NVarChar, 100)
+                                { Value = token.TokenKey },
+                            new SqlParameter("@TokenValue", SqlDbType.NVarChar, 500)
+                                { Value = (object)token.TokenValue ?? DBNull.Value }
                         };
 
-                        await DatabaseHelper.ExecuteNonQueryAsync(detailQuery, detailParams, transaction);
+                        await DatabaseHelper.ExecuteNonQueryAsync(
+                            saveToken,
+                            tokenParameters,
+                            transaction);
                     }
                 }
             });
+
+            return savedThemeId;
+        }
+
+        public static async Task SetDefaultThemeAsync(int themeId)
+        {
+            await DatabaseHelper.ExecuteTransactionAsync(async transaction =>
+            {
+                const string verifyTheme = @"
+                    SELECT COUNT(1)
+                    FROM dbo.Sys_Themes
+                    WHERE ThemeID = @ThemeID AND Is_Active = 1;";
+
+                object exists = await DatabaseHelper.ExecuteScalarAsync(
+                    verifyTheme,
+                    new[]
+                    {
+                        new SqlParameter("@ThemeID", SqlDbType.Int) { Value = themeId }
+                    },
+                    transaction);
+
+                if (Convert.ToInt32(exists) != 1)
+                    throw new InvalidOperationException("لا يمكن تعيين ثيم غير موجود أو غير نشط كافتراضي.");
+
+                await DatabaseHelper.ExecuteNonQueryAsync(
+                    "UPDATE dbo.Sys_Themes SET Is_Default = 0 WHERE Is_Default = 1;",
+                    null,
+                    transaction);
+
+                int affected = await DatabaseHelper.ExecuteNonQueryAsync(
+                    "UPDATE dbo.Sys_Themes SET Is_Default = 1 WHERE ThemeID = @ThemeID AND Is_Active = 1;",
+                    new[]
+                    {
+                        new SqlParameter("@ThemeID", SqlDbType.Int) { Value = themeId }
+                    },
+                    transaction);
+
+                if (affected != 1)
+                    throw new InvalidOperationException("تعذر تعيين الثيم الافتراضي.");
+            });
+        }
+
+        public static async Task<ThemeEntity> GetDefaultThemeAsync()
+        {
+            const string query = @"
+                SELECT TOP 1 ThemeID
+                FROM dbo.Sys_Themes
+                WHERE Is_Default = 1 AND Is_Active = 1
+                ORDER BY ThemeID;";
+
+            object result = await DatabaseHelper.ExecuteScalarAsync(query);
+            if (result == null || result == DBNull.Value)
+                return null;
+
+            return await GetThemeAsync(Convert.ToInt32(result));
+        }
+
+        private static SqlParameter[] CreateThemeParameters(ThemeEntity theme)
+        {
+            return new[]
+            {
+                new SqlParameter("@ThemeName", SqlDbType.NVarChar, 150)
+                    { Value = theme.ThemeName.Trim() },
+                new SqlParameter("@IsActive", SqlDbType.Bit)
+                    { Value = theme.IsActive }
+            };
         }
     }
 }

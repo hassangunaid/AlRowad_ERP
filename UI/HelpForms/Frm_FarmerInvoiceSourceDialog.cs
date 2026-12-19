@@ -4,10 +4,11 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Windows.Forms;
+using AlRowad_ERP.UI.Base;
 
 namespace AlRowad_ERP.Forms
 {
-    public partial class Frm_FarmerInvoiceSourceDialog : Form
+    public partial class Frm_FarmerInvoiceSourceDialog : BaseForm
     {
         private readonly string _farmerId;
         private readonly FarmerInvoiceRepository _repo;

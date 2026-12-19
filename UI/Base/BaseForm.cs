@@ -3,12 +3,15 @@ using System.Drawing;
 using System.Windows.Forms;
 using System.ComponentModel; // مطلوب لـ LicenseManager
 using AlRowad_ERP.Core;
+using AlRowad_ERP.UI.Engines;
 
 namespace AlRowad_ERP.UI.Base
 {
     public class BaseForm : Form
     {
         protected Label lblShortcutBar;
+        private Font _themeFont;
+
         public BaseForm()
         {
             
@@ -16,7 +19,8 @@ namespace AlRowad_ERP.UI.Base
             // إعدادات واجهة المستخدم الافتراضية للرواد (RTL والخط القياسي)
             this.RightToLeft = RightToLeft.Yes;
             this.RightToLeftLayout = true;
-            this.Font = new Font("Cairo", 10F);
+            _themeFont = new Font("Cairo", 10F);
+            this.Font = _themeFont;
 
             // ==================================================
             // دستور الرواد المعماري: سلوك مجلدات وتطبيقات ويندوز
@@ -27,6 +31,44 @@ namespace AlRowad_ERP.UI.Base
 
             // 2. إظهار أيقونة مستقلة لكل نافذة في شريط مهام الويندوز (Taskbar) للتنقل الحر بـ Alt+Tab
             this.ShowInTaskbar = true;
+        }
+
+        protected override async void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+
+            if (DesignMode || LicenseManager.UsageMode == LicenseUsageMode.Designtime)
+                return;
+
+            try
+            {
+                await RefreshThemeAsync();
+            }
+            catch (Exception ex)
+            {
+                DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "Theme_Apply");
+            }
+        }
+
+        public async Task RefreshThemeAsync()
+        {
+            if (IsDisposed || Disposing)
+                return;
+
+            Font previousFont = _themeFont;
+            _themeFont = await ThemeManager.ApplyThemeToFormAsync(this);
+
+            if (previousFont != null && !ReferenceEquals(previousFont, _themeFont))
+                previousFont.Dispose();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            Font themeFont = _themeFont;
+            _themeFont = null;
+            base.Dispose(disposing);
+            if (disposing)
+                themeFont?.Dispose();
         }
 
         // هذا الحدث يعمل تلقائياً في كل مرة يقوم فيها المستخدم بتكبير، تصغير، أو سحب الشاشة
