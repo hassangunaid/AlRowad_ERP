@@ -7,6 +7,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using AlRowad_ERP.UI.Base;
+using AlRowad_ERP.Core;
 
 namespace AlRowad_ERP.Forms
 {
@@ -245,6 +246,7 @@ namespace AlRowad_ERP.Forms
                 if (loggedInUser != null)
                 {
                     SaveRememberedSettings();
+                    UserSession.SetSession(loggedInUser);
                     SystemConstants.CurrentUser = loggedInUser;
                     this.DialogResult = DialogResult.OK;
                     this.Close();

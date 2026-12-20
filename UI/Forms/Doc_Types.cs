@@ -130,12 +130,12 @@ namespace AlRowad_ERP.Forms
                 // 4. حقن بيانات المستخدم والوقت أوتوماتيكياً من الجلسة
                 if (CurrentMode == FormMode.New)
                 {
-                    pHeader.Add(new SqlParameter("@Created_By", UserSession.UserId));
+                    pHeader.Add(new SqlParameter("@Created_By", CurrentUserId));
                     pHeader.Add(new SqlParameter("@Created_At", DateTime.Now));
                 }
                 else if (CurrentMode == FormMode.Edit)
                 {
-                    pHeader.Add(new SqlParameter("@Updated_By", UserSession.UserId));
+                    pHeader.Add(new SqlParameter("@Updated_By", CurrentUserId));
                     pHeader.Add(new SqlParameter("@Updated_At", DateTime.Now));
                 }
 
@@ -147,7 +147,7 @@ namespace AlRowad_ERP.Forms
                 {
                     string oldValues = "تم الحفظ المسبق"; // مستقبلاً يمكن جلب JSON من הذاكرة المؤقتة
                     string newValues = $"الاسم: {doc_NameTextBox.Text.Trim()} | الموديول: {module_NameTextBox.Text.Trim()}";
-                    DatabaseHelper.LogAuditTransaction(trans, "Doc_Types", doc_Type_IDTextBox.Text.Trim(), "UPDATE", oldValues, newValues, "تعديل أنواع المستندات");
+                    DatabaseHelper.LogAuditTransaction(trans, "Doc_Types", doc_Type_IDTextBox.Text.Trim(), "UPDATE", oldValues, newValues, "تعديل أنواع المستندات", CurrentUserId);
                 }
 
                 // إرجاع نجاح للـ BaseEntryForm ليقوم بعمل Commit

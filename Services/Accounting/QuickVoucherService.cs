@@ -429,7 +429,8 @@ namespace AlRowad_ERP.Services
                     actionType,
                     oldAudit,
                     newAudit,
-                    auditNote);
+                    auditNote,
+                    req.UserId);
 
                 // 5. تحرير قفل التعديل ذرياً داخل نفس المعاملة قبل Commit
                 if (isEdit && !string.IsNullOrWhiteSpace(req.FormInstanceId))
@@ -498,7 +499,8 @@ namespace AlRowad_ERP.Services
                     "QUICK_DELETE",
                     oldAudit,
                     null,
-                    $"حذف {docTitle} عبر شاشة {SystemConstants.ScreenSources.QuickAccountReview}");
+                    $"حذف {docTitle} عبر شاشة {SystemConstants.ScreenSources.QuickAccountReview}",
+                    userId);
 
                 await RecordLockService.ReleaseLockInTransactionAsync(
                     CashVouchersTableName,

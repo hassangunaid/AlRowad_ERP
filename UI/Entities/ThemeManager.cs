@@ -154,7 +154,7 @@ namespace AlRowad_ERP.UI.Engines
                 if (string.Equals(Convert.ToString(ctrl.Tag), IgnoreTag, StringComparison.Ordinal))
                     continue;
 
-                ctrl.Font = font;
+                TrySetControlFont(ctrl, font);
 
                 if (ctrl is Button btn)
                 {
@@ -223,8 +223,22 @@ namespace AlRowad_ERP.UI.Engines
                     grid.AlternatingRowsDefaultCellStyle.ForeColor = palette.TextPrimary;
                     grid.ColumnHeadersDefaultCellStyle.BackColor = palette.GridHeaderBack;
                     grid.ColumnHeadersDefaultCellStyle.ForeColor = palette.GridHeaderFore;
-                    grid.ColumnHeadersDefaultCellStyle.Font = font;
-                    grid.DefaultCellStyle.Font = font;
+                    grid.ColumnHeadersDefaultCellStyle.BackColor = palette.GridHeaderBack;
+                    grid.ColumnHeadersDefaultCellStyle.ForeColor = palette.GridHeaderFore;
+                    if (font != null)
+                    {
+                        try
+                        {
+                            grid.ColumnHeadersDefaultCellStyle.Font = font;
+                            grid.DefaultCellStyle.Font = font;
+                        }
+                        catch (ArgumentException)
+                        {
+                            grid.ColumnHeadersDefaultCellStyle.Font = SystemFonts.DefaultFont;
+                            grid.DefaultCellStyle.Font = SystemFonts.DefaultFont;
+                        }
+                    }
+                    grid.EnableHeadersVisualStyles = false; grid.DefaultCellStyle.Font = font;
                     grid.EnableHeadersVisualStyles = false;
 
                     if (TryGetPositiveInt(ThemeTokens.GridRowHeight, out int rowHeight))
@@ -266,15 +280,70 @@ namespace AlRowad_ERP.UI.Engines
 
         private static Font CreateAvailableFont(string requestedFamily, float fontSize)
         {
+            float safeSize = Math.Max(8f, Math.Min(fontSize, 24f));
+
+            if (!string.IsNullOrWhiteSpace(requestedFamily))
+            {
+                try
+                {
+                    using (var family = new FontFamily(requestedFamily))
+                    {
+                        FontStyle style = family.IsStyleAvailable(FontStyle.Regular)
+                            ? FontStyle.Regular
+                            : (family.IsStyleAvailable(FontStyle.Bold) ? FontStyle.Bold : FontStyle.Italic);
+
+                        var candidate = new Font(family, safeSize, style, GraphicsUnit.Point);
+                        _ = candidate.GetHeight(); // تحقق مبكر من صلاحية GDI+
+                        return candidate;
+                    }
+                }
+                catch
+                {
+                    // fallback below
+                }
+            }
+
             try
             {
-                return new Font(requestedFamily, fontSize, FontStyle.Regular);
+                return new Font("Segoe UI", safeSize, FontStyle.Regular, GraphicsUnit.Point);
+            }
+            catch
+            {
+                return SystemFonts.DefaultFont;
+            }
+        }
+
+        private static void TrySetControlFont(Control ctrl, Font font)
+        {
+            if (ctrl == null || ctrl.IsDisposed || ctrl.Disposing || font == null)
+                return;
+
+            try
+            {
+                if (ctrl.Font != null &&
+                    string.Equals(ctrl.Font.Name, font.Name, StringComparison.Ordinal) &&
+                    Math.Abs(ctrl.Font.Size - font.Size) < 0.01f &&
+                    ctrl.Font.Style == font.Style)
+                {
+                    return;
+                }
+
+                ctrl.Font = font;
             }
             catch (ArgumentException)
             {
-                return new Font("Segoe UI", fontSize, FontStyle.Regular);
+                try
+                {
+                    ctrl.Font = SystemFonts.DefaultFont;
+                }
+                catch
+                {
+                    // تجاهل آمن لمنع انهيار خيط الواجهة
+                }
             }
         }
+
+
 
         private static bool TryGetPositiveInt(string tokenKey, out int value)
         {

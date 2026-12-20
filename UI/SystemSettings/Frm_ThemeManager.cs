@@ -568,7 +568,9 @@ namespace AlRowadERP.UI.Themes
             Color color;
             if (_currentColors.TryGetValue(token, out color))
                 return ColorTranslator.ToHtml(color);
-            return ColorTranslator.ToHtml(GetColorButton(token).BackColor);
+
+            Button button = GetColorButton(token);
+            return button != null ? ColorTranslator.ToHtml(button.BackColor) : "#000000";
         }
 
         private Color GetCurrentColor(string token, Color fallback)

@@ -81,6 +81,9 @@ namespace AlRowad_ERP.Forms
             treeNode25,
             treeNode28,
             treeNode32});
+            System.Windows.Forms.TreeNode treeNode34 = new System.Windows.Forms.TreeNode("مركز إدارة وإلغاء الحمولات");
+            System.Windows.Forms.TreeNode treeNode35 = new System.Windows.Forms.TreeNode("وحدة المراجعة والمعلومات", new System.Windows.Forms.TreeNode[] {
+            treeNode34});
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));
             this.treeView = new System.Windows.Forms.TreeView();
             this.panel1 = new System.Windows.Forms.Panel();
@@ -190,14 +193,19 @@ namespace AlRowad_ERP.Forms
             treeNode33.Name = "sec_AgentsManagement";
             treeNode33.Tag = "";
             treeNode33.Text = "نـظـام إدارة الـوكـلاء";
+            treeNode34.Name = "Frm_ShipmentHelperEngine";
+            treeNode34.Tag = "Frm_ShipmentHelperEngine";
+            treeNode34.Text = "مركز إدارة وإلغاء الحمولات";
+            treeNode35.Name = "Node1";
+            treeNode35.Text = "وحدة المراجعة والمعلومات";
             this.treeView.Nodes.AddRange(new System.Windows.Forms.TreeNode[] {
             treeNode6,
             treeNode17,
             treeNode19,
             treeNode21,
             treeNode23,
-            treeNode33});
-            this.treeView.Scrollable = true;
+            treeNode33,
+            treeNode35});
             this.treeView.Size = new System.Drawing.Size(391, 954);
             this.treeView.TabIndex = 0;
             this.treeView.NodeMouseDoubleClick += new System.Windows.Forms.TreeNodeMouseClickEventHandler(this.tree_الشاشات_NodeMouseDoubleClick);
@@ -276,7 +284,6 @@ namespace AlRowad_ERP.Forms
             // 
             // time_day
             // 
-            this.time_day.Enabled = false;
             this.time_day.Interval = 1000;
             this.time_day.Tick += new System.EventHandler(this.time_day_Tick);
             // 
@@ -297,6 +304,7 @@ namespace AlRowad_ERP.Forms
             this.panel1.ResumeLayout(false);
             this.panel1.PerformLayout();
             this.ResumeLayout(false);
+
         }
 
         #endregion

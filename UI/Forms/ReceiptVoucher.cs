@@ -1331,8 +1331,8 @@ namespace AlRowad_ERP.Forms
                     ExchangeRate = headerExchRate,
                     Notes = notesTextBox?.Text?.Trim() ?? string.Empty,
                     IsPosted = 0, // 🌟 الالتزام الصارم: الحفظ دائماً كمسودة والترحيل حصراً عبر إدارة الترحيل
-                    CreatedBy = (CurrentMode == FormMode.New) ? UserSession.UserId : 0,
-                    UpdatedBy = (CurrentMode == FormMode.Edit) ? UserSession.UserId : 0,
+                    CreatedBy = (CurrentMode == FormMode.New) ? CurrentUserId : 0,
+                    UpdatedBy = (CurrentMode == FormMode.Edit) ? CurrentUserId : 0,
                     RowVersion = _currentRowVersion
                 };
 

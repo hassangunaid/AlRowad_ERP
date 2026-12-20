@@ -820,29 +820,78 @@ namespace AlRowad_ERP.Data
             return "ESTIMATED";
         }
 
-        public async Task<(bool CanDelete, string BlockingReason)> CheckShipmentDeleteDependenciesAsync(int shipmentId, SqlTransaction trans = null)
+        public async Task<(bool CanDelete, string BlockingReason)> CheckShipmentDeleteDependenciesAsync(
+                    int shipmentId, SqlTransaction trans = null)
         {
             if (shipmentId <= 0)
                 return (false, "رقم الحمولة غير محدد.");
 
-            object invoicedObj = await DatabaseHelper.ExecuteScalarAsync($@"
+            string lockHint = trans != null ? " WITH (UPDLOCK, HOLDLOCK)" : string.Empty;
+
+            string sql = $@"
                 SELECT
+                    ISNULL(H.Status_Code, N'ESTIMATED') AS Status_Code,
+                    ISNULL(H.{SystemConstants.Columns.Total_Actual_Value}, 0) AS Total_Actual_Value,
                     (SELECT COUNT(1)
-                     FROM {SystemConstants.Tables.Shipment_Receipt_Details}
-                     WHERE {SystemConstants.Columns.Shipment_ID} = @ShipmentID
-                       AND ISNULL(Is_Invoiced_To_Farmer, 0) = 1) +
+                     FROM {SystemConstants.Tables.Shipment_Receipt_Details} D
+                     WHERE D.{SystemConstants.Columns.Shipment_ID} = H.{SystemConstants.Columns.Shipment_ID}
+                       AND ISNULL(D.Is_Invoiced_To_Farmer, 0) = 1) AS InvoicedLines,
                     (SELECT COUNT(1)
-                     FROM Farmer_Invoices_Details FID
+                     FROM dbo.Farmer_Invoices_Details FID
                      INNER JOIN {SystemConstants.Tables.Shipment_Receipt_Details} SRD
                              ON FID.Source_Shipment_Detail_ID = SRD.Detail_ID
-                     INNER JOIN Farmer_Invoices_Header FIH
+                     INNER JOIN dbo.Farmer_Invoices_Header FIH
                              ON FID.Invoice_ID = FIH.Invoice_ID
-                     WHERE SRD.{SystemConstants.Columns.Shipment_ID} = @ShipmentID
-                       AND ISNULL(FIH.Is_Deleted, 0) = 0)",
-                new[] { new SqlParameter("@ShipmentID", SqlDbType.Int) { Value = shipmentId } }, trans);
+                     WHERE SRD.{SystemConstants.Columns.Shipment_ID} = H.{SystemConstants.Columns.Shipment_ID}
+                       AND ISNULL(FIH.Is_Deleted, 0) = 0) AS ActiveInvoiceLinks,
+                    (SELECT COUNT(1)
+                     FROM {SystemConstants.Tables.Shipment_Receipt_Details} D
+                     WHERE D.{SystemConstants.Columns.Shipment_ID} = H.{SystemConstants.Columns.Shipment_ID}
+                       AND (ISNULL(D.Actual_Price, 0) > 0
+                         OR ISNULL(D.Actual_Total, 0) > 0
+                         OR ISNULL(D.Net_Amount, 0) > 0
+                         OR ISNULL(D.Agency_Discount_Amount, 0) > 0
+                         OR ISNULL(D.Zakat_Amount, 0) > 0
+                         OR ISNULL(D.Discount_Numeric, 0) > 0
+                         OR ISNULL(D.Extra_Expense, 0) > 0)) AS EvaluatedLines
+                FROM {SystemConstants.Tables.Shipment_Receipt_Headers} H{lockHint}
+                WHERE H.{SystemConstants.Columns.Shipment_ID} = @ShipmentID
+                  AND ISNULL(H.{SystemConstants.Columns.Is_Deleted}, 0) = 0";
 
-            if (invoicedObj != null && invoicedObj != DBNull.Value && Convert.ToInt32(invoicedObj) > 0)
-                return (false, "حظر رقابي: لا يمكن حذف هذه الحمولة لأن بعض أو كل سطورها مُنزّلة في فواتير شراء مزارعين.\nيجب عكس/حذف فواتير المزارعين المرتبطة أولاً.");
+            DataTable dt = await DatabaseHelper.GetTableAsync(sql, new[]
+            {
+                new SqlParameter("@ShipmentID", SqlDbType.Int) { Value = shipmentId }
+            }, trans);
+
+            if (dt == null || dt.Rows.Count == 0)
+                return (false, "هذه الحمولة غير موجودة أو تم إلغاؤها مسبقاً.");
+
+            DataRow r = dt.Rows[0];
+            string statusCode = r["Status_Code"]?.ToString()?.Trim() ?? "ESTIMATED";
+            decimal totalActual = r["Total_Actual_Value"] != DBNull.Value ? Convert.ToDecimal(r["Total_Actual_Value"]) : 0m;
+            int invoicedLines = r["InvoicedLines"] != DBNull.Value ? Convert.ToInt32(r["InvoicedLines"]) : 0;
+            int activeInvoiceLinks = r["ActiveInvoiceLinks"] != DBNull.Value ? Convert.ToInt32(r["ActiveInvoiceLinks"]) : 0;
+            int evaluatedLines = r["EvaluatedLines"] != DBNull.Value ? Convert.ToInt32(r["EvaluatedLines"]) : 0;
+
+            if (string.Equals(statusCode, "CANCELLED", StringComparison.OrdinalIgnoreCase))
+                return (false, "هذه الحمولة ملغاة بالفعل.");
+
+            if (invoicedLines > 0 || activeInvoiceLinks > 0 ||
+                string.Equals(statusCode, "INVOICED", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(statusCode, "PARTIALLY_INVOICED", StringComparison.OrdinalIgnoreCase))
+            {
+                return (false,
+                    "حظر رقابي: لا يمكن إلغاء هذه الحمولة لأن بعض أو كل سطورها مُنزّلة في فواتير شراء مزارعين.\n" +
+                    "يجب عكس/حذف فواتير المزارعين المرتبطة أولاً.");
+            }
+
+            if (evaluatedLines > 0 || totalActual > 0m ||
+                !string.Equals(statusCode, "ESTIMATED", StringComparison.OrdinalIgnoreCase))
+            {
+                return (false,
+                    "حظر رقابي: لا يمكن إلغاء هذه الحمولة لأنها خضعت للتقييم الفعلي (كلياً أو جزئياً).\n" +
+                    "يجب فك التقييم الفعلي أولاً عبر شاشة «مركز إدارة وإلغاء الحمولات».");
+            }
 
             return (true, string.Empty);
         }

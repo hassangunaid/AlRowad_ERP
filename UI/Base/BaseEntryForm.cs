@@ -57,7 +57,7 @@ namespace AlRowad_ERP.UI.Base
 
         protected int GetEffectiveUserId()
         {
-            return CurrentUserId > 0 ? CurrentUserId : UserSession.UserId;
+            return CurrentUserId;
         }
 
         protected string GetEffectiveUserName()
@@ -381,7 +381,8 @@ namespace AlRowad_ERP.UI.Base
                                         "UPDATE",
                                         auditOldValues,
                                         auditNewValues,
-                                        GetAuditActionNotes("UPDATE"));
+                                        GetAuditActionNotes("UPDATE"),
+                                        CurrentUserId);
                                 }
                             }
 
@@ -495,7 +496,8 @@ namespace AlRowad_ERP.UI.Base
                                         "DELETE",
                                         auditOldValues,
                                         null,
-                                        GetAuditActionNotes("DELETE"));
+                                        GetAuditActionNotes("DELETE"),
+                                        CurrentUserId);
                                 }
 
                                 if (acquiredDeleteLock)

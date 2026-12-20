@@ -216,7 +216,7 @@ namespace AlRowad_ERP.Core
         internal static DataTable ExecuteQuery(string query) => GetTable(query);
         internal static DataTable ExecuteQuery(string query, SqlParameter[] parameters) => GetTable(query, parameters);
 
-        public static void LogAuditTransaction(SqlTransaction transaction, string tableName, string recordId, string actionType, string oldValues, string newValues, string notes = "")
+        public static void LogAuditTransaction(SqlTransaction transaction, string tableName, string recordId, string actionType, string oldValues, string newValues, string notes = "", int? userId = null)
         {
             string query = @"INSERT INTO System_Audit_Log 
                             (Table_Name, Record_ID, Action_Type, User_ID, Action_Timestamp, Old_Values, New_Values, Notes) 
@@ -228,7 +228,11 @@ namespace AlRowad_ERP.Core
                 cmd.Parameters.AddWithValue("@Table_Name", tableName);
                 cmd.Parameters.AddWithValue("@Record_ID", recordId);
                 cmd.Parameters.AddWithValue("@Action_Type", actionType);
-                cmd.Parameters.AddWithValue("@User_ID", UserSession.UserId);
+                cmd.Parameters.Add("@User_ID", SqlDbType.Int).Value = userId.HasValue
+                    ? (object)userId.Value
+                    : UserSession.UserId > 0
+                        ? (object)UserSession.UserId
+                        : DBNull.Value;
                 cmd.Parameters.AddWithValue("@Old_Values", string.IsNullOrEmpty(oldValues) ? (object)DBNull.Value : oldValues);
                 cmd.Parameters.AddWithValue("@New_Values", string.IsNullOrEmpty(newValues) ? (object)DBNull.Value : newValues);
                 cmd.Parameters.AddWithValue("@Notes", string.IsNullOrEmpty(notes) ? (object)DBNull.Value : notes);

@@ -176,6 +176,7 @@ namespace AlRowad_ERP.Forms
                     if (dgv_Details.Columns.Contains("Col_Item_Name")) dgv_Details.Columns["Col_Item_Name"].ReadOnly = false;
                     if (dgv_Details.Columns.Contains("Col_Unit_Name")) dgv_Details.Columns["Col_Unit_Name"].ReadOnly = false;
                 }
+                ApplyReceiptToolbarPolicy();
 
                 ApplyShipmentRowVisualState(dgv_Details);
             }
@@ -903,53 +904,25 @@ namespace AlRowad_ERP.Forms
             }
         }
 
-        protected override async Task<bool> ValidateDependenciesBeforeDeleteAsync()
+        public override void OnDelete()
         {
-            if (_loadedShipmentId <= 0)
-            {
-                MessageBox.Show("يرجى استعراض الحمولة المراد حذفها أولاً.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
-            }
-
-            var state = await _shipmentRepo.GetShipmentConcurrencyStateAsync(_loadedShipmentId);
-            if (!state.Exists)
-            {
-                MessageBox.Show(
-                    "تم حذف هذه الحمولة مسبقاً من شاشة أخرى.\nسيتم إرجاع الشاشة لوضع العرض.",
-                    "حمولة محذوفة",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
-                await OnAfterDeleteAsync();
-                return false;
-            }
-
-            var check = await _shipmentRepo.CheckShipmentDeleteDependenciesAsync(_loadedShipmentId);
-            if (!check.CanDelete)
-            {
-                MessageBox.Show(check.BlockingReason, "حظر الحذف - ارتباط فواتير", MessageBoxButtons.OK, MessageBoxIcon.Stop);
-                return false;
-            }
-
-            return true;
+            MessageBox.Show(
+                "حظر رقابي: تم إلغاء الحذف المباشر من شاشة بيانات الحمولة لحماية بيانات الحمولات والتقييم الفعلي.\n" +
+                "عند الحاجة النادرة لإلغاء أو استعادة حمولة، يرجى استخدام شاشة «مركز إدارة وإلغاء الحمولات».",
+                "حماية بيانات الحمولات",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
         }
 
-        protected override async Task<bool> ExecuteDeleteFromDatabaseAsync(SqlTransaction trans)
+        protected override Task<bool> ValidateDependenciesBeforeDeleteAsync()
         {
-            if (_loadedShipmentId <= 0 || CurrentMode == FormMode.New)
-            {
-                MessageBox.Show("لا توجد حمولة محفوظة للحذف.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
-            }
+            OnDelete();
+            return Task.FromResult(false);
+        }
 
-            try
-            {
-                return await _shipmentRepo.DeleteShipmentReceiptAsync(_loadedShipmentId, GetEffectiveUserId(), trans);
-            }
-            catch (InvalidOperationException ex)
-            {
-                MessageBox.Show(ex.Message, "حماية بيانات الحمولة", MessageBoxButtons.OK, MessageBoxIcon.Stop);
-                return false;
-            }
+        protected override Task<bool> ExecuteDeleteFromDatabaseAsync(SqlTransaction trans)
+        {
+            return Task.FromResult(false);
         }
 
         protected override async Task OnAfterDeleteAsync()
@@ -1190,7 +1163,18 @@ namespace AlRowad_ERP.Forms
             if (string.IsNullOrWhiteSpace(text)) return 0m;
             return decimal.TryParse(text.Trim(), out decimal val) ? val : 0m;
         }
+        private void ApplyReceiptToolbarPolicy()
+        {
+            var toolBar = this.MainToolBar ?? this.AlRowadToolBar;
+            if (toolBar == null) return;
 
+            if (toolBar.btn_Delete != null)
+            {
+                toolBar.btn_Delete.Visible = false;
+                toolBar.btn_Delete.Enabled = false;
+            }
+        }
         #endregion
     }
+
 }
