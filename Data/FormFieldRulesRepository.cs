@@ -10,9 +10,6 @@ namespace AlRowad_ERP.Data
 {
     public static class FormFieldRulesRepository
     {
-        // إذا كان اسم دالة فتح الاتصال في DatabaseHelper مختلفاً، عدّل هذا السطر فقط
-        private static SqlConnection CreateConnection() => DatabaseHelper.GetConnection();
-
         public static async Task<List<FormFieldRuleEntity>> GetRulesByFormAsync(string formName)
         {
             var result = new List<FormFieldRuleEntity>();
@@ -25,29 +22,28 @@ namespace AlRowad_ERP.Data
                 WHERE FormName = @FormName
                 ORDER BY RuleID;";
 
-            using (SqlConnection conn = CreateConnection())
-            using (var cmd = new SqlCommand(sql, conn))
+            var parameters = new[]
             {
-                cmd.Parameters.Add("@FormName", SqlDbType.NVarChar, 100).Value = formName.Trim();
-                await conn.OpenAsync();
+                new SqlParameter("@FormName", SqlDbType.NVarChar, 100) { Value = formName.Trim() }
+            };
 
-                using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
+            DataTable table = await DatabaseHelper.GetTableAsync(sql, parameters);
+            if (table == null)
+                return result;
+
+            foreach (DataRow row in table.Rows)
+            {
+                result.Add(new FormFieldRuleEntity
                 {
-                    while (await reader.ReadAsync())
-                    {
-                        result.Add(new FormFieldRuleEntity
-                        {
-                            RuleID = reader.GetInt32(0),
-                            FormName = reader.GetString(1),
-                            ControlName = reader.GetString(2),
-                            DisplayLabel = reader.GetString(3),
-                            IsRequired = reader.GetBoolean(4),
-                            IsActive = reader.GetBoolean(5),
-                            UpdatedBy = reader.IsDBNull(6) ? (int?)null : reader.GetInt32(6),
-                            UpdatedAt = reader.IsDBNull(7) ? (DateTime?)null : reader.GetDateTime(7)
-                        });
-                    }
-                }
+                    RuleID = Convert.ToInt32(row["RuleID"]),
+                    FormName = Convert.ToString(row["FormName"]),
+                    ControlName = Convert.ToString(row["ControlName"]),
+                    DisplayLabel = Convert.ToString(row["DisplayLabel"]),
+                    IsRequired = row["Is_Required"] != DBNull.Value && Convert.ToBoolean(row["Is_Required"]),
+                    IsActive = row["Is_Active"] != DBNull.Value && Convert.ToBoolean(row["Is_Active"]),
+                    UpdatedBy = row["Updated_By"] == DBNull.Value ? (int?)null : Convert.ToInt32(row["Updated_By"]),
+                    UpdatedAt = row["Updated_At"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(row["Updated_At"])
+                });
             }
 
             return result;
@@ -57,6 +53,9 @@ namespace AlRowad_ERP.Data
         {
             if (string.IsNullOrWhiteSpace(formName))
                 throw new ArgumentException("اسم الشاشة مطلوب.", nameof(formName));
+
+            if (rules == null || rules.Count == 0)
+                return;
 
             const string mergeSql = @"
                 MERGE dbo.Sys_Form_FieldRules AS Target
@@ -73,38 +72,34 @@ namespace AlRowad_ERP.Data
                     INSERT (FormName, ControlName, DisplayLabel, Is_Required, Is_Active, Updated_By, Updated_At)
                     VALUES (@FormName, @ControlName, @DisplayLabel, @IsRequired, @IsActive, @UpdatedBy, GETDATE());";
 
-            using (SqlConnection conn = CreateConnection())
+            string cleanFormName = formName.Trim();
+            object dbUserId = userId > 0 ? (object)userId : DBNull.Value;
+
+            await DatabaseHelper.ExecuteTransactionAsync(async trans =>
             {
-                await conn.OpenAsync();
-                using (SqlTransaction trans = conn.BeginTransaction())
+                foreach (FormFieldRuleEntity rule in rules)
                 {
-                    try
-                    {
-                        foreach (FormFieldRuleEntity rule in rules)
-                        {
-                            using (var cmd = new SqlCommand(mergeSql, conn, trans))
-                            {
-                                cmd.Parameters.Add("@FormName", SqlDbType.NVarChar, 100).Value = formName.Trim();
-                                cmd.Parameters.Add("@ControlName", SqlDbType.NVarChar, 100).Value = rule.ControlName.Trim();
-                                cmd.Parameters.Add("@DisplayLabel", SqlDbType.NVarChar, 150).Value =
-                                    string.IsNullOrWhiteSpace(rule.DisplayLabel) ? rule.ControlName.Trim() : rule.DisplayLabel.Trim();
-                                cmd.Parameters.Add("@IsRequired", SqlDbType.Bit).Value = rule.IsRequired;
-                                cmd.Parameters.Add("@IsActive", SqlDbType.Bit).Value = rule.IsActive;
-                                cmd.Parameters.Add("@UpdatedBy", SqlDbType.Int).Value = userId > 0 ? (object)userId : DBNull.Value;
+                    if (rule == null || string.IsNullOrWhiteSpace(rule.ControlName))
+                        continue;
 
-                                await cmd.ExecuteNonQueryAsync();
-                            }
-                        }
+                    string cleanControl = rule.ControlName.Trim();
+                    string cleanLabel = string.IsNullOrWhiteSpace(rule.DisplayLabel)
+                        ? cleanControl
+                        : rule.DisplayLabel.Trim();
 
-                        trans.Commit();
-                    }
-                    catch
+                    var parameters = new[]
                     {
-                        trans.Rollback();
-                        throw;
-                    }
+                        new SqlParameter("@FormName", SqlDbType.NVarChar, 100) { Value = cleanFormName },
+                        new SqlParameter("@ControlName", SqlDbType.NVarChar, 100) { Value = cleanControl },
+                        new SqlParameter("@DisplayLabel", SqlDbType.NVarChar, 150) { Value = cleanLabel },
+                        new SqlParameter("@IsRequired", SqlDbType.Bit) { Value = rule.IsRequired },
+                        new SqlParameter("@IsActive", SqlDbType.Bit) { Value = rule.IsActive },
+                        new SqlParameter("@UpdatedBy", SqlDbType.Int) { Value = dbUserId }
+                    };
+
+                    await DatabaseHelper.ExecuteNonQueryAsync(mergeSql, parameters, trans);
                 }
-            }
+            });
         }
 
         public static async Task SaveUserThemeAsync(int userId, int themeId)
@@ -122,14 +117,16 @@ namespace AlRowad_ERP.Data
                     INSERT (User_ID, ThemeID, Updated_At)
                     VALUES (@UserId, @ThemeId, GETDATE());";
 
-            using (SqlConnection conn = CreateConnection())
-            using (var cmd = new SqlCommand(sql, conn))
+            await DatabaseHelper.ExecuteTransactionAsync(async trans =>
             {
-                cmd.Parameters.Add("@UserId", SqlDbType.Int).Value = userId;
-                cmd.Parameters.Add("@ThemeId", SqlDbType.Int).Value = themeId;
-                await conn.OpenAsync();
-                await cmd.ExecuteNonQueryAsync();
-            }
+                var parameters = new[]
+                {
+                    new SqlParameter("@UserId", SqlDbType.Int) { Value = userId },
+                    new SqlParameter("@ThemeId", SqlDbType.Int) { Value = themeId }
+                };
+
+                await DatabaseHelper.ExecuteNonQueryAsync(sql, parameters, trans);
+            });
         }
 
         public static async Task<int?> GetUserThemeIdAsync(int userId)
@@ -138,19 +135,18 @@ namespace AlRowad_ERP.Data
                 return null;
 
             const string sql = @"
-                SELECT ut.ThemeID
+                SELECT TOP 1 ut.ThemeID
                 FROM dbo.Sys_User_Themes ut
                 INNER JOIN dbo.Sys_Themes t ON t.ThemeID = ut.ThemeID
                 WHERE ut.User_ID = @UserId AND t.Is_Active = 1;";
 
-            using (SqlConnection conn = CreateConnection())
-            using (var cmd = new SqlCommand(sql, conn))
+            var parameters = new[]
             {
-                cmd.Parameters.Add("@UserId", SqlDbType.Int).Value = userId;
-                await conn.OpenAsync();
-                object value = await cmd.ExecuteScalarAsync();
-                return value == null || value == DBNull.Value ? (int?)null : Convert.ToInt32(value);
-            }
+                new SqlParameter("@UserId", SqlDbType.Int) { Value = userId }
+            };
+
+            object value = await DatabaseHelper.ExecuteScalarAsync(sql, parameters);
+            return value == null || value == DBNull.Value ? (int?)null : Convert.ToInt32(value);
         }
     }
 }
