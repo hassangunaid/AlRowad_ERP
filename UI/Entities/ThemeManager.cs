@@ -2,7 +2,7 @@
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Entities;
 using AlRowad_ERP.Core.Helpers;
-using AlRowad_ERP.Data;      // للوصول إلى ThemeRepository
+using AlRowad_ERP.Data;
 using System;
 using System.Drawing;
 using System.Globalization;
@@ -13,6 +13,8 @@ namespace AlRowad_ERP.UI.Engines
 {
     public static class ThemeManager
     {
+        public const string IgnoreTag = "THEME_IGNORE";
+
         private static ThemeEntity _activeTheme;
         private static readonly object InitializationLock = new object();
         private static Task _initializationTask;
@@ -52,7 +54,8 @@ namespace AlRowad_ERP.UI.Engines
         {
             try
             {
-                _activeTheme = await ThemeRepository.GetDefaultThemeAsync();
+                int userId = SystemConstants.CurrentUser?.UserID ?? 0;
+                _activeTheme = await ThemeRepository.GetEffectiveThemeAsync(userId);
             }
             catch (Exception ex)
             {
@@ -63,6 +66,11 @@ namespace AlRowad_ERP.UI.Engines
                 _activeTheme = new ThemeEntity();
         }
 
+        public static Color GetColor(string tokenKey, Color fallback)
+        {
+            return GetColorFromToken(tokenKey, fallback);
+        }
+
         public static async Task<Font> ApplyThemeToFormAsync(Form form)
         {
             if (form == null)
@@ -70,13 +78,10 @@ namespace AlRowad_ERP.UI.Engines
 
             await InitializeAsync();
 
-            Color bgColor = GetColorFromToken(ThemeTokens.BackgroundColor, SystemColors.Control);
-            Color primaryColor = GetColorFromToken(ThemeTokens.PrimaryColor, Color.SteelBlue);
-            Color textOnPrimary = GetColorFromToken(ThemeTokens.TextOnPrimary, Color.White);
-            Color textPrimary = GetColorFromToken(ThemeTokens.TextPrimary, Color.Black);
-            Color surfaceColor = GetColorFromToken(ThemeTokens.SurfaceColor, Color.White);
+            var palette = ResolvePalette();
 
-            form.BackColor = bgColor;
+            form.BackColor = palette.Background;
+            form.ForeColor = palette.TextPrimary;
 
             string fontFamily = GetTokenValue(ThemeTokens.BaseFontFamily)
                 ?? GetTokenValue(ThemeTokens.FontFamily)
@@ -85,91 +90,150 @@ namespace AlRowad_ERP.UI.Engines
             Font font = CreateAvailableFont(fontFamily, fontSize);
             form.Font = font;
 
-            ApplyThemeToControls(
-                form.Controls,
-                font,
-                primaryColor,
-                textOnPrimary,
-                textPrimary,
-                surfaceColor);
+            ApplyThemeToControls(form.Controls, font, palette);
 
             return font;
+        }
+
+        private sealed class ResolvedThemePalette
+        {
+            public Color Background;
+            public Color Panel;
+            public Color Primary;
+            public Color Highlight;
+            public Color TextPrimary;
+            public Color TextSecondary;
+            public Color TextOnPrimary;
+            public Color Border;
+            public Color Surface;
+            public Color InputReadOnlyBack;
+            public Color GridBack;
+            public Color GridHeaderBack;
+            public Color GridHeaderFore;
+            public Color GridAltRowBack;
+            public Color GridSelectionBack;
+            public Color GridSelectionFore;
+        }
+
+        private static ResolvedThemePalette ResolvePalette()
+        {
+            Color bg = GetColorFromToken(ThemeTokens.BackgroundColor, SystemColors.Control);
+            Color primary = GetColorFromToken(ThemeTokens.PrimaryColor, Color.SteelBlue);
+            Color textOnPrimary = GetColorFromToken(ThemeTokens.TextOnPrimary, Color.White);
+            Color textPrimary = GetColorFromToken(ThemeTokens.TextPrimary, Color.Black);
+            Color surface = GetColorFromToken(ThemeTokens.SurfaceColor, Color.White);
+
+            return new ResolvedThemePalette
+            {
+                Background = bg,
+                Panel = GetColorFromToken(ThemeTokens.PanelColor, bg),
+                Primary = primary,
+                Highlight = GetColorFromToken(ThemeTokens.HighlightColor, primary),
+                TextPrimary = textPrimary,
+                TextSecondary = GetColorFromToken(ThemeTokens.TextSecondary, textPrimary),
+                TextOnPrimary = textOnPrimary,
+                Border = GetColorFromToken(ThemeTokens.BorderColor, SystemColors.ControlDark),
+                Surface = surface,
+                InputReadOnlyBack = GetColorFromToken(ThemeTokens.InputReadOnlyBack, SystemColors.Control),
+                GridBack = GetColorFromToken(ThemeTokens.GridBackColor, surface),
+                GridHeaderBack = GetColorFromToken(ThemeTokens.GridHeaderBack, primary),
+                GridHeaderFore = GetColorFromToken(ThemeTokens.GridHeaderFore, textOnPrimary),
+                GridAltRowBack = GetColorFromToken(ThemeTokens.GridAltRowBack, surface),
+                GridSelectionBack = GetColorFromToken(ThemeTokens.GridSelectionBack, primary),
+                GridSelectionFore = GetColorFromToken(ThemeTokens.GridSelectionFore, textOnPrimary)
+            };
         }
 
         private static void ApplyThemeToControls(
             Control.ControlCollection controls,
             Font font,
-            Color primary,
-            Color textOnPrimary,
-            Color textPrimary,
-            Color surface)
+            ResolvedThemePalette palette)
         {
             foreach (Control ctrl in controls)
             {
+                if (string.Equals(Convert.ToString(ctrl.Tag), IgnoreTag, StringComparison.Ordinal))
+                    continue;
+
                 ctrl.Font = font;
 
                 if (ctrl is Button btn)
                 {
-                    btn.BackColor = primary;
-                    btn.ForeColor = textOnPrimary;
+                    btn.BackColor = palette.Primary;
+                    btn.ForeColor = palette.TextOnPrimary;
                     btn.FlatStyle = FlatStyle.Flat;
+                    btn.FlatAppearance.BorderColor = palette.Border;
+                    btn.FlatAppearance.BorderSize = 1;
+                    btn.FlatAppearance.MouseOverBackColor = palette.Highlight;
                 }
-                else if (ctrl is TextBoxBase || ctrl is ComboBox ||
-                         ctrl is NumericUpDown || ctrl is DateTimePicker ||
-                         ctrl is ListBox || ctrl is ListView ||
-                         ctrl is TreeView || ctrl is CheckedListBox)
+                else if (ctrl is TextBoxBase txt)
                 {
-                    ctrl.BackColor = surface;
-                    ctrl.ForeColor = textPrimary;
+                    txt.BackColor = txt.ReadOnly ? palette.InputReadOnlyBack : palette.Surface;
+                    txt.ForeColor = palette.TextPrimary;
+                }
+                else if (ctrl is ComboBox || ctrl is NumericUpDown ||
+                         ctrl is DateTimePicker || ctrl is ListBox ||
+                         ctrl is ListView || ctrl is TreeView ||
+                         ctrl is CheckedListBox)
+                {
+                    ctrl.BackColor = palette.Surface;
+                    ctrl.ForeColor = palette.TextPrimary;
                 }
                 else if (ctrl is Label || ctrl is CheckBox ||
                          ctrl is RadioButton || ctrl is LinkLabel)
                 {
-                    ctrl.ForeColor = textPrimary;
+                    ctrl.ForeColor = palette.TextPrimary;
                 }
-                else if (ctrl is Panel || ctrl is GroupBox ||
-                         ctrl is TabControl || ctrl is TabPage ||
+                else if (ctrl is SplitContainer split)
+                {
+                    split.BackColor = palette.Border;
+                    split.Panel1.BackColor = palette.Panel;
+                    split.Panel2.BackColor = palette.Panel;
+                }
+                else if (ctrl is GroupBox grp)
+                {
+                    grp.BackColor = palette.Panel;
+                    grp.ForeColor = palette.TextSecondary;
+                }
+                else if (ctrl is Panel || ctrl is TabControl || ctrl is TabPage ||
                          ctrl is TableLayoutPanel || ctrl is FlowLayoutPanel)
                 {
-                    ctrl.BackColor = surface;
+                    ctrl.BackColor = palette.Panel;
+                    ctrl.ForeColor = palette.TextPrimary;
                 }
                 else if (ctrl is ToolStrip toolStrip)
                 {
-                    toolStrip.BackColor = primary;
-                    toolStrip.ForeColor = textOnPrimary;
+                    toolStrip.BackColor = palette.Panel;
+                    toolStrip.ForeColor = palette.TextPrimary;
                     foreach (ToolStripItem item in toolStrip.Items)
                     {
-                        item.BackColor = primary;
-                        item.ForeColor = textOnPrimary;
+                        item.BackColor = palette.Panel;
+                        item.ForeColor = palette.TextPrimary;
                         item.Font = font;
                     }
                 }
                 else if (ctrl is DataGridView grid)
                 {
-                    grid.BackgroundColor = surface;
-                    grid.DefaultCellStyle.BackColor = surface;
-                    grid.DefaultCellStyle.ForeColor = textPrimary;
-                    grid.DefaultCellStyle.SelectionBackColor = primary;
-                    grid.DefaultCellStyle.SelectionForeColor = textOnPrimary;
-                    grid.ColumnHeadersDefaultCellStyle.BackColor = primary;
-                    grid.ColumnHeadersDefaultCellStyle.ForeColor = textOnPrimary;
+                    grid.BackgroundColor = palette.GridBack;
+                    grid.GridColor = palette.Border;
+                    grid.DefaultCellStyle.BackColor = palette.Surface;
+                    grid.DefaultCellStyle.ForeColor = palette.TextPrimary;
+                    grid.DefaultCellStyle.SelectionBackColor = palette.GridSelectionBack;
+                    grid.DefaultCellStyle.SelectionForeColor = palette.GridSelectionFore;
+                    grid.AlternatingRowsDefaultCellStyle.BackColor = palette.GridAltRowBack;
+                    grid.AlternatingRowsDefaultCellStyle.ForeColor = palette.TextPrimary;
+                    grid.ColumnHeadersDefaultCellStyle.BackColor = palette.GridHeaderBack;
+                    grid.ColumnHeadersDefaultCellStyle.ForeColor = palette.GridHeaderFore;
                     grid.ColumnHeadersDefaultCellStyle.Font = font;
                     grid.DefaultCellStyle.Font = font;
                     grid.EnableHeadersVisualStyles = false;
 
                     if (TryGetPositiveInt(ThemeTokens.GridRowHeight, out int rowHeight))
-                        grid.RowTemplate.Height = Math.Max(10, Math.Min(rowHeight, 100));
+                        grid.RowTemplate.Height = Math.Max(18, Math.Min(rowHeight, 100));
                 }
 
                 if (ctrl.HasChildren)
                 {
-                    ApplyThemeToControls(
-                        ctrl.Controls,
-                        font,
-                        primary,
-                        textOnPrimary,
-                        textPrimary,
-                        surface);
+                    ApplyThemeToControls(ctrl.Controls, font, palette);
                 }
             }
         }

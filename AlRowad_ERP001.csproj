@@ -202,6 +202,7 @@
       <DesignTime>True</DesignTime>
       <DependentUpon>AlRowad_ERPDataSet.xsd</DependentUpon>
     </Compile>
+    <Compile Include="Core\Entities\FormFieldRuleEntity.cs" />
     <Compile Include="Core\RecordLockService.cs" />
     <Compile Include="Core\CurrencyTafqeetHelper.cs" />
     <Compile Include="Data\AgentModules\FarmerInvoiceRepository.cs" />
@@ -211,6 +212,7 @@
     <Compile Include="Data\AgentModules\AgencySettingsRepository.cs" />
     <Compile Include="Data\CompanyRepository.cs" />
     <Compile Include="Data\CurrencyRepository.cs" />
+    <Compile Include="Data\FormFieldRulesRepository.cs" />
     <Compile Include="Infrastructure\Database\DatabasePatcher.cs" />
     <Compile Include="Infrastructure\Database\Migrations\InitializeBackupSettingsMigration.cs" />
     <Compile Include="Infrastructure\Database\SchemaMigrationRunner.cs" />

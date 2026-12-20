@@ -225,6 +225,78 @@ namespace AlRowad_ERP.Data
             });
         }
 
+        public static async Task SetUserThemeAsync(int userId, int themeId)
+        {
+            if (userId <= 0)
+                throw new InvalidOperationException("تعذر تحديد المستخدم الحالي.");
+
+            await DatabaseHelper.ExecuteTransactionAsync(async transaction =>
+            {
+                const string verifyTheme = @"
+                    SELECT COUNT(1)
+                    FROM dbo.Sys_Themes
+                    WHERE ThemeID = @ThemeID AND Is_Active = 1;";
+
+                object exists = await DatabaseHelper.ExecuteScalarAsync(
+                    verifyTheme,
+                    new[] { new SqlParameter("@ThemeID", SqlDbType.Int) { Value = themeId } },
+                    transaction);
+
+                if (Convert.ToInt32(exists) != 1)
+                    throw new InvalidOperationException("لا يمكن اختيار ثيم غير نشط.");
+
+                const string upsertSql = @"
+                    UPDATE dbo.Sys_User_Themes
+                    SET ThemeID = @ThemeID, Updated_At = GETDATE()
+                    WHERE User_ID = @UserID;
+
+                    IF @@ROWCOUNT = 0
+                        INSERT INTO dbo.Sys_User_Themes (User_ID, ThemeID, Updated_At)
+                        VALUES (@UserID, @ThemeID, GETDATE());";
+
+                await DatabaseHelper.ExecuteNonQueryAsync(
+                    upsertSql,
+                    new[]
+                    {
+                        new SqlParameter("@UserID", SqlDbType.Int) { Value = userId },
+                        new SqlParameter("@ThemeID", SqlDbType.Int) { Value = themeId }
+                    },
+                    transaction);
+            });
+        }
+
+        public static async Task<ThemeEntity> GetEffectiveThemeAsync(int userId)
+        {
+            if (userId > 0)
+            {
+                try
+                {
+                    const string userThemeQuery = @"
+                        SELECT TOP 1 ut.ThemeID
+                        FROM dbo.Sys_User_Themes ut
+                        INNER JOIN dbo.Sys_Themes t ON t.ThemeID = ut.ThemeID
+                        WHERE ut.User_ID = @UserID AND t.Is_Active = 1;";
+
+                    object userThemeId = await DatabaseHelper.ExecuteScalarAsync(
+                        userThemeQuery,
+                        new[] { new SqlParameter("@UserID", SqlDbType.Int) { Value = userId } });
+
+                    if (userThemeId != null && userThemeId != DBNull.Value)
+                    {
+                        ThemeEntity userTheme = await GetThemeAsync(Convert.ToInt32(userThemeId));
+                        if (userTheme != null)
+                            return userTheme;
+                    }
+                }
+                catch
+                {
+                    // الرجوع الآمن للثيم الافتراضي في حال عدم تهيئة جدول تفضيلات المستخدمين
+                }
+            }
+
+            return await GetDefaultThemeAsync();
+        }
+
         public static async Task<ThemeEntity> GetDefaultThemeAsync()
         {
             const string query = @"
