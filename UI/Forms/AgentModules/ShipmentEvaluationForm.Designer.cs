@@ -448,8 +448,8 @@
             // 
             // ShipmentEvaluationForm
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.ClientSize = new System.Drawing.Size(1613, 1050);
             this.Controls.Add(this.AlRowadToolBar);
             this.Controls.Add(this.dgv_Details);

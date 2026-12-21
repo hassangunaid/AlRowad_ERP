@@ -93,8 +93,8 @@
             // 
             // AlRowadSettingsToolBar
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(9F, 19F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.Controls.Add(this.pnlContainer);
             this.Margin = new System.Windows.Forms.Padding(4);
             this.Name = "AlRowadSettingsToolBar";

@@ -9,6 +9,7 @@
     <RootNamespace>AlRowad_ERP</RootNamespace>
     <AssemblyName>AlRowad_ERP</AssemblyName>
     <TargetFrameworkVersion>v4.8.1</TargetFrameworkVersion>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <FileAlignment>512</FileAlignment>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <Deterministic>true</Deterministic>
@@ -487,6 +488,7 @@
     <None Include="AlRowad_ERP.Models.Reports.AccountStatementDto.datasource" />
     <None Include="AlRowad_ERP.Repositories.ReportRepository.datasource" />
     <None Include="AlRowad_ERP.UI.Reports.Frm_AccountStatement.datasource" />
+    <None Include="app.manifest" />
     <None Include="AlRowad_ERPDataSet.xsc">
       <DependentUpon>AlRowad_ERPDataSet.xsd</DependentUpon>
     </None>

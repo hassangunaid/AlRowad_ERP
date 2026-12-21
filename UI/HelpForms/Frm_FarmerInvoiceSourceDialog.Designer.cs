@@ -222,8 +222,8 @@
             // 
             // Frm_FarmerInvoiceSourceDialog
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(15F, 29F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.ClientSize = new System.Drawing.Size(1084, 561);
             this.Controls.Add(this.chk_SelectAll);
             this.Controls.Add(this.btn_Cancel);
