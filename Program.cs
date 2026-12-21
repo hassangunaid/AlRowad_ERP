@@ -28,15 +28,7 @@ namespace AlRowad_ERP.Core
             AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler(CurrentDomain_UnhandledException);
 
             // =========================================================
-            // 2. منع ارتداد النوافذ واهتزاز الحجم في شاشات ويندوز الحديثة
-            // =========================================================
-            if (Environment.OSVersion.Version.Major >= 6)
-            {
-                SetProcessDPIAware();
-            }
-
-            // =========================================================
-            // 3. فحص ومطابقة سلامة قاعدة البيانات تلقائياً (Schema Integrity Check)
+            // 2. فحص ومطابقة سلامة قاعدة البيانات تلقائياً (Schema Integrity Check)
             // =========================================================
             try
             {
@@ -71,28 +63,28 @@ namespace AlRowad_ERP.Core
 #endif
 
             // =========================================================
-            // 4. بوابة المصادقة (Security Gate)
+            // 3. بوابة المصادقة (Security Gate)
             // =========================================================
             using (var loginForm = new LongUesr())
             {
                 if (loginForm.ShowDialog() == DialogResult.OK)
                 {
                     // =========================================================
-                    // 5. إطلاق مجدول النسخ الاحتياطي التلقائي في الخلفية
+                    // 4. إطلاق مجدول النسخ الاحتياطي التلقائي في الخلفية
                     // =========================================================
                     AutoBackupScheduler.Start();
 
-                    // 6. بناء الشاشة الرئيسية وإدارتها داخل بيئة آمنة
+                    // 5. بناء الشاشة الرئيسية وإدارتها داخل بيئة آمنة
                     MainForm frmMain = new MainForm();
                     try
                     {
-                        // 7. تفعيل الرادار العائم (FormMonitor)
+                        // 6. تفعيل الرادار العائم (FormMonitor)
                         FormMonitor.راقب_الشاشة(frmMain);
 
-                        // 8. عرض الشاشة الرئيسية بشكل منفصل
+                        // 7. عرض الشاشة الرئيسية بشكل منفصل
                         frmMain.Show();
 
-                        // 9. تشغيل التطبيق في الذاكرة الحرة ليعمل محرك الترصيد بحرية
+                        // 8. تشغيل التطبيق في الذاكرة الحرة ليعمل محرك الترصيد بحرية
                         Application.Run();
                     }
                     finally
@@ -148,7 +140,5 @@ namespace AlRowad_ERP.Core
 
         #endregion
 
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern bool SetProcessDPIAware();
     }
 }

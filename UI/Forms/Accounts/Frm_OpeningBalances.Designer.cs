@@ -456,8 +456,8 @@
             // 
             // Frm_OpeningBalances
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.ClientSize = new System.Drawing.Size(1924, 1003);
             this.Controls.Add(this.txtQuickSearch);
             this.Controls.Add(this.pnlTotals);

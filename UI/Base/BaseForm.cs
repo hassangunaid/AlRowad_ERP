@@ -16,7 +16,7 @@ namespace AlRowad_ERP.UI.Base
 
         public BaseForm()
         {
-            
+            AutoScaleMode = AutoScaleMode.Dpi;
             this.Resize += BaseForm_Resize;
             // إعدادات واجهة المستخدم الافتراضية للرواد (RTL والخط القياسي)
             this.RightToLeft = RightToLeft.Yes;

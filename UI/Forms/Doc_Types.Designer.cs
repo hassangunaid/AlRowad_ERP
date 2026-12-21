@@ -99,8 +99,8 @@
             // 
             // Doc_Types
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.ClientSize = new System.Drawing.Size(1067, 592);
             this.Controls.Add(this.alRowadToolBar1);
             this.Controls.Add(doc_Type_IDLabel);
