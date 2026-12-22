@@ -232,6 +232,8 @@
     <Compile Include="Models\CurrencyModel.cs" />
     <Compile Include="Models\CustomerModel.cs" />
     <Compile Include="Models\ItemModel.cs" />
+    <Compile Include="Models\Reports\AccountStatementOptionsDto.cs" />
+    <Compile Include="Models\Reports\ExtendedAccountStatementRowDto.cs" />
     <Compile Include="Models\SupplierModel.cs" />
     <Compile Include="Models\QuickCashActionRequest.cs" />
     <Compile Include="Models\CompanyInfoDto.cs" />
@@ -252,6 +254,7 @@
     <Compile Include="Models\CustomerCurrencyDto.cs" />
     <Compile Include="Models\Reports\AccountStatementDto.cs" />
     <Compile Include="Services\Accounting\QuickVoucherService.cs" />
+    <Compile Include="Services\Reports\AccountStatementReportCoordinator.cs" />
     <Compile Include="UI\Controls\AlRowadAccountsGrid.cs">
       <SubType>Component</SubType>
     </Compile>
@@ -260,6 +263,12 @@
     </Compile>
     <Compile Include="UI\Controls\AlRowadSettingsToolBar.Designer.cs">
       <DependentUpon>AlRowadSettingsToolBar.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Controls\GlassPanel.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="UI\Controls\TransparentPanel.cs">
+      <SubType>Component</SubType>
     </Compile>
     <Compile Include="UI\Forms\Accounts\Frm_QuickAccountReview.cs">
       <SubType>Form</SubType>
@@ -290,6 +299,18 @@
     </Compile>
     <Compile Include="UI\HelpForms\Frm_ShipmentHelperEngine.Designer.cs">
       <DependentUpon>Frm_ShipmentHelperEngine.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Reports\Frm_AccountStatement.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Reports\Frm_AccountStatement.Designer.cs">
+      <DependentUpon>Frm_AccountStatement.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Reports\Frm_AccountStatementOptionsDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Reports\Frm_AccountStatementOptionsDialog.Designer.cs">
+      <DependentUpon>Frm_AccountStatementOptionsDialog.cs</DependentUpon>
     </Compile>
     <Compile Include="UI\Settings\Frm_CompanyInfo.cs">
       <SubType>Form</SubType>
@@ -466,12 +487,6 @@
       <DependentUpon>Settings.settings</DependentUpon>
     </Compile>
     <Compile Include="UI\Entities\ThemeManager.cs" />
-    <Compile Include="Reports\Views\Frm_AccountStatement.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Reports\Views\Frm_AccountStatement.Designer.cs">
-      <DependentUpon>Frm_AccountStatement.cs</DependentUpon>
-    </Compile>
     <Compile Include="UI\Settings\FrmBackupSettings.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -523,6 +538,9 @@
     </Content>
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Reports\Templates\Rpt_ExtendedAccountStatement_Landscape.rdlc" />
+    <EmbeddedResource Include="Reports\Templates\Rpt_ExtendedAccountStatement_Portrait.rdlc" />
+    <EmbeddedResource Include="Reports\Templates\Rpt_Master_Landscape.rdlc" />
     <EmbeddedResource Include="Reports\Templates\Rpt_ReceiptVoucherContent.rdlc">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </EmbeddedResource>
@@ -556,6 +574,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Forms\AgentModules\FarmerInvoiceForm.resx">
       <DependentUpon>FarmerInvoiceForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\Reports\Frm_AccountStatement.resx">
+      <DependentUpon>Frm_AccountStatement.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Settings\Frm_CompanyInfo.resx">
       <DependentUpon>Frm_CompanyInfo.cs</DependentUpon>
@@ -622,9 +643,6 @@
     <EmbeddedResource Include="UI\Forms\UnitsForm.resx">
       <DependentUpon>UnitsForm.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="Reports\Views\Frm_AccountStatement.resx">
-      <DependentUpon>Frm_AccountStatement.cs</DependentUpon>
-    </EmbeddedResource>
     <EmbeddedResource Include="UI\HelpForms\Frm_FarmerInvoiceSourceDialog.resx">
       <DependentUpon>Frm_FarmerInvoiceSourceDialog.cs</DependentUpon>
     </EmbeddedResource>
@@ -652,8 +670,8 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="cood\" />
+    <Folder Include="Reports\Views\" />
     <Folder Include="System\Windows\Forms\" />
-    <Folder Include="UI\Reports\" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Import Project="packages\Microsoft.Data.SqlClient.SNI.5.1.0\build\net462\Microsoft.Data.SqlClient.SNI.targets" Condition="Exists('packages\Microsoft.Data.SqlClient.SNI.5.1.0\build\net462\Microsoft.Data.SqlClient.SNI.targets')" />

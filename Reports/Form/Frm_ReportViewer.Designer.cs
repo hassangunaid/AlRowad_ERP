@@ -13,36 +13,41 @@
             base.Dispose(disposing);
         }
 
+        #region Windows Form Designer generated code
+
         private void InitializeComponent()
         {
+            this.pnlReportHost = new System.Windows.Forms.Panel();
             this.SuspendLayout();
-            // 
-            // tabControlReports
-            // 
-            this.tabControlReports = new System.Windows.Forms.TabControl();
-
-            this.SuspendLayout();
-            
-            this.tabControlReports.Font = new System.Drawing.Font("Arial", 10F, System.Drawing.FontStyle.Bold);
-            this.tabControlReports.Location = new System.Drawing.Point(0, 0);
-            this.tabControlReports.Name = "tabControlReports";
-            this.tabControlReports.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            this.tabControlReports.RightToLeftLayout = true;
-            this.tabControlReports.SelectedIndex = 0;
-            this.tabControlReports.Size = new System.Drawing.Size(1000, 700);
-            this.tabControlReports.TabIndex = 0;
-            // 
+            //
+            // pnlReportHost
+            //
+            this.pnlReportHost.BackColor = System.Drawing.Color.White;
+            this.pnlReportHost.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.pnlReportHost.Location = new System.Drawing.Point(0, 0);
+            this.pnlReportHost.Name = "pnlReportHost";
+            this.pnlReportHost.Padding = new System.Windows.Forms.Padding(2);
+            this.pnlReportHost.Size = new System.Drawing.Size(1100, 720);
+            this.pnlReportHost.TabIndex = 0;
+            //
             // Frm_ReportViewer
-            // 
+            //
             this.AutoScaleDimensions = new System.Drawing.SizeF(9F, 19F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1000, 700);
-            this.Controls.Add(this.tabControlReports);
+            this.BackColor = System.Drawing.Color.White;
+            this.ClientSize = new System.Drawing.Size(1100, 720);
+            this.Controls.Add(this.pnlReportHost);
             this.Name = "Frm_ReportViewer";
+            this.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            this.RightToLeftLayout = true;
+            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "عارض التقارير المركزي - نظام الرواد ERP";
+            this.WindowState = System.Windows.Forms.FormWindowState.Maximized;
             this.ResumeLayout(false);
         }
 
-        public System.Windows.Forms.TabControl tabControlReports;
+        #endregion
+
+        private System.Windows.Forms.Panel pnlReportHost;
     }
 }

@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Printing;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
@@ -14,15 +15,18 @@ using System.Windows.Forms;
 
 namespace AlRowad_ERP.Reports.Form
 {
+    public enum ReportPageOrientation
+    {
+        Portrait = 0,   // A4 عمودي -> Rpt_Master.rdlc
+        Landscape = 1   // A4 أفقي  -> Rpt_Master_Landscape.rdlc
+    }
+
     public partial class Frm_ReportViewer : BaseEntryForm
     {
-        private static object _currentSubreportDataSource;
-        private static string _currentSubreportDataSetName;
         private readonly CompanyRepository _companyRepo;
-
-        // فلتر التمرير النظيف والآمن
         private readonly ReportScrollFilter _scrollFilter;
-        private static Frm_ReportViewer _activeViewerInstance;
+        private ReportViewer _reportViewer;
+        private static Icon _cachedReportIcon;
 
         public Frm_ReportViewer()
         {
@@ -31,28 +35,21 @@ namespace AlRowad_ERP.Reports.Form
 
             this.RightToLeft = RightToLeft.Yes;
             this.RightToLeftLayout = true;
-
             this.ShowInTaskbar = true;
             this.StartPosition = FormStartPosition.CenterScreen;
             this.WindowState = FormWindowState.Maximized;
-            this.Icon = CreateReportIcon();
+            this.Icon = GetCachedReportIcon();
 
-            // تفعيل فلتر التمرير السليم
             _scrollFilter = new ReportScrollFilter(this);
             Application.AddMessageFilter(_scrollFilter);
         }
 
-        protected override void OnFormClosed(FormClosedEventArgs e)
+        protected override void OnShown(EventArgs e)
         {
-            if (_scrollFilter != null)
-            {
-                Application.RemoveMessageFilter(_scrollFilter);
-            }
-            if (_activeViewerInstance == this)
-            {
-                _activeViewerInstance = null;
-            }
-            base.OnFormClosed(e);
+            base.OnShown(e);
+            Icon reportIcon = GetCachedReportIcon();
+            if (reportIcon != null && !this.IsDisposed)
+                this.Icon = reportIcon;
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -61,10 +58,80 @@ namespace AlRowad_ERP.Reports.Form
             SetWindowAppUserModelId(this.Handle, "AlRowad.ERP.ReportViewer.IndependentWindow");
         }
 
-        // =========================================================================
-        // 🌟 نقاط الدخول المركزية لفتح التقارير
-        // =========================================================================
-        public static async Task OpenReportTabAsync(
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            if (_scrollFilter != null)
+            {
+                Application.RemoveMessageFilter(_scrollFilter);
+            }
+
+            if (_reportViewer != null && !_reportViewer.IsDisposed)
+            {
+                try
+                {
+                    _reportViewer.LocalReport.ReleaseSandboxAppDomain();
+                }
+                catch { }
+
+                _reportViewer.Dispose();
+                _reportViewer = null;
+            }
+
+            base.OnFormClosed(e);
+        }
+
+        #region نقاط الدخول المركزية (نافذة مستقلة لكل تقرير + توافق رجعي)
+
+        public static Task OpenReportWindowAsync(
+            string reportFileOrPath,
+            string dataSetName,
+            object dataSource,
+            string reportTitle = "تقرير نظام الرواد",
+            Dictionary<string, string> extraParameters = null,
+            string windowTitle = null,
+            ReportPageOrientation orientation = ReportPageOrientation.Portrait)
+        {
+            var viewerForm = new Frm_ReportViewer();
+            viewerForm.Show();
+            viewerForm.BringToFront();
+            viewerForm.Activate();
+
+            return viewerForm.LoadReportAsync(
+                reportFileOrPath,
+                dataSetName,
+                dataSource,
+                reportTitle,
+                extraParameters,
+                windowTitle,
+                orientation);
+        }
+
+        public static Task OpenDynamicMasterReportWindowAsync(
+            string childReportFileName,
+            string dataSetName,
+            object dataSource,
+            string reportTitle,
+            Dictionary<string, string> extraParameters = null,
+            ReportPageOrientation orientation = ReportPageOrientation.Portrait,
+            string windowTitle = null)
+        {
+            var viewerForm = new Frm_ReportViewer();
+            viewerForm.Show();
+            viewerForm.BringToFront();
+            viewerForm.Activate();
+
+            return viewerForm.LoadDynamicMasterReportAsync(
+                childReportFileName,
+                dataSetName,
+                dataSource,
+                reportTitle,
+                extraParameters,
+                orientation,
+                windowTitle);
+        }
+
+        // توافق رجعي لجميع الشاشات القديمة في النظام دون أي تعديل عليها
+        public static Task OpenReportTabAsync(
             string reportFileOrPath,
             string dataSetName,
             object dataSource,
@@ -72,76 +139,168 @@ namespace AlRowad_ERP.Reports.Form
             Dictionary<string, string> extraParameters = null,
             string tabTitle = null)
         {
-            if (_activeViewerInstance == null || _activeViewerInstance.IsDisposed)
-                _activeViewerInstance = new Frm_ReportViewer();
-
-            if (!_activeViewerInstance.Visible) _activeViewerInstance.Show();
-            else
-            {
-                if (_activeViewerInstance.WindowState == FormWindowState.Minimized)
-                    _activeViewerInstance.WindowState = FormWindowState.Maximized;
-                _activeViewerInstance.Activate();
-            }
-
-            await _activeViewerInstance.LoadReportAsync(reportFileOrPath, dataSetName, dataSource, reportTitle, extraParameters, tabTitle);
+            return OpenReportWindowAsync(
+                reportFileOrPath,
+                dataSetName,
+                dataSource,
+                reportTitle,
+                extraParameters,
+                tabTitle);
         }
 
-        public static async Task OpenDynamicMasterReportTabAsync(
+        public static Task OpenDynamicMasterReportTabAsync(
             string childReportFileName,
             string dataSetName,
             object dataSource,
             string reportTitle,
-            Dictionary<string, string> extraParameters = null)
+            Dictionary<string, string> extraParameters = null,
+            ReportPageOrientation orientation = ReportPageOrientation.Portrait)
         {
-            if (_activeViewerInstance == null || _activeViewerInstance.IsDisposed)
-                _activeViewerInstance = new Frm_ReportViewer();
-
-            if (!_activeViewerInstance.Visible) _activeViewerInstance.Show();
-            else
-            {
-                if (_activeViewerInstance.WindowState == FormWindowState.Minimized)
-                    _activeViewerInstance.WindowState = FormWindowState.Maximized;
-                _activeViewerInstance.Activate();
-            }
-
-            await _activeViewerInstance.LoadDynamicMasterReportAsync(childReportFileName, dataSetName, dataSource, reportTitle, extraParameters);
+            return OpenDynamicMasterReportWindowAsync(
+                childReportFileName,
+                dataSetName,
+                dataSource,
+                reportTitle,
+                extraParameters,
+                orientation);
         }
 
-        // =========================================================================
-        // 🌟 محرك التقارير الديناميكية (الماستر والفرعي)
-        // =========================================================================
+        #endregion
+
+        #region محرك التحميل الديناميكي (الأب العمودي / الأفقي + الفرعي) والعادي
+
+        private static string ResolveMasterFileName(ReportPageOrientation orientation)
+        {
+            return orientation == ReportPageOrientation.Landscape
+                ? "Rpt_Master_Landscape.rdlc"
+                : "Rpt_Master.rdlc";
+        }
+
         public async Task LoadDynamicMasterReportAsync(
             string childReportFileName,
             string dataSetName,
             object dataSource,
             string reportTitle,
-            Dictionary<string, string> extraParameters = null)
+            Dictionary<string, string> extraParameters = null,
+            ReportPageOrientation orientation = ReportPageOrientation.Portrait,
+            string windowTitle = null)
         {
-            _currentSubreportDataSource = dataSource;
-            _currentSubreportDataSetName = dataSetName;
-
-            string masterReportPath = ResolveReportPath("Rpt_Master.rdlc");
-            string childReportPath = ResolveReportPath(childReportFileName);
-            string childReportNameWithoutExt = Path.GetFileNameWithoutExtension(childReportPath);
-
-            ReportViewer reportViewer = new ReportViewer { Dock = DockStyle.Fill, ProcessingMode = ProcessingMode.Local };
-            reportViewer.LocalReport.DataSources.Clear();
-
-            string masterXml = File.ReadAllText(masterReportPath);
-            masterXml = masterXml.Replace("CHILD_REPORT_PLACEHOLDER", childReportNameWithoutExt);
-
-            using (var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(masterXml)))
+            try
             {
-                reportViewer.LocalReport.LoadReportDefinition(stream);
-            }
+                string effectiveTitle = !string.IsNullOrWhiteSpace(windowTitle)
+                    ? windowTitle
+                    : (reportTitle ?? "تقرير نظام الرواد");
+                this.Text = $"{effectiveTitle} - نظام الرواد ERP";
 
-            using (var childReader = new StreamReader(childReportPath, System.Text.Encoding.UTF8))
+                string masterReportPath = ResolveReportPath(ResolveMasterFileName(orientation));
+                string childReportPath = ResolveReportPath(childReportFileName);
+                string childReportNameWithoutExt = Path.GetFileNameWithoutExtension(childReportPath);
+
+                ReportViewer reportViewer = CreateConfiguredViewer();
+                reportViewer.LocalReport.DataSources.Clear();
+
+                string masterXml = File.ReadAllText(masterReportPath);
+                masterXml = masterXml.Replace("CHILD_REPORT_PLACEHOLDER", childReportNameWithoutExt);
+
+                using (var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(masterXml)))
+                {
+                    reportViewer.LocalReport.LoadReportDefinition(stream);
+                }
+
+                using (var childReader = new StreamReader(childReportPath, System.Text.Encoding.UTF8))
+                {
+                    reportViewer.LocalReport.LoadSubreportDefinition(childReportNameWithoutExt, childReader);
+                }
+
+                reportViewer.LocalReport.SubreportProcessing += (sender, e) =>
+                {
+                    if (!string.IsNullOrWhiteSpace(dataSetName) && dataSource != null)
+                    {
+                        e.DataSources.Clear();
+                        e.DataSources.Add(new ReportDataSource(dataSetName, dataSource));
+                    }
+                };
+
+                await ApplyStandardParametersAsync(reportViewer.LocalReport, reportTitle, extraParameters);
+                ApplyPageAndDisplaySettings(reportViewer, orientation);
+
+                MountViewer(reportViewer);
+            }
+            catch (Exception ex)
             {
-                reportViewer.LocalReport.LoadSubreportDefinition(childReportNameWithoutExt, childReader);
+                string detailedError = ex.InnerException?.InnerException?.Message
+                    ?? ex.InnerException?.Message
+                    ?? ex.Message;
+
+                DatabaseHelper.LogSystemError(detailedError, ex.StackTrace, "Frm_ReportViewer_LoadDynamicMasterReportAsync");
+                MessageBox.Show($"خطأ تقني في تشغيل التقرير:\n{detailedError}", "خطأ محرك التقارير", MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+                if (!this.IsDisposed)
+                    this.Close();
             }
+        }
 
-            reportViewer.LocalReport.SubreportProcessing += LocalReport_SubreportProcessing;
+        public async Task LoadReportAsync(
+            string reportFileOrPath,
+            string dataSetName,
+            object dataSource,
+            string reportTitle = "تقرير نظام الرواد",
+            Dictionary<string, string> extraParameters = null,
+            string windowTitle = null,
+            ReportPageOrientation orientation = ReportPageOrientation.Portrait)
+        {
+            try
+            {
+                string effectiveTitle = !string.IsNullOrWhiteSpace(windowTitle)
+                    ? windowTitle
+                    : (reportTitle ?? "تقرير نظام الرواد");
+                this.Text = $"{effectiveTitle} - نظام الرواد ERP";
 
+                string resolvedPath = ResolveReportPath(reportFileOrPath);
+
+                ReportViewer reportViewer = CreateConfiguredViewer();
+                reportViewer.LocalReport.DataSources.Clear();
+                reportViewer.LocalReport.ReportPath = resolvedPath;
+
+                if (!string.IsNullOrWhiteSpace(dataSetName) && dataSource != null)
+                {
+                    reportViewer.LocalReport.DataSources.Add(new ReportDataSource(dataSetName, dataSource));
+                }
+
+                await ApplyStandardParametersAsync(reportViewer.LocalReport, reportTitle, extraParameters);
+                ApplyPageAndDisplaySettings(reportViewer, orientation);
+
+                MountViewer(reportViewer);
+            }
+            catch (Exception ex)
+            {
+                string detailedError = ex.InnerException?.InnerException?.Message
+                    ?? ex.InnerException?.Message
+                    ?? ex.Message;
+
+                DatabaseHelper.LogSystemError(detailedError, ex.StackTrace, "Frm_ReportViewer_LoadReportAsync");
+                MessageBox.Show($"خطأ تقني في تشغيل التقرير:\n{detailedError}", "خطأ محرك التقارير", MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+                if (!this.IsDisposed)
+                    this.Close();
+            }
+        }
+
+        private static ReportViewer CreateConfiguredViewer()
+        {
+            return new ReportViewer
+            {
+                Dock = DockStyle.Fill,
+                ProcessingMode = ProcessingMode.Local,
+                RightToLeft = RightToLeft.No
+            };
+        }
+
+        private async Task ApplyStandardParametersAsync(
+            LocalReport localReport,
+            string reportTitle,
+            Dictionary<string, string> extraParameters)
+        {
             var companyInfo = await _companyRepo.GetCompanyInfoAsync();
             var allParams = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
@@ -164,7 +323,7 @@ namespace AlRowad_ERP.Reports.Form
                     allParams[kvp.Key] = kvp.Value ?? string.Empty;
             }
 
-            var definedParamInfo = reportViewer.LocalReport.GetParameters();
+            var definedParamInfo = localReport.GetParameters();
             var validParametersToSet = new List<ReportParameter>();
 
             foreach (var paramInfo in definedParamInfo)
@@ -174,109 +333,40 @@ namespace AlRowad_ERP.Reports.Form
             }
 
             if (validParametersToSet.Count > 0)
-                reportViewer.LocalReport.SetParameters(validParametersToSet);
+                localReport.SetParameters(validParametersToSet);
+        }
 
-            // 🌟 إصلاح التوسيط: إجبار العارض على ملء العرض أولاً لحساب الأبعاد، ثم إعادته لـ 100%
+        private static void ApplyPageAndDisplaySettings(ReportViewer reportViewer, ReportPageOrientation orientation)
+        {
+            var pageSettings = new PageSettings
+            {
+                Landscape = (orientation == ReportPageOrientation.Landscape),
+                PaperSize = new PaperSize("A4", 827, 1169),
+                Margins = new Margins(20, 20, 20, 20)
+            };
+
+            reportViewer.SetPageSettings(pageSettings);
             reportViewer.SetDisplayMode(DisplayMode.PrintLayout);
             reportViewer.ZoomMode = ZoomMode.PageWidth;
             reportViewer.ZoomMode = ZoomMode.Percent;
             reportViewer.ZoomPercent = 100;
-
-            TabPage tabPage = new TabPage(reportTitle) { BackColor = Color.White };
-            tabPage.Controls.Add(reportViewer);
-            tabControlReports.TabPages.Add(tabPage);
-            tabControlReports.SelectedTab = tabPage;
-            reportViewer.RefreshReport();
         }
 
-        // =========================================================================
-        // 🌟 محرك التقارير العادية
-        // =========================================================================
-        public async Task LoadReportAsync(
-            string reportFileOrPath,
-            string dataSetName,
-            object dataSource,
-            string reportTitle = "تقرير نظام الرواد",
-            Dictionary<string, string> extraParameters = null,
-            string tabTitle = null)
+        private void MountViewer(ReportViewer reportViewer)
         {
-            try
+            if (this.IsDisposed || pnlReportHost == null || pnlReportHost.IsDisposed)
+                return;
+
+            if (_reportViewer != null && !_reportViewer.IsDisposed)
             {
-                string resolvedPath = ResolveReportPath(reportFileOrPath);
-                string effectiveTabTitle = !string.IsNullOrWhiteSpace(tabTitle) ? tabTitle : reportTitle;
-
-                TabPage tabPage = new TabPage(effectiveTabTitle) { BackColor = Color.White, Padding = new Padding(4) };
-                ReportViewer reportViewer = new ReportViewer { Dock = DockStyle.Fill, ProcessingMode = ProcessingMode.Local };
-
-                reportViewer.LocalReport.DataSources.Clear();
-                reportViewer.LocalReport.ReportPath = resolvedPath;
-
-                if (!string.IsNullOrWhiteSpace(dataSetName) && dataSource != null)
-                {
-                    ReportDataSource rds = new ReportDataSource(dataSetName, dataSource);
-                    reportViewer.LocalReport.DataSources.Add(rds);
-                }
-
-                var companyInfo = await _companyRepo.GetCompanyInfoAsync();
-                var allParams = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    ["NumberFormat"] = SystemConstants.Formatting.DefaultCurrencyFormat,
-                    ["CompanyNameAr"] = companyInfo?.Company_Name_Ar ?? string.Empty,
-                    ["CompanyNameEn"] = companyInfo?.Company_Name_En ?? string.Empty,
-                    ["CompanyActivityDesc"] = companyInfo?.Company_Activity_Desc ?? string.Empty,
-                    ["CompanyAddress"] = companyInfo?.Address ?? string.Empty,
-                    ["CompanyPhone"] = companyInfo?.Phone ?? string.Empty,
-                    ["TaxNumber"] = companyInfo?.Tax_Number ?? string.Empty,
-                    ["CommercialRecord"] = companyInfo?.Commercial_Record ?? string.Empty,
-                    ["CompanyLogo"] = companyInfo?.Logo != null ? Convert.ToBase64String(companyInfo.Logo) : string.Empty,
-                    ["ReportTitle"] = reportTitle ?? "تقرير نظام الرواد",
-                    ["PrintDate"] = $"تاريخ الطباعة: {DateTime.Now:yyyy/MM/dd HH:mm} | المستخدم: {SystemConstants.CurrentUser?.Username ?? "System"}"
-                };
-
-                if (extraParameters != null)
-                {
-                    foreach (var kvp in extraParameters)
-                        allParams[kvp.Key] = kvp.Value ?? string.Empty;
-                }
-
-                var definedParamInfo = reportViewer.LocalReport.GetParameters();
-                var validParametersToSet = new List<ReportParameter>();
-
-                foreach (var paramInfo in definedParamInfo)
-                {
-                    if (allParams.TryGetValue(paramInfo.Name, out string val))
-                        validParametersToSet.Add(new ReportParameter(paramInfo.Name, val));
-                }
-
-                if (validParametersToSet.Count > 0)
-                    reportViewer.LocalReport.SetParameters(validParametersToSet);
-
-                // 🌟 إصلاح التوسيط هنا أيضاً
-                reportViewer.SetDisplayMode(DisplayMode.PrintLayout);
-                reportViewer.ZoomMode = ZoomMode.PageWidth;
-                reportViewer.ZoomMode = ZoomMode.Percent;
-                reportViewer.ZoomPercent = 100;
-
-                tabPage.Controls.Add(reportViewer);
-                tabControlReports.TabPages.Add(tabPage);
-                tabControlReports.SelectedTab = tabPage;
-                reportViewer.RefreshReport();
+                pnlReportHost.Controls.Remove(_reportViewer);
+                _reportViewer.Dispose();
             }
-            catch (Exception ex)
-            {
-                string detailedError = ex.InnerException?.InnerException?.Message ?? ex.InnerException?.Message ?? ex.Message;
-                DatabaseHelper.LogSystemError(detailedError, ex.StackTrace, "Frm_ReportViewer_LoadReportAsync");
-                MessageBox.Show($"خطأ تقني في تشغيل التقرير:\n{detailedError}", "خطأ محرك التقارير", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
 
-        private void LocalReport_SubreportProcessing(object sender, SubreportProcessingEventArgs e)
-        {
-            if (!string.IsNullOrWhiteSpace(_currentSubreportDataSetName) && _currentSubreportDataSource != null)
-            {
-                e.DataSources.Clear();
-                e.DataSources.Add(new ReportDataSource(_currentSubreportDataSetName, _currentSubreportDataSource));
-            }
+            _reportViewer = reportViewer;
+            pnlReportHost.Controls.Clear();
+            pnlReportHost.Controls.Add(_reportViewer);
+            _reportViewer.RefreshReport();
         }
 
         public static string ResolveReportPath(string reportFileName)
@@ -304,9 +394,13 @@ namespace AlRowad_ERP.Reports.Form
             throw new FileNotFoundException($"لم يتم العثور على ملف التقرير ({fileNameOnly}) في أي من المسارات المعتمدة.");
         }
 
-        // =========================================================================
-        // 🌟 أيقونة المهام المستقلة
-        // =========================================================================
+        #endregion
+
+        #region الأيقونة وعزل شريط المهام
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool DestroyIcon(IntPtr hIcon);
+
         [DllImport("shell32.dll", SetLastError = true)]
         private static extern int SHGetPropertyStoreForWindow(IntPtr handle, ref Guid riid, [Out, MarshalAs(UnmanagedType.Interface)] out IPropertyStore propertyStore);
 
@@ -343,10 +437,12 @@ namespace AlRowad_ERP.Reports.Form
             catch { }
         }
 
-        private static Icon CreateReportIcon()
+        private static Icon GetCachedReportIcon()
         {
-            Bitmap bmp = new Bitmap(32, 32);
-            using (Graphics g = Graphics.FromImage(bmp))
+            if (_cachedReportIcon != null) return _cachedReportIcon;
+
+            using (var bmp = new Bitmap(32, 32))
+            using (var g = Graphics.FromImage(bmp))
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 using (Brush bgBrush = new SolidBrush(Color.FromArgb(0, 78, 152))) g.FillRectangle(bgBrush, 2, 2, 28, 28);
@@ -357,65 +453,89 @@ namespace AlRowad_ERP.Reports.Form
                     g.DrawLine(linePen, 9, 15, 23, 15);
                     g.DrawLine(linePen, 9, 20, 18, 20);
                 }
+
+                IntPtr hIcon = bmp.GetHicon();
+                try
+                {
+                    using (var temp = Icon.FromHandle(hIcon))
+                    {
+                        _cachedReportIcon = (Icon)temp.Clone();
+                    }
+                }
+                finally
+                {
+                    DestroyIcon(hIcon);
+                }
             }
-            return Icon.FromHandle(bmp.GetHicon());
+
+            return _cachedReportIcon;
         }
 
-        // =========================================================================
-        // 🌟 محرك التمرير الآمن والنظيف (يصلح قفزات الماوس السريعة ولا يعطل اللمس)
-        // =========================================================================
+        #endregion
+
+        #region محرك التمرير الآمن المعزول لكل نافذة
+
         private class ReportScrollFilter : IMessageFilter
         {
             private const int WM_MOUSEWHEEL = 0x020A;
             private const int WM_VSCROLL = 0x0115;
             private const int SB_LINEUP = 0;
             private const int SB_LINEDOWN = 1;
+            private const uint GA_ROOT = 2;
 
-            private readonly Control _ownerForm;
+            private readonly System.Windows.Forms.Form _ownerForm;
 
             [DllImport("user32.dll")]
             private static extern IntPtr WindowFromPoint(Point pt);
 
             [DllImport("user32.dll")]
+            private static extern IntPtr GetAncestor(IntPtr hWnd, uint gaFlags);
+
+            [DllImport("user32.dll")]
             private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
 
-            public ReportScrollFilter(Control ownerForm)
+            public ReportScrollFilter(System.Windows.Forms.Form ownerForm)
             {
                 _ownerForm = ownerForm;
             }
 
             public bool PreFilterMessage(ref Message m)
             {
-                if (m.Msg == WM_MOUSEWHEEL && _ownerForm != null && _ownerForm.Visible)
+                if (m.Msg == WM_MOUSEWHEEL &&
+                    _ownerForm != null &&
+                    !_ownerForm.IsDisposed &&
+                    _ownerForm.Visible &&
+                    _ownerForm.IsHandleCreated)
                 {
                     if ((Control.ModifierKeys & Keys.Control) == Keys.Control) return false;
 
                     IntPtr hWndUnderMouse = WindowFromPoint(Cursor.Position);
-                    if (hWndUnderMouse != IntPtr.Zero)
+                    if (hWndUnderMouse == IntPtr.Zero) return false;
+
+                    if (GetAncestor(hWndUnderMouse, GA_ROOT) != _ownerForm.Handle)
+                        return false;
+
+                    int delta = (short)((m.WParam.ToInt64() >> 16) & 0xFFFF);
+
+                    if (Math.Abs(delta) < 120)
+                        return false;
+
+                    int direction = delta > 0 ? SB_LINEUP : SB_LINEDOWN;
+                    int lines = SystemInformation.MouseWheelScrollLines;
+                    if (lines <= 0 || lines > 10) lines = 3;
+
+                    for (int i = 0; i < lines; i++)
                     {
-                        int delta = (short)((m.WParam.ToInt64() >> 16) & 0xFFFF);
-
-                        // 🌟 ترك لوحة اللمس (Touchpad) تعمل بسلاسة تامة بنظامها الطبيعي
-                        // إشارات اللمس عادةً تكون قيمتها أقل من 120
-                        if (Math.Abs(delta) < 120)
-                            return false;
-
-                        // 🌟 معالجة بكرة الماوس القوية (Mouse Wheel) لمنع القفزات المبالغ فيها
-                        int direction = delta > 0 ? SB_LINEUP : SB_LINEDOWN;
-                        int lines = SystemInformation.MouseWheelScrollLines;
-
-                        if (lines <= 0 || lines > 10) lines = 3;
-
-                        for (int i = 0; i < lines; i++)
-                        {
-                            SendMessage(hWndUnderMouse, WM_VSCROLL, (IntPtr)direction, IntPtr.Zero);
-                        }
-
-                        return true;
+                        SendMessage(hWndUnderMouse, WM_VSCROLL, (IntPtr)direction, IntPtr.Zero);
                     }
+
+                    return true;
                 }
-                return false; // تمرير باقي الأحداث (مثل PageUp و PageDown) للنظام الافتراضي بأمان
+
+                return false;
             }
         }
+
+        #endregion
     }
 }

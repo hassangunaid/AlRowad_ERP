@@ -193,5 +193,17 @@ namespace AlRowad_ERP.UI.Base
             }
             base.OnFormClosing(e);
         }
+
+        private void InitializeComponent()
+        {
+            this.SuspendLayout();
+            // 
+            // BaseForm
+            // 
+            this.ClientSize = new System.Drawing.Size(278, 244);
+            this.Name = "BaseForm";
+            this.ResumeLayout(false);
+
+        }
     }
 }

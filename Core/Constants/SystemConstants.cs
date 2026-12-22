@@ -70,6 +70,7 @@ namespace AlRowad_ERP.Core.Constants
         {
             public const string GetAccountStatement = "GetAccountStatement";
             public const string GetUnpostedAccountStatement = "GetUnpostedAccountStatement";
+            public const string GetExtendedAccountStatement = "dbo.sp_GetExtendedAccountStatement";
         }
 
         public static class AuditFields

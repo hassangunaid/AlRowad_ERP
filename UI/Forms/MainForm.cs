@@ -181,7 +181,6 @@ namespace AlRowad_ERP.Forms
                                 "حماية الجلسة", MessageBoxButtons.OK, MessageBoxIcon.Stop);
                 return;
             }
-
             try
             {
                 _isOpeningForm = true;
@@ -349,5 +348,10 @@ namespace AlRowad_ERP.Forms
         }
 
         #endregion
+
+        private void MainForm_Load_1(object sender, EventArgs e)
+        {
+
+        }
     }
 }

@@ -512,7 +512,6 @@
         private System.Windows.Forms.TextBox txt_Driver_Name;
         private System.Windows.Forms.TextBox txt_Driver_Phone;
         private System.Windows.Forms.TextBox txt_Total_Estimated;
-        private UI.Controls.AlRowadToolBar object_5ff8d5d3_0f9b_4a07_9152_ce98e5e1eeef;
         private UI.Controls.AlRowadDataGridView dgv_Details;
         private UI.Controls.AlRowadToolBar AlRowadToolBar;
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Serial;

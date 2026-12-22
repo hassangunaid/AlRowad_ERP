@@ -46,44 +46,46 @@ namespace AlRowad_ERP.Forms
             treeNode12});
             System.Windows.Forms.TreeNode treeNode14 = new System.Windows.Forms.TreeNode("تقرير كشف حساب");
             System.Windows.Forms.TreeNode treeNode15 = new System.Windows.Forms.TreeNode("شاشة التدخل السريع");
-            System.Windows.Forms.TreeNode treeNode16 = new System.Windows.Forms.TreeNode("تقارير إدارة الحسابات", new System.Windows.Forms.TreeNode[] {
+            System.Windows.Forms.TreeNode treeNode16 = new System.Windows.Forms.TreeNode("كشف موسع");
+            System.Windows.Forms.TreeNode treeNode17 = new System.Windows.Forms.TreeNode("تقارير إدارة الحسابات", new System.Windows.Forms.TreeNode[] {
             treeNode14,
-            treeNode15});
-            System.Windows.Forms.TreeNode treeNode17 = new System.Windows.Forms.TreeNode("إدارة الحسابات", new System.Windows.Forms.TreeNode[] {
+            treeNode15,
+            treeNode16});
+            System.Windows.Forms.TreeNode treeNode18 = new System.Windows.Forms.TreeNode("إدارة الحسابات", new System.Windows.Forms.TreeNode[] {
             treeNode10,
             treeNode13,
-            treeNode16});
-            System.Windows.Forms.TreeNode treeNode18 = new System.Windows.Forms.TreeNode("بيانات العملاء");
-            System.Windows.Forms.TreeNode treeNode19 = new System.Windows.Forms.TreeNode("إدارة المبيعات", new System.Windows.Forms.TreeNode[] {
-            treeNode18});
-            System.Windows.Forms.TreeNode treeNode20 = new System.Windows.Forms.TreeNode("بيانات الموردين");
-            System.Windows.Forms.TreeNode treeNode21 = new System.Windows.Forms.TreeNode("إدارة المشتريات", new System.Windows.Forms.TreeNode[] {
-            treeNode20});
-            System.Windows.Forms.TreeNode treeNode22 = new System.Windows.Forms.TreeNode("بيانات الأصناف");
-            System.Windows.Forms.TreeNode treeNode23 = new System.Windows.Forms.TreeNode("إدارة المخازن", new System.Windows.Forms.TreeNode[] {
-            treeNode22});
-            System.Windows.Forms.TreeNode treeNode24 = new System.Windows.Forms.TreeNode("إدارة نظام الوكلاء");
-            System.Windows.Forms.TreeNode treeNode25 = new System.Windows.Forms.TreeNode("بيانات السائقين");
-            System.Windows.Forms.TreeNode treeNode26 = new System.Windows.Forms.TreeNode("فاتورة الحراج الفوري");
-            System.Windows.Forms.TreeNode treeNode27 = new System.Windows.Forms.TreeNode("تجميع الحراجات");
-            System.Windows.Forms.TreeNode treeNode28 = new System.Windows.Forms.TreeNode("إدارة الوكيل وسيط", new System.Windows.Forms.TreeNode[] {
-            treeNode26,
-            treeNode27});
-            System.Windows.Forms.TreeNode treeNode29 = new System.Windows.Forms.TreeNode("بيانات الحمولة");
-            System.Windows.Forms.TreeNode treeNode30 = new System.Windows.Forms.TreeNode("تقييم الحمولات");
-            System.Windows.Forms.TreeNode treeNode31 = new System.Windows.Forms.TreeNode("فاتورة شراء");
-            System.Windows.Forms.TreeNode treeNode32 = new System.Windows.Forms.TreeNode("إدارة الوكيل مسوق", new System.Windows.Forms.TreeNode[] {
-            treeNode29,
+            treeNode17});
+            System.Windows.Forms.TreeNode treeNode19 = new System.Windows.Forms.TreeNode("بيانات العملاء");
+            System.Windows.Forms.TreeNode treeNode20 = new System.Windows.Forms.TreeNode("إدارة المبيعات", new System.Windows.Forms.TreeNode[] {
+            treeNode19});
+            System.Windows.Forms.TreeNode treeNode21 = new System.Windows.Forms.TreeNode("بيانات الموردين");
+            System.Windows.Forms.TreeNode treeNode22 = new System.Windows.Forms.TreeNode("إدارة المشتريات", new System.Windows.Forms.TreeNode[] {
+            treeNode21});
+            System.Windows.Forms.TreeNode treeNode23 = new System.Windows.Forms.TreeNode("بيانات الأصناف");
+            System.Windows.Forms.TreeNode treeNode24 = new System.Windows.Forms.TreeNode("إدارة المخازن", new System.Windows.Forms.TreeNode[] {
+            treeNode23});
+            System.Windows.Forms.TreeNode treeNode25 = new System.Windows.Forms.TreeNode("إدارة نظام الوكلاء");
+            System.Windows.Forms.TreeNode treeNode26 = new System.Windows.Forms.TreeNode("بيانات السائقين");
+            System.Windows.Forms.TreeNode treeNode27 = new System.Windows.Forms.TreeNode("فاتورة الحراج الفوري");
+            System.Windows.Forms.TreeNode treeNode28 = new System.Windows.Forms.TreeNode("تجميع الحراجات");
+            System.Windows.Forms.TreeNode treeNode29 = new System.Windows.Forms.TreeNode("إدارة الوكيل وسيط", new System.Windows.Forms.TreeNode[] {
+            treeNode27,
+            treeNode28});
+            System.Windows.Forms.TreeNode treeNode30 = new System.Windows.Forms.TreeNode("بيانات الحمولة");
+            System.Windows.Forms.TreeNode treeNode31 = new System.Windows.Forms.TreeNode("تقييم الحمولات");
+            System.Windows.Forms.TreeNode treeNode32 = new System.Windows.Forms.TreeNode("فاتورة شراء");
+            System.Windows.Forms.TreeNode treeNode33 = new System.Windows.Forms.TreeNode("إدارة الوكيل مسوق", new System.Windows.Forms.TreeNode[] {
             treeNode30,
-            treeNode31});
-            System.Windows.Forms.TreeNode treeNode33 = new System.Windows.Forms.TreeNode("نـظـام إدارة الـوكـلاء", new System.Windows.Forms.TreeNode[] {
-            treeNode24,
-            treeNode25,
-            treeNode28,
+            treeNode31,
             treeNode32});
-            System.Windows.Forms.TreeNode treeNode34 = new System.Windows.Forms.TreeNode("مركز إدارة وإلغاء الحمولات");
-            System.Windows.Forms.TreeNode treeNode35 = new System.Windows.Forms.TreeNode("وحدة المراجعة والمعلومات", new System.Windows.Forms.TreeNode[] {
-            treeNode34});
+            System.Windows.Forms.TreeNode treeNode34 = new System.Windows.Forms.TreeNode("نـظـام إدارة الـوكـلاء", new System.Windows.Forms.TreeNode[] {
+            treeNode25,
+            treeNode26,
+            treeNode29,
+            treeNode33});
+            System.Windows.Forms.TreeNode treeNode35 = new System.Windows.Forms.TreeNode("مركز إدارة وإلغاء الحمولات");
+            System.Windows.Forms.TreeNode treeNode36 = new System.Windows.Forms.TreeNode("وحدة المراجعة والمعلومات", new System.Windows.Forms.TreeNode[] {
+            treeNode35});
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));
             this.treeView = new System.Windows.Forms.TreeView();
             this.panel1 = new System.Windows.Forms.Panel();
@@ -146,66 +148,69 @@ namespace AlRowad_ERP.Forms
             treeNode15.Name = "Frm_QuickAccountReview";
             treeNode15.Tag = "Frm_QuickAccountReview";
             treeNode15.Text = "شاشة التدخل السريع";
-            treeNode16.Name = "sec_AccReports";
-            treeNode16.Text = "تقارير إدارة الحسابات";
-            treeNode17.Name = "sec_AccManagement";
-            treeNode17.Text = "إدارة الحسابات";
-            treeNode18.Name = "Customers_Sales";
-            treeNode18.Tag = "Customers";
-            treeNode18.Text = "بيانات العملاء";
-            treeNode19.Name = "sec_SalesManagement";
-            treeNode19.Text = "إدارة المبيعات";
-            treeNode20.Name = "Suppliers";
-            treeNode20.Tag = "Suppliers";
-            treeNode20.Text = "بيانات الموردين";
-            treeNode21.Name = "sec_PurchasesManagement";
-            treeNode21.Text = "إدارة المشتريات";
-            treeNode22.Name = "Items";
-            treeNode22.Tag = "Items";
-            treeNode22.Text = "بيانات الأصناف";
-            treeNode23.Name = "sec_InventoryManagement";
-            treeNode23.Text = "إدارة المخازن";
-            treeNode24.Name = "AgencySettingsForm";
-            treeNode24.Tag = "AgencySettingsForm";
-            treeNode24.Text = "إدارة نظام الوكلاء";
-            treeNode25.Name = "DriverForm";
-            treeNode25.Tag = "DriverForm";
-            treeNode25.Text = "بيانات السائقين";
-            treeNode26.Name = "AuctionReceiptForm";
-            treeNode26.Tag = "AuctionReceiptForm";
-            treeNode26.Text = "فاتورة الحراج الفوري";
-            treeNode27.Name = "AuctionSalesDetails";
-            treeNode27.Tag = "AuctionSalesDetails";
-            treeNode27.Text = "تجميع الحراجات";
-            treeNode28.Name = "sec_BrokerAgent";
-            treeNode28.Text = "إدارة الوكيل وسيط";
-            treeNode29.Name = "ShipmentReceiptForm";
-            treeNode29.Tag = "ShipmentReceiptForm";
-            treeNode29.Text = "بيانات الحمولة";
-            treeNode30.Name = "ShipmentEvaluationForm";
-            treeNode30.Tag = "ShipmentEvaluationForm";
-            treeNode30.Text = "تقييم الحمولات";
-            treeNode31.Name = "FarmerInvoiceForm";
-            treeNode31.Tag = "FarmerInvoiceForm";
-            treeNode31.Text = "فاتورة شراء";
-            treeNode32.Name = "sec_MarketerAgent";
-            treeNode32.Text = "إدارة الوكيل مسوق";
-            treeNode33.Name = "sec_AgentsManagement";
-            treeNode33.Tag = "";
-            treeNode33.Text = "نـظـام إدارة الـوكـلاء";
-            treeNode34.Name = "Frm_ShipmentHelperEngine";
-            treeNode34.Tag = "Frm_ShipmentHelperEngine";
-            treeNode34.Text = "مركز إدارة وإلغاء الحمولات";
-            treeNode35.Name = "Node1";
-            treeNode35.Text = "وحدة المراجعة والمعلومات";
+            treeNode16.Name = "Frm_AccountStatementOptionsDialog";
+            treeNode16.Tag = "Frm_AccountStatementOptionsDialog";
+            treeNode16.Text = "كشف موسع";
+            treeNode17.Name = "sec_AccReports";
+            treeNode17.Text = "تقارير إدارة الحسابات";
+            treeNode18.Name = "sec_AccManagement";
+            treeNode18.Text = "إدارة الحسابات";
+            treeNode19.Name = "Customers_Sales";
+            treeNode19.Tag = "Customers";
+            treeNode19.Text = "بيانات العملاء";
+            treeNode20.Name = "sec_SalesManagement";
+            treeNode20.Text = "إدارة المبيعات";
+            treeNode21.Name = "Suppliers";
+            treeNode21.Tag = "Suppliers";
+            treeNode21.Text = "بيانات الموردين";
+            treeNode22.Name = "sec_PurchasesManagement";
+            treeNode22.Text = "إدارة المشتريات";
+            treeNode23.Name = "Items";
+            treeNode23.Tag = "Items";
+            treeNode23.Text = "بيانات الأصناف";
+            treeNode24.Name = "sec_InventoryManagement";
+            treeNode24.Text = "إدارة المخازن";
+            treeNode25.Name = "AgencySettingsForm";
+            treeNode25.Tag = "AgencySettingsForm";
+            treeNode25.Text = "إدارة نظام الوكلاء";
+            treeNode26.Name = "DriverForm";
+            treeNode26.Tag = "DriverForm";
+            treeNode26.Text = "بيانات السائقين";
+            treeNode27.Name = "AuctionReceiptForm";
+            treeNode27.Tag = "AuctionReceiptForm";
+            treeNode27.Text = "فاتورة الحراج الفوري";
+            treeNode28.Name = "AuctionSalesDetails";
+            treeNode28.Tag = "AuctionSalesDetails";
+            treeNode28.Text = "تجميع الحراجات";
+            treeNode29.Name = "sec_BrokerAgent";
+            treeNode29.Text = "إدارة الوكيل وسيط";
+            treeNode30.Name = "ShipmentReceiptForm";
+            treeNode30.Tag = "ShipmentReceiptForm";
+            treeNode30.Text = "بيانات الحمولة";
+            treeNode31.Name = "ShipmentEvaluationForm";
+            treeNode31.Tag = "ShipmentEvaluationForm";
+            treeNode31.Text = "تقييم الحمولات";
+            treeNode32.Name = "FarmerInvoiceForm";
+            treeNode32.Tag = "FarmerInvoiceForm";
+            treeNode32.Text = "فاتورة شراء";
+            treeNode33.Name = "sec_MarketerAgent";
+            treeNode33.Text = "إدارة الوكيل مسوق";
+            treeNode34.Name = "sec_AgentsManagement";
+            treeNode34.Tag = "";
+            treeNode34.Text = "نـظـام إدارة الـوكـلاء";
+            treeNode35.Name = "Frm_ShipmentHelperEngine";
+            treeNode35.Tag = "Frm_ShipmentHelperEngine";
+            treeNode35.Text = "مركز إدارة وإلغاء الحمولات";
+            treeNode36.Name = "Node1";
+            treeNode36.Text = "وحدة المراجعة والمعلومات";
             this.treeView.Nodes.AddRange(new System.Windows.Forms.TreeNode[] {
             treeNode6,
-            treeNode17,
-            treeNode19,
-            treeNode21,
-            treeNode23,
-            treeNode33,
-            treeNode35});
+            treeNode18,
+            treeNode20,
+            treeNode22,
+            treeNode24,
+            treeNode34,
+            treeNode36});
             this.treeView.Size = new System.Drawing.Size(391, 954);
             this.treeView.TabIndex = 0;
             this.treeView.NodeMouseDoubleClick += new System.Windows.Forms.TreeNodeMouseClickEventHandler(this.tree_الشاشات_NodeMouseDoubleClick);
@@ -301,6 +306,7 @@ namespace AlRowad_ERP.Forms
             this.RightToLeft = System.Windows.Forms.RightToLeft.No;
             this.Text = "نظام الرواد ERP - الشاشة الرئيسية";
             this.WindowState = System.Windows.Forms.FormWindowState.Maximized;
+            this.Load += new System.EventHandler(this.MainForm_Load_1);
             this.panel1.ResumeLayout(false);
             this.panel1.PerformLayout();
             this.ResumeLayout(false);
