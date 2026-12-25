@@ -5,6 +5,7 @@ using AlRowad_ERP.Data;
 using AlRowad_ERP.HelpForms;
 using AlRowad_ERP.Models;
 using AlRowad_ERP.Reports.Form;
+using AlRowad_ERP.Services;
 using AlRowad_ERP.UI.Base;
 using System;
 using System.Collections.Generic;
@@ -29,6 +30,7 @@ namespace AlRowad_ERP.Forms
 
         private bool _isHandlingGridCalculation = false;
         private bool _isBusy = false;
+        private Color _originalGridColor = Color.Empty;
 
         private bool IsInDesignMode =>
             LicenseManager.UsageMode == LicenseUsageMode.Designtime || this.DesignMode;
@@ -118,7 +120,7 @@ namespace AlRowad_ERP.Forms
             {
                 if (dgv_Details.Columns.Contains(col))
                 {
-                    dgv_Details.Columns[col].DefaultCellStyle.Format = "N2";
+                    dgv_Details.Columns[col].DefaultCellStyle.Format = col == "Col_Estimated_Price" ? "#,##0.####" : "N2";
                     dgv_Details.Columns[col].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
                     dgv_Details.Columns[col].ValueType = typeof(decimal);
                 }
@@ -153,7 +155,7 @@ namespace AlRowad_ERP.Forms
             if (txt_Shipment_ID != null) txt_Shipment_ID.ReadOnly = true;
             if (txt_Shipment_Code != null) txt_Shipment_Code.ReadOnly = (CurrentMode != FormMode.New);
             if (txt_Total_Estimated != null) txt_Total_Estimated.ReadOnly = true;
-            if (Status_Code != null) Status_Code.Enabled = false; // الحالة تُدار آلياً بواسطة النظام
+            if (Status_Code != null) Status_Code.Enabled = false;
 
             if (txt_CreatedBy != null) txt_CreatedBy.ReadOnly = true;
             if (txt_CreatedAt != null) txt_CreatedAt.ReadOnly = true;
@@ -162,13 +164,17 @@ namespace AlRowad_ERP.Forms
 
             if (dgv_Details != null)
             {
+                if (_originalGridColor == Color.Empty)
+                    _originalGridColor = dgv_Details.DefaultCellStyle.BackColor;
+
                 dgv_Details.Enabled = true;
                 dgv_Details.ReadOnly = isReadOnly;
                 dgv_Details.AllowUserToAddRows = !isReadOnly;
                 dgv_Details.AllowUserToDeleteRows = !isReadOnly;
+                dgv_Details.DefaultCellStyle.BackColor = isReadOnly ? SystemColors.Control : _originalGridColor;
 
                 if (dgv_Details.Columns.Contains("Col_Serial")) dgv_Details.Columns["Col_Serial"].ReadOnly = true;
-                if (dgv_Details.Columns.Contains("Col_Estimated_Total")) dgv_Details.Columns["Col_Estimated_Total"].ReadOnly = true;
+                if (dgv_Details.Columns.Contains("Col_Estimated_Total")) dgv_Details.Columns["Col_Estimated_Total"].ReadOnly = isReadOnly;
 
                 if (!isReadOnly)
                 {
@@ -176,10 +182,11 @@ namespace AlRowad_ERP.Forms
                     if (dgv_Details.Columns.Contains("Col_Item_Name")) dgv_Details.Columns["Col_Item_Name"].ReadOnly = false;
                     if (dgv_Details.Columns.Contains("Col_Unit_Name")) dgv_Details.Columns["Col_Unit_Name"].ReadOnly = false;
                 }
-                ApplyReceiptToolbarPolicy();
 
                 ApplyShipmentRowVisualState(dgv_Details);
             }
+
+            ApplyReceiptToolbarPolicy();
         }
 
         private void Dgv_Details_CellBeginEdit(object sender, DataGridViewCellCancelEventArgs e)
@@ -231,7 +238,10 @@ namespace AlRowad_ERP.Forms
             tb.KeyPress -= GridNumericCell_KeyPress;
 
             string colName = dgv_Details.Columns[dgv_Details.CurrentCell.ColumnIndex].Name;
-            if (colName == "Col_Quantity" || colName == "Col_Estimated_Discount" || colName == "Col_Estimated_Price")
+            if (colName == "Col_Quantity" ||
+                colName == "Col_Estimated_Discount" ||
+                colName == "Col_Estimated_Price" ||
+                colName == "Col_Estimated_Total")
             {
                 tb.KeyPress += GridNumericCell_KeyPress;
             }
@@ -256,14 +266,20 @@ namespace AlRowad_ERP.Forms
         {
             if (grid == null) return;
 
+            bool hasPriceCol = grid.Columns.Contains("Col_Estimated_Price");
+            bool hasTotalCol = grid.Columns.Contains("Col_Estimated_Total");
+            bool hasQtyCol = grid.Columns.Contains("Col_Quantity");
+            bool hasDiscCol = grid.Columns.Contains("Col_Estimated_Discount");
+
             foreach (DataGridViewRow row in grid.Rows)
             {
                 if (row.IsNewRow) continue;
 
                 var meta = GetRowMeta(row);
-                decimal estimatedPrice = grid.Columns.Contains("Col_Estimated_Price")
-                    ? ParseDecimal(row.Cells["Col_Estimated_Price"].Value?.ToString())
-                    : 0m;
+                decimal qty = hasQtyCol ? ParseDecimal(row.Cells["Col_Quantity"].Value?.ToString()) : 0m;
+                decimal disc = hasDiscCol ? ParseDecimal(row.Cells["Col_Estimated_Discount"].Value?.ToString()) : 0m;
+                decimal estimatedPrice = hasPriceCol ? ParseDecimal(row.Cells["Col_Estimated_Price"].Value?.ToString()) : 0m;
+                decimal estimatedTotal = hasTotalCol ? ParseDecimal(row.Cells["Col_Estimated_Total"].Value?.ToString()) : 0m;
 
                 if (meta.IsInvoiced)
                 {
@@ -275,7 +291,7 @@ namespace AlRowad_ERP.Forms
                     row.DefaultCellStyle.BackColor = Color.FromArgb(224, 242, 254);
                     row.DefaultCellStyle.ForeColor = Color.FromArgb(12, 74, 110);
                 }
-                else if (estimatedPrice > 0m)
+                else if (estimatedPrice > 0m || estimatedTotal > 0m)
                 {
                     row.DefaultCellStyle.BackColor = Color.FromArgb(254, 249, 195);
                     row.DefaultCellStyle.ForeColor = SystemColors.ControlText;
@@ -284,6 +300,23 @@ namespace AlRowad_ERP.Forms
                 {
                     row.DefaultCellStyle.BackColor = Color.White;
                     row.DefaultCellStyle.ForeColor = SystemColors.ControlText;
+                }
+
+                // تمييز وتلميح تلقائي لسطور اللفة ذات السعر الكسري
+                if (hasPriceCol)
+                {
+                    decimal netQty = MarketerLinePricingEngine.CalculateNetQuantity(qty, disc, out _);
+                    if (MarketerLinePricingEngine.IsFractionalLaffaPrice(estimatedTotal, netQty))
+                    {
+                        row.Cells["Col_Estimated_Price"].Style.ForeColor = Color.DarkRed;
+                        row.Cells["Col_Estimated_Price"].ToolTipText =
+                            $"سعر لفة كسري محسوب من الإجمالي: {estimatedTotal:N2} ÷ {netQty:N2} = {estimatedPrice:#,##0.####}";
+                    }
+                    else
+                    {
+                        row.Cells["Col_Estimated_Price"].Style.ForeColor = Color.Empty;
+                        row.Cells["Col_Estimated_Price"].ToolTipText = string.Empty;
+                    }
                 }
             }
         }
@@ -313,7 +346,7 @@ namespace AlRowad_ERP.Forms
 
         #endregion
 
-        #region جلب البيانات والحسابات اللحظية
+        #region جلب البيانات والحسابات اللحظية (تسعير بالسعر + لفة بالإجمالي)
 
         private void ResetToViewMode()
         {
@@ -437,26 +470,32 @@ namespace AlRowad_ERP.Forms
             string colName = dgv_Details.Columns[e.ColumnIndex].Name;
             var row = dgv_Details.Rows[e.RowIndex];
 
-            if (colName == "Col_Quantity" || colName == "Col_Estimated_Price" || colName == "Col_Estimated_Discount")
+            // 1. حماية مزامنة المعرّفات المخفية عند تفريغ أو تعديل أسماء الأدلة
+            if (colName == "Col_Farmer_Name")
             {
-                decimal qty = ParseDecimal(row.Cells["Col_Quantity"].Value?.ToString());
-                decimal qtyDiscount = ParseDecimal(row.Cells["Col_Estimated_Discount"].Value?.ToString());
-                decimal estPrice = ParseDecimal(row.Cells["Col_Estimated_Price"].Value?.ToString());
+                if (string.IsNullOrWhiteSpace(row.Cells["Col_Farmer_Name"].Value?.ToString()))
+                {
+                    _isHandlingGridCalculation = true;
+                    try { row.Cells["Col_Farmer_ID"].Value = DBNull.Value; }
+                    finally { _isHandlingGridCalculation = false; }
+                }
+                return;
+            }
 
-                if (qty < 0m) qty = 0m;
-                if (qtyDiscount < 0m) qtyDiscount = 0m;
-                if (qtyDiscount > qty) qtyDiscount = qty;
-                if (estPrice < 0m) estPrice = 0m;
-
+            if (colName == "Col_Item_ID" || colName == "Col_Item_Name")
+            {
+                bool notifyItemReprice = false;
                 _isHandlingGridCalculation = true;
                 try
                 {
-                    row.Cells["Col_Quantity"].Value = qty;
-                    row.Cells["Col_Estimated_Discount"].Value = qtyDiscount;
-                    row.Cells["Col_Estimated_Price"].Value = estPrice;
+                    if (colName == "Col_Item_Name" && string.IsNullOrWhiteSpace(row.Cells["Col_Item_Name"].Value?.ToString()))
+                        row.Cells["Col_Item_ID"].Value = DBNull.Value;
 
-                    decimal netQuantity = Math.Round(qty - qtyDiscount, 2, MidpointRounding.AwayFromZero);
-                    row.Cells["Col_Estimated_Total"].Value = Math.Round(netQuantity * estPrice, 2, MidpointRounding.AwayFromZero);
+                    row.Cells["Col_Unit_ID"].Value = DBNull.Value;
+                    if (dgv_Details.Columns.Contains("Col_Unit_Name"))
+                        row.Cells["Col_Unit_Name"].Value = string.Empty;
+
+                    notifyItemReprice = ClearPricingIfPriced(row);
                 }
                 finally
                 {
@@ -465,21 +504,149 @@ namespace AlRowad_ERP.Forms
 
                 ApplyShipmentRowVisualState(dgv_Details);
                 CalculateGridTotals();
+
+                if (notifyItemReprice)
+                {
+                    MessageBox.Show(
+                        "تم تغيير الصنف لسطر مُسعّر مسبقاً.\nتم تصفير الوحدة وحقلي السعر والإجمالي؛ يرجى إعادة الاختيار والتسعير.",
+                        "إعادة تسعير السطر",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+                }
+                return;
             }
-            else if (colName == "Col_Item_ID" || colName == "Col_Item_Name")
+
+            if (colName == "Col_Unit_ID" || colName == "Col_Unit_Name")
             {
+                bool notifyUnitReprice = false;
                 _isHandlingGridCalculation = true;
                 try
                 {
-                    row.Cells["Col_Unit_ID"].Value = DBNull.Value;
-                    if (dgv_Details.Columns.Contains("Col_Unit_Name"))
-                        row.Cells["Col_Unit_Name"].Value = string.Empty;
+                    if (colName == "Col_Unit_Name" && string.IsNullOrWhiteSpace(row.Cells["Col_Unit_Name"].Value?.ToString()))
+                        row.Cells["Col_Unit_ID"].Value = DBNull.Value;
+
+                    notifyUnitReprice = ClearPricingIfPriced(row);
                 }
                 finally
                 {
                     _isHandlingGridCalculation = false;
                 }
+
+                ApplyShipmentRowVisualState(dgv_Details);
+                CalculateGridTotals();
+
+                if (notifyUnitReprice)
+                {
+                    MessageBox.Show(
+                        "تم تغيير الوحدة لسطر مُسعّر مسبقاً.\nتم تصفير حقلي السعر والإجمالي؛ يرجى إعادة التسعير وفق الوحدة الجديدة.",
+                        "إعادة تسعير السطر",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+                }
+                return;
             }
+
+            // 2. حسابات الكمية والخصم والسعر والإجمالي (اللفة)
+            bool isQtyOrDiscChanged = colName == "Col_Quantity" || colName == "Col_Estimated_Discount";
+            bool isPriceChanged = colName == "Col_Estimated_Price";
+            bool isTotalChanged = colName == "Col_Estimated_Total";
+
+            if (!isQtyOrDiscChanged && !isPriceChanged && !isTotalChanged)
+                return;
+
+            decimal qty = ParseDecimal(row.Cells["Col_Quantity"].Value?.ToString());
+            decimal qtyDiscount = ParseDecimal(row.Cells["Col_Estimated_Discount"].Value?.ToString());
+            decimal estPrice = ParseDecimal(row.Cells["Col_Estimated_Price"].Value?.ToString());
+            decimal estTotal = ParseDecimal(row.Cells["Col_Estimated_Total"].Value?.ToString());
+
+            if (qty < 0m) qty = 0m;
+            if (qtyDiscount < 0m) qtyDiscount = 0m;
+            if (qtyDiscount > qty) qtyDiscount = qty;
+            if (estPrice < 0m) estPrice = 0m;
+            if (estTotal < 0m) estTotal = 0m;
+
+            bool notifyReprice = false;
+            bool warnZeroNetQty = false;
+
+            _isHandlingGridCalculation = true;
+            try
+            {
+                if (isQtyOrDiscChanged)
+                {
+                    row.Cells["Col_Quantity"].Value = qty;
+                    row.Cells["Col_Estimated_Discount"].Value = qtyDiscount;
+
+                    if (estPrice > 0m || estTotal > 0m)
+                    {
+                        row.Cells["Col_Estimated_Price"].Value = 0m;
+                        row.Cells["Col_Estimated_Total"].Value = 0m;
+                        notifyReprice = true;
+                    }
+                }
+                else if (isPriceChanged)
+                {
+                    var res = MarketerLinePricingEngine.CalculateFromUnitPrice(qty, qtyDiscount, estPrice);
+                    if (res.NetQuantity <= 0m && estPrice > 0m)
+                    {
+                        warnZeroNetQty = true;
+                        row.Cells["Col_Estimated_Price"].Value = 0m;
+                        row.Cells["Col_Estimated_Total"].Value = 0m;
+                    }
+                    else
+                    {
+                        row.Cells["Col_Estimated_Price"].Value = res.UnitPrice;
+                        row.Cells["Col_Estimated_Total"].Value = res.GrossTotal;
+                    }
+                }
+                else if (isTotalChanged)
+                {
+                    var res = MarketerLinePricingEngine.CalculateFromGrossTotal(qty, qtyDiscount, estTotal);
+                    if (res.NetQuantity <= 0m && estTotal > 0m)
+                        warnZeroNetQty = true;
+
+                    row.Cells["Col_Estimated_Price"].Value = res.UnitPrice;
+                    row.Cells["Col_Estimated_Total"].Value = res.GrossTotal;
+                }
+            }
+            finally
+            {
+                _isHandlingGridCalculation = false;
+            }
+
+            ApplyShipmentRowVisualState(dgv_Details);
+            CalculateGridTotals();
+
+            if (notifyReprice)
+            {
+                MessageBox.Show(
+                    "تم تعديل الكمية أو الخصم التقديري لسطر مُسعّر مسبقاً.\nتم تصفير حقلي السعر والإجمالي؛ يرجى إعادة التسعير.",
+                    "إعادة تسعير السطر",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+            }
+            else if (warnZeroNetQty)
+            {
+                MessageBox.Show(
+                    "يرجى إدخال كمية صافية موجبة قبل إدخال السعر أو الإجمالي.",
+                    "تنبيه تسعير",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
+        }
+
+        private static bool ClearPricingIfPriced(DataGridViewRow row)
+        {
+            if (row == null) return false;
+
+            decimal price = ParseDecimal(row.Cells["Col_Estimated_Price"].Value?.ToString());
+            decimal total = ParseDecimal(row.Cells["Col_Estimated_Total"].Value?.ToString());
+            if (price > 0m || total > 0m)
+            {
+                row.Cells["Col_Estimated_Price"].Value = 0m;
+                row.Cells["Col_Estimated_Total"].Value = 0m;
+                return true;
+            }
+            return false;
         }
 
         private void CalculateGridTotals()
@@ -525,7 +692,6 @@ namespace AlRowad_ERP.Forms
                     int.TryParse(row.Cells["Col_Unit_ID"].Value?.ToString(), out int unitId);
                     decimal qty = ParseDecimal(row.Cells["Col_Quantity"].Value?.ToString());
 
-                    // تجاهل السطور الفارغة تماماً
                     if (string.IsNullOrWhiteSpace(farmerId) && itemId <= 0 && qty == 0m)
                         continue;
 
@@ -655,7 +821,6 @@ namespace AlRowad_ERP.Forms
                 if (txt_UpdatedBy != null) txt_UpdatedBy.Clear();
                 if (txt_UpdatedAt != null) txt_UpdatedAt.Clear();
 
-                // تصفير ارتباطات Detail_ID والتقييم والفوترة في النسخة الجديدة
                 if (dgv_Details != null)
                 {
                     foreach (DataGridViewRow row in dgv_Details.Rows)
@@ -687,11 +852,9 @@ namespace AlRowad_ERP.Forms
                     return;
                 }
 
-                // الطبقة الأولى: حجز القفل الحصري عبر RecordLockService
                 if (!await TryAcquireEditLockAsync())
                     return;
 
-                // الطبقة الثانية: فحص حي للوجود وRowVersion وحالة الإقفال بعد تأمين القفل
                 var state = await _shipmentRepo.GetShipmentConcurrencyStateAsync(_loadedShipmentId);
                 if (!state.Exists)
                 {
@@ -809,6 +972,7 @@ namespace AlRowad_ERP.Forms
                 decimal qty = ParseDecimal(row.Cells["Col_Quantity"].Value?.ToString());
                 decimal disc = ParseDecimal(row.Cells["Col_Estimated_Discount"].Value?.ToString());
                 decimal price = ParseDecimal(row.Cells["Col_Estimated_Price"].Value?.ToString());
+                decimal estTotal = ParseDecimal(row.Cells["Col_Estimated_Total"].Value?.ToString());
 
                 if (string.IsNullOrWhiteSpace(farmerId) && itemId <= 0 && qty == 0m)
                     continue;
@@ -840,9 +1004,14 @@ namespace AlRowad_ERP.Forms
                     MessageBox.Show($"السطر ({rowNum}): الخصم التقديري ({disc:N2}) يجب أن يكون بين 0 وكمية السطر ({qty:N2}).", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return false;
                 }
-                if (price < 0m)
+                if (price < 0m || estTotal < 0m)
                 {
-                    MessageBox.Show($"السطر ({rowNum}): السعر التقديري لا يمكن أن يكون سالباً.", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show($"السطر ({rowNum}): السعر والإجمالي التقديري لا يمكن أن يكونا سالبين.", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return false;
+                }
+                if (qty - disc <= 0m && estTotal > 0m)
+                {
+                    MessageBox.Show($"السطر ({rowNum}): لا يمكن إدخال إجمالي تقديري بينما صافي الكمية يساوي صفراً.", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return false;
                 }
 
@@ -945,7 +1114,6 @@ namespace AlRowad_ERP.Forms
             }
         }
 
-        // توافق مع عقود BaseMasterDetailForm
         protected override Task<int> SaveHeaderAsync(SqlTransaction trans) => Task.FromResult(_loadedShipmentId);
         protected override Task<bool> SaveDetailsAsync(int headerId, SqlTransaction trans) => Task.FromResult(true);
 
@@ -1037,8 +1205,16 @@ namespace AlRowad_ERP.Forms
             {
                 if (search.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(search.المعرف_المختار))
                 {
-                    dgv_Details.Rows[rowIndex].Cells["Col_Farmer_ID"].Value = search.المعرف_المختار.Trim();
-                    dgv_Details.Rows[rowIndex].Cells["Col_Farmer_Name"].Value = search.الاسم_المختار?.Trim() ?? string.Empty;
+                    _isHandlingGridCalculation = true;
+                    try
+                    {
+                        dgv_Details.Rows[rowIndex].Cells["Col_Farmer_ID"].Value = search.المعرف_المختار.Trim();
+                        dgv_Details.Rows[rowIndex].Cells["Col_Farmer_Name"].Value = search.الاسم_المختار?.Trim() ?? string.Empty;
+                    }
+                    finally
+                    {
+                        _isHandlingGridCalculation = false;
+                    }
                 }
             }
         }
@@ -1049,15 +1225,54 @@ namespace AlRowad_ERP.Forms
             {
                 if (search.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(search.المعرف_المختار))
                 {
-                    dgv_Details.Rows[rowIndex].Cells["Col_Item_ID"].Value = search.المعرف_المختار.Trim();
-                    dgv_Details.Rows[rowIndex].Cells["Col_Item_Name"].Value = search.الاسم_المختار?.Trim() ?? string.Empty;
+                    var row = dgv_Details.Rows[rowIndex];
+                    string oldItemId = row.Cells["Col_Item_ID"].Value?.ToString()?.Trim() ?? string.Empty;
+                    string newItemId = search.المعرف_المختار.Trim();
+                    bool itemChanged = !string.Equals(oldItemId, newItemId, StringComparison.OrdinalIgnoreCase);
+                    bool notifyReprice = false;
+
+                    _isHandlingGridCalculation = true;
+                    try
+                    {
+                        row.Cells["Col_Item_ID"].Value = newItemId;
+                        row.Cells["Col_Item_Name"].Value = search.الاسم_المختار?.Trim() ?? string.Empty;
+
+                        if (itemChanged)
+                        {
+                            row.Cells["Col_Unit_ID"].Value = DBNull.Value;
+                            if (dgv_Details.Columns.Contains("Col_Unit_Name"))
+                                row.Cells["Col_Unit_Name"].Value = string.Empty;
+
+                            notifyReprice = ClearPricingIfPriced(row);
+                        }
+                    }
+                    finally
+                    {
+                        _isHandlingGridCalculation = false;
+                    }
+
+                    if (itemChanged)
+                    {
+                        ApplyShipmentRowVisualState(dgv_Details);
+                        CalculateGridTotals();
+
+                        if (notifyReprice)
+                        {
+                            MessageBox.Show(
+                                "تم تغيير الصنف لسطر مُسعّر مسبقاً.\nتم تصفير الوحدة وحقلي السعر والإجمالي؛ يرجى إعادة الاختيار والتسعير.",
+                                "إعادة تسعير السطر",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Information);
+                        }
+                    }
                 }
             }
         }
 
         private void OpenUnitSearch(int rowIndex, string searchText)
         {
-            var itemIdObj = dgv_Details.Rows[rowIndex].Cells["Col_Item_ID"].Value;
+            var row = dgv_Details.Rows[rowIndex];
+            var itemIdObj = row.Cells["Col_Item_ID"].Value;
             if (itemIdObj == null || !int.TryParse(itemIdObj.ToString(), out int itemId) || itemId <= 0)
             {
                 MessageBox.Show("يرجى اختيار الصنف أولاً.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -1068,9 +1283,40 @@ namespace AlRowad_ERP.Forms
             {
                 if (search.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(search.المعرف_المختار))
                 {
-                    dgv_Details.Rows[rowIndex].Cells["Col_Unit_ID"].Value = search.المعرف_المختار.Trim();
-                    if (dgv_Details.Columns.Contains("Col_Unit_Name"))
-                        dgv_Details.Rows[rowIndex].Cells["Col_Unit_Name"].Value = search.الاسم_المختار?.Trim() ?? string.Empty;
+                    string oldUnitId = row.Cells["Col_Unit_ID"].Value?.ToString()?.Trim() ?? string.Empty;
+                    string newUnitId = search.المعرف_المختار.Trim();
+                    bool unitChanged = !string.Equals(oldUnitId, newUnitId, StringComparison.OrdinalIgnoreCase);
+                    bool notifyReprice = false;
+
+                    _isHandlingGridCalculation = true;
+                    try
+                    {
+                        row.Cells["Col_Unit_ID"].Value = newUnitId;
+                        if (dgv_Details.Columns.Contains("Col_Unit_Name"))
+                            row.Cells["Col_Unit_Name"].Value = search.الاسم_المختار?.Trim() ?? string.Empty;
+
+                        if (unitChanged)
+                            notifyReprice = ClearPricingIfPriced(row);
+                    }
+                    finally
+                    {
+                        _isHandlingGridCalculation = false;
+                    }
+
+                    if (unitChanged)
+                    {
+                        ApplyShipmentRowVisualState(dgv_Details);
+                        CalculateGridTotals();
+
+                        if (notifyReprice)
+                        {
+                            MessageBox.Show(
+                                "تم تغيير الوحدة لسطر مُسعّر مسبقاً.\nتم تصفير حقلي السعر والإجمالي؛ يرجى إعادة التسعير وفق الوحدة الجديدة.",
+                                "إعادة تسعير السطر",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Information);
+                        }
+                    }
                 }
             }
         }
@@ -1140,7 +1386,7 @@ namespace AlRowad_ERP.Forms
                 };
 
                 await Frm_ReportViewer.OpenDynamicMasterReportTabAsync(
-                    "Rpt_ShipmentContent.rdlc",
+                    "RPT07_ShipmentContent.rdlc",
                     "Rpt_ShipmentReceipt",
                     reportData,
                     officialTitle,
@@ -1163,6 +1409,7 @@ namespace AlRowad_ERP.Forms
             if (string.IsNullOrWhiteSpace(text)) return 0m;
             return decimal.TryParse(text.Trim(), out decimal val) ? val : 0m;
         }
+
         private void ApplyReceiptToolbarPolicy()
         {
             var toolBar = this.MainToolBar ?? this.AlRowadToolBar;
@@ -1174,7 +1421,7 @@ namespace AlRowad_ERP.Forms
                 toolBar.btn_Delete.Enabled = false;
             }
         }
+
         #endregion
     }
-
 }

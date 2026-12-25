@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -8,6 +8,7 @@
     <OutputType>WinExe</OutputType>
     <RootNamespace>AlRowad_ERP</RootNamespace>
     <AssemblyName>AlRowad_ERP</AssemblyName>
+    <ApplicationIcon>Assets\Icons\AlRowad_ERP.ico</ApplicationIcon>
     <TargetFrameworkVersion>v4.8.1</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
@@ -202,11 +203,13 @@
       <DesignTime>True</DesignTime>
       <DependentUpon>AlRowad_ERPDataSet.xsd</DependentUpon>
     </Compile>
+    <Compile Include="Core\Constants\ReportCatalog.cs" />
     <Compile Include="Core\Entities\FormFieldRuleEntity.cs" />
     <Compile Include="Core\RecordLockService.cs" />
     <Compile Include="Core\CurrencyTafqeetHelper.cs" />
     <Compile Include="Data\AgentModules\FarmerInvoiceRepository.cs" />
     <Compile Include="Data\AgentModules\DriverRepository.cs" />
+    <Compile Include="Data\AgentModules\ReportMarketerRepository.cs" />
     <Compile Include="Data\AgentModules\ShipmentEvaluationRepository.cs" />
     <Compile Include="Data\AgentModules\ShipmentHelperRepository.cs" />
     <Compile Include="Data\AgentModules\ShipmentReceiptRepository.cs" />
@@ -224,6 +227,7 @@
     <Compile Include="Models\AgentModules\DriverModel.cs" />
     <Compile Include="Models\AgentModules\FarmerInvoiceModel.cs" />
     <Compile Include="Models\AgentModules\FarmerInvoiceSnapshot.cs" />
+    <Compile Include="Models\AgentModules\MarketerOperationsReportRowDto.cs" />
     <Compile Include="Models\AgentModules\ShipmentEvaluationSnapshot.cs" />
     <Compile Include="Models\AgentModules\ShipmentHelperModel.cs" />
     <Compile Include="Models\AgentModules\ShipmentReceiptHeaderDto.cs" />
@@ -234,12 +238,14 @@
     <Compile Include="Models\ItemModel.cs" />
     <Compile Include="Models\Reports\AccountStatementOptionsDto.cs" />
     <Compile Include="Models\Reports\ExtendedAccountStatementRowDto.cs" />
+    <Compile Include="Models\AgentModules\MarketerReportOptionsDto.cs" />
+    <Compile Include="Models\Reports\ReportTemplateModels.cs" />
     <Compile Include="Models\SupplierModel.cs" />
     <Compile Include="Models\QuickCashActionRequest.cs" />
     <Compile Include="Models\CompanyInfoDto.cs" />
     <Compile Include="Models\Reports\ReceiptVoucherReportDto.cs" />
     <Compile Include="Models\Reports\PaymentVoucherReportDto.cs" />
-    <Compile Include="Models\Reports\FarmerInvoiceReportDto.cs" />
+    <Compile Include="Models\AgentModules\FarmerInvoiceReportDto.cs" />
     <Compile Include="Models\UnitModel.cs" />
     <Compile Include="Reports\Data\ReportAccountRepository.cs" />
     <Compile Include="Data\SupplierRepository.cs" />
@@ -254,7 +260,12 @@
     <Compile Include="Models\CustomerCurrencyDto.cs" />
     <Compile Include="Models\Reports\AccountStatementDto.cs" />
     <Compile Include="Services\Accounting\QuickVoucherService.cs" />
+    <Compile Include="Services\MarketerLinePricingEngine.cs" />
+    <Compile Include="Services\MarketerReportCoordinator.cs" />
     <Compile Include="Services\Reports\AccountStatementReportCoordinator.cs" />
+    <Compile Include="Services\Reports\RdlcVisualLayoutService.cs" />
+    <Compile Include="Services\Reports\ReportTemplateManagerService.cs" />
+    <Compile Include="Services\UniversalSearchService.cs" />
     <Compile Include="UI\Controls\AlRowadAccountsGrid.cs">
       <SubType>Component</SubType>
     </Compile>
@@ -300,6 +311,17 @@
     <Compile Include="UI\HelpForms\Frm_ShipmentHelperEngine.Designer.cs">
       <DependentUpon>Frm_ShipmentHelperEngine.cs</DependentUpon>
     </Compile>
+    <Compile Include="UI\HelpForms\UniversalSearchForm.Designer.cs">
+      <SubType>Form</SubType>
+      <DependentUpon>UniversalSearchForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Infrastructure\SystemIconProvider.cs" />
+    <Compile Include="UI\Reports\Frm_MarketerOperationsReport.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Reports\Frm_MarketerOperationsReport.Designer.cs">
+      <DependentUpon>Frm_MarketerOperationsReport.cs</DependentUpon>
+    </Compile>
     <Compile Include="UI\Reports\Frm_AccountStatement.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -311,6 +333,15 @@
     </Compile>
     <Compile Include="UI\Reports\Frm_AccountStatementOptionsDialog.Designer.cs">
       <DependentUpon>Frm_AccountStatementOptionsDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Reports\Frm_ReportTemplatesManager.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Reports\Frm_VisualReportDesigner.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Reports\Frm_VisualReportDesigner.Designer.cs">
+      <DependentUpon>Frm_VisualReportDesigner.cs</DependentUpon>
     </Compile>
     <Compile Include="UI\Settings\Frm_CompanyInfo.cs">
       <SubType>Form</SubType>
@@ -523,6 +554,15 @@
     </None>
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Reports\Templates\RPT14_MarketerItemSummary_Portrait.rdlc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports\Templates\RPT13_MarketerManifest_Portrait.rdlc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports\Templates\RPT12_MarketerOperations_Landscape.rdlc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
     <Content Include="SqlServerTypes\readme.htm" />
     <Content Include="SqlServerTypes\x64\msvcr120.dll">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -538,28 +578,45 @@
     </Content>
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Reports\Templates\Rpt_ExtendedAccountStatement_Landscape.rdlc" />
-    <EmbeddedResource Include="Reports\Templates\Rpt_ExtendedAccountStatement_Portrait.rdlc" />
-    <EmbeddedResource Include="Reports\Templates\Rpt_Master_Landscape.rdlc" />
-    <EmbeddedResource Include="Reports\Templates\Rpt_ReceiptVoucherContent.rdlc">
+    <EmbeddedResource Include="Reports\Templates\RPT04_ExtendedAccountStatement_Landscape.rdlc">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </EmbeddedResource>
-    <EmbeddedResource Include="Reports\Templates\Rpt_PaymentVoucherContent.rdlc">
+    <EmbeddedResource Include="Reports\Templates\RPT03_ExtendedAccountStatement_Portrait.rdlc">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </EmbeddedResource>
-    <EmbeddedResource Include="Reports\Templates\Rpt_FarmerInvoiceContent.rdlc" />
-    <EmbeddedResource Include="Reports\Templates\Rpt_AccountStatementContent.rdlc">
+    <EmbeddedResource Include="Reports\Templates\RPT11_MarketerOperations_Portrait.rdlc">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </EmbeddedResource>
-    <EmbeddedResource Include="Reports\Templates\Rpt_ShipmentEvaluationContent.rdlc" />
-    <EmbeddedResource Include="Reports\Templates\Rpt_ShipmentReceipt11.rdlc" />
-    <EmbeddedResource Include="Reports\Templates\Rpt_ShipmentContent.rdlc">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Reports\Templates\Rpt_AccountStatement.rdlc">
+    <EmbeddedResource Include="Reports\Templates\Rpt_Master_Landscape.rdlc">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </EmbeddedResource>
-    <EmbeddedResource Include="Reports\Templates\Rpt_Master.rdlc" />
+    <EmbeddedResource Include="Reports\Templates\RPT05_ReceiptVoucherContent.rdlc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports\Templates\RPT06_PaymentVoucherContent.rdlc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports\Templates\RPT09_FarmerInvoiceContent.rdlc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports\Templates\RPT02_AccountStatementContent.rdlc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports\Templates\RPT08_ShipmentEvaluationContent.rdlc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports\Templates\RPT10_ShipmentReceipt11.rdlc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports\Templates\RPT07_ShipmentContent.rdlc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports\Templates\RPT01_AccountStatement.rdlc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports\Templates\Rpt_Master.rdlc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
     <EmbeddedResource Include="UI\Controls\AlRowadSettingsToolBar.resx">
       <DependentUpon>AlRowadSettingsToolBar.cs</DependentUpon>
     </EmbeddedResource>
@@ -575,8 +632,14 @@
     <EmbeddedResource Include="UI\Forms\AgentModules\FarmerInvoiceForm.resx">
       <DependentUpon>FarmerInvoiceForm.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="UI\HelpForms\UniversalSearchForm.resx">
+      <DependentUpon>UniversalSearchForm.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="UI\Reports\Frm_AccountStatement.resx">
       <DependentUpon>Frm_AccountStatement.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\Reports\Frm_MarketerOperationsReport.resx">
+      <DependentUpon>Frm_MarketerOperationsReport.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Settings\Frm_CompanyInfo.resx">
       <DependentUpon>Frm_CompanyInfo.cs</DependentUpon>

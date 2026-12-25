@@ -46,7 +46,7 @@ namespace AlRowad_ERP.Forms
             treeNode12});
             System.Windows.Forms.TreeNode treeNode14 = new System.Windows.Forms.TreeNode("تقرير كشف حساب");
             System.Windows.Forms.TreeNode treeNode15 = new System.Windows.Forms.TreeNode("شاشة التدخل السريع");
-            System.Windows.Forms.TreeNode treeNode16 = new System.Windows.Forms.TreeNode("كشف موسع");
+            System.Windows.Forms.TreeNode treeNode16 = new System.Windows.Forms.TreeNode("كشف حساب");
             System.Windows.Forms.TreeNode treeNode17 = new System.Windows.Forms.TreeNode("تقارير إدارة الحسابات", new System.Windows.Forms.TreeNode[] {
             treeNode14,
             treeNode15,
@@ -74,18 +74,20 @@ namespace AlRowad_ERP.Forms
             System.Windows.Forms.TreeNode treeNode30 = new System.Windows.Forms.TreeNode("بيانات الحمولة");
             System.Windows.Forms.TreeNode treeNode31 = new System.Windows.Forms.TreeNode("تقييم الحمولات");
             System.Windows.Forms.TreeNode treeNode32 = new System.Windows.Forms.TreeNode("فاتورة شراء");
-            System.Windows.Forms.TreeNode treeNode33 = new System.Windows.Forms.TreeNode("إدارة الوكيل مسوق", new System.Windows.Forms.TreeNode[] {
+            System.Windows.Forms.TreeNode treeNode33 = new System.Windows.Forms.TreeNode("تقارير الحمولات");
+            System.Windows.Forms.TreeNode treeNode34 = new System.Windows.Forms.TreeNode("إدارة الوكيل مسوق", new System.Windows.Forms.TreeNode[] {
             treeNode30,
             treeNode31,
-            treeNode32});
-            System.Windows.Forms.TreeNode treeNode34 = new System.Windows.Forms.TreeNode("نـظـام إدارة الـوكـلاء", new System.Windows.Forms.TreeNode[] {
+            treeNode32,
+            treeNode33});
+            System.Windows.Forms.TreeNode treeNode35 = new System.Windows.Forms.TreeNode("نـظـام إدارة الـوكـلاء", new System.Windows.Forms.TreeNode[] {
             treeNode25,
             treeNode26,
             treeNode29,
-            treeNode33});
-            System.Windows.Forms.TreeNode treeNode35 = new System.Windows.Forms.TreeNode("مركز إدارة وإلغاء الحمولات");
-            System.Windows.Forms.TreeNode treeNode36 = new System.Windows.Forms.TreeNode("وحدة المراجعة والمعلومات", new System.Windows.Forms.TreeNode[] {
-            treeNode35});
+            treeNode34});
+            System.Windows.Forms.TreeNode treeNode36 = new System.Windows.Forms.TreeNode("ادارة ومراجعة الحمولات");
+            System.Windows.Forms.TreeNode treeNode37 = new System.Windows.Forms.TreeNode("وحدة المراجعة والمعلومات", new System.Windows.Forms.TreeNode[] {
+            treeNode36});
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));
             this.treeView = new System.Windows.Forms.TreeView();
             this.panel1 = new System.Windows.Forms.Panel();
@@ -150,7 +152,7 @@ namespace AlRowad_ERP.Forms
             treeNode15.Text = "شاشة التدخل السريع";
             treeNode16.Name = "Frm_AccountStatementOptionsDialog";
             treeNode16.Tag = "Frm_AccountStatementOptionsDialog";
-            treeNode16.Text = "كشف موسع";
+            treeNode16.Text = "كشف حساب";
             treeNode17.Name = "sec_AccReports";
             treeNode17.Text = "تقارير إدارة الحسابات";
             treeNode18.Name = "sec_AccManagement";
@@ -193,24 +195,27 @@ namespace AlRowad_ERP.Forms
             treeNode32.Name = "FarmerInvoiceForm";
             treeNode32.Tag = "FarmerInvoiceForm";
             treeNode32.Text = "فاتورة شراء";
-            treeNode33.Name = "sec_MarketerAgent";
-            treeNode33.Text = "إدارة الوكيل مسوق";
-            treeNode34.Name = "sec_AgentsManagement";
-            treeNode34.Tag = "";
-            treeNode34.Text = "نـظـام إدارة الـوكـلاء";
-            treeNode35.Name = "Frm_ShipmentHelperEngine";
-            treeNode35.Tag = "Frm_ShipmentHelperEngine";
-            treeNode35.Text = "مركز إدارة وإلغاء الحمولات";
-            treeNode36.Name = "Node1";
-            treeNode36.Text = "وحدة المراجعة والمعلومات";
+            treeNode33.Name = "Frm_MarketerOperationsReport";
+            treeNode33.Tag = "Frm_MarketerOperationsReport";
+            treeNode33.Text = "تقارير الحمولات";
+            treeNode34.Name = "sec_MarketerAgent";
+            treeNode34.Text = "إدارة الوكيل مسوق";
+            treeNode35.Name = "sec_AgentsManagement";
+            treeNode35.Tag = "";
+            treeNode35.Text = "نـظـام إدارة الـوكـلاء";
+            treeNode36.Name = "Frm_ShipmentHelperEngine";
+            treeNode36.Tag = "Frm_ShipmentHelperEngine";
+            treeNode36.Text = "ادارة ومراجعة الحمولات";
+            treeNode37.Name = "Node0";
+            treeNode37.Text = "وحدة المراجعة والمعلومات";
             this.treeView.Nodes.AddRange(new System.Windows.Forms.TreeNode[] {
             treeNode6,
             treeNode18,
             treeNode20,
             treeNode22,
             treeNode24,
-            treeNode34,
-            treeNode36});
+            treeNode35,
+            treeNode37});
             this.treeView.Size = new System.Drawing.Size(391, 954);
             this.treeView.TabIndex = 0;
             this.treeView.NodeMouseDoubleClick += new System.Windows.Forms.TreeNodeMouseClickEventHandler(this.tree_الشاشات_NodeMouseDoubleClick);
@@ -306,7 +311,6 @@ namespace AlRowad_ERP.Forms
             this.RightToLeft = System.Windows.Forms.RightToLeft.No;
             this.Text = "نظام الرواد ERP - الشاشة الرئيسية";
             this.WindowState = System.Windows.Forms.FormWindowState.Maximized;
-            this.Load += new System.EventHandler(this.MainForm_Load_1);
             this.panel1.ResumeLayout(false);
             this.panel1.PerformLayout();
             this.ResumeLayout(false);

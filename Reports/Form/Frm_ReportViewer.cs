@@ -1,10 +1,12 @@
 ﻿using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Repositories;
+using AlRowad_ERP.Services.Reports;
 using AlRowad_ERP.UI.Base;
 using Microsoft.Reporting.WinForms;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Printing;
@@ -25,7 +27,15 @@ namespace AlRowad_ERP.Reports.Form
     {
         private readonly CompanyRepository _companyRepo;
         private readonly ReportScrollFilter _scrollFilter;
+        private readonly HashSet<string> _attemptedRecoveryFiles =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         private ReportViewer _reportViewer;
+        private string _currentReportCode = string.Empty;
+        private string _currentReportName = string.Empty;
+        private string _currentReportFullPath = string.Empty;
+        private string _currentMasterName = string.Empty;
+        private string _currentDataSetName = string.Empty;
         private static Icon _cachedReportIcon;
 
         public Frm_ReportViewer()
@@ -190,11 +200,13 @@ namespace AlRowad_ERP.Reports.Form
                 string effectiveTitle = !string.IsNullOrWhiteSpace(windowTitle)
                     ? windowTitle
                     : (reportTitle ?? "تقرير نظام الرواد");
-                this.Text = $"{effectiveTitle} - نظام الرواد ERP";
 
-                string masterReportPath = ResolveReportPath(ResolveMasterFileName(orientation));
+                string masterFileName = ResolveMasterFileName(orientation);
+                string masterReportPath = ResolveReportPath(masterFileName);
                 string childReportPath = ResolveReportPath(childReportFileName);
                 string childReportNameWithoutExt = Path.GetFileNameWithoutExtension(childReportPath);
+
+                ApplyReportIdentity(effectiveTitle, childReportPath, dataSetName, masterFileName);
 
                 ReportViewer reportViewer = CreateConfiguredViewer();
                 reportViewer.LocalReport.DataSources.Clear();
@@ -233,6 +245,16 @@ namespace AlRowad_ERP.Reports.Form
                     ?? ex.Message;
 
                 DatabaseHelper.LogSystemError(detailedError, ex.StackTrace, "Frm_ReportViewer_LoadDynamicMasterReportAsync");
+
+                string masterFileName = ResolveMasterFileName(orientation);
+                if (TryOfferAutoRecovery(childReportFileName, detailedError) ||
+                    TryOfferAutoRecovery(masterFileName, detailedError))
+                {
+                    await LoadDynamicMasterReportAsync(
+                        childReportFileName, dataSetName, dataSource, reportTitle, extraParameters, orientation, windowTitle);
+                    return;
+                }
+
                 MessageBox.Show($"خطأ تقني في تشغيل التقرير:\n{detailedError}", "خطأ محرك التقارير", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
                 if (!this.IsDisposed)
@@ -254,9 +276,9 @@ namespace AlRowad_ERP.Reports.Form
                 string effectiveTitle = !string.IsNullOrWhiteSpace(windowTitle)
                     ? windowTitle
                     : (reportTitle ?? "تقرير نظام الرواد");
-                this.Text = $"{effectiveTitle} - نظام الرواد ERP";
 
                 string resolvedPath = ResolveReportPath(reportFileOrPath);
+                ApplyReportIdentity(effectiveTitle, resolvedPath, dataSetName, "مستقل (بدون قالب أب)");
 
                 ReportViewer reportViewer = CreateConfiguredViewer();
                 reportViewer.LocalReport.DataSources.Clear();
@@ -279,6 +301,14 @@ namespace AlRowad_ERP.Reports.Form
                     ?? ex.Message;
 
                 DatabaseHelper.LogSystemError(detailedError, ex.StackTrace, "Frm_ReportViewer_LoadReportAsync");
+
+                if (TryOfferAutoRecovery(reportFileOrPath, detailedError))
+                {
+                    await LoadReportAsync(
+                        reportFileOrPath, dataSetName, dataSource, reportTitle, extraParameters, windowTitle, orientation);
+                    return;
+                }
+
                 MessageBox.Show($"خطأ تقني في تشغيل التقرير:\n{detailedError}", "خطأ محرك التقارير", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
                 if (!this.IsDisposed)
@@ -372,6 +402,10 @@ namespace AlRowad_ERP.Reports.Form
         public static string ResolveReportPath(string reportFileName)
         {
             if (File.Exists(reportFileName)) return reportFileName;
+
+            string activeCustomPath = ReportTemplateManagerService.ResolveActiveTemplatePath(reportFileName);
+            if (!string.IsNullOrWhiteSpace(activeCustomPath) && File.Exists(activeCustomPath))
+                return activeCustomPath;
 
             string fileNameOnly = Path.GetFileName(reportFileName);
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
@@ -534,6 +568,113 @@ namespace AlRowad_ERP.Reports.Form
 
                 return false;
             }
+        }
+
+        #endregion
+
+        #region هوية التقرير والترميز واختصار المطور F12 والاستعادة التلقائية
+
+        private void ApplyReportIdentity(
+            string effectiveTitle,
+            string reportFullPath,
+            string dataSetName,
+            string masterFileName)
+        {
+            _currentReportFullPath = reportFullPath ?? string.Empty;
+            _currentReportName = Path.GetFileNameWithoutExtension(_currentReportFullPath);
+            _currentReportCode = ReportTemplateManagerService.ExtractReportCode(_currentReportName);
+            _currentDataSetName = dataSetName ?? string.Empty;
+            _currentMasterName = masterFileName ?? string.Empty;
+
+            this.Text = $"{effectiveTitle} [{_currentReportCode}] - نظام الرواد ERP";
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.F12 && !string.IsNullOrWhiteSpace(_currentReportName))
+            {
+                ShowReportIdentityDialog();
+                return true;
+            }
+
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        private void ShowReportIdentityDialog()
+        {
+            try
+            {
+                string fileNameWithExt = Path.GetFileName(_currentReportFullPath);
+                Clipboard.SetText(fileNameWithExt);
+
+                string info =
+                    $"رمز التقرير: {_currentReportCode}\n" +
+                    $"اسم الملف: {fileNameWithExt}\n" +
+                    $"القالب الأب: {_currentMasterName}\n" +
+                    $"مصدر البيانات (DataSet): {_currentDataSetName}\n" +
+                    $"المسار الفعلي:\n{_currentReportFullPath}\n\n" +
+                    "تم نسخ اسم الملف إلى الحافظة تلقائياً.\n" +
+                    "هل تريد فتح مجلد التقرير وتحديد الملف للتعديل؟";
+
+                DialogResult dr = MessageBox.Show(
+                    info,
+                    $"هوية التقرير [{_currentReportCode}]",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Information,
+                    MessageBoxDefaultButton.Button2,
+                    MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+
+                if (dr == DialogResult.Yes && File.Exists(_currentReportFullPath))
+                {
+                    Process.Start("explorer.exe", $"/select,\"{_currentReportFullPath}\"");
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"تعذّر عرض هوية التقرير: {ex.Message}", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private bool TryOfferAutoRecovery(string reportFileName, string detailedError)
+        {
+            if (string.IsNullOrWhiteSpace(reportFileName))
+                return false;
+
+            string key = Path.GetFileName(reportFileName);
+            if (_attemptedRecoveryFiles.Contains(key))
+                return false;
+
+            if (!ReportTemplateManagerService.HasRecoverableBackupOrFactory(key))
+                return false;
+
+            _attemptedRecoveryFiles.Add(key);
+            string code = ReportTemplateManagerService.ExtractReportCode(Path.GetFileNameWithoutExtension(key));
+
+            DialogResult answer = MessageBox.Show(
+                $"تعذّر تشغيل التقرير [{code}] ({key}) بسبب خطأ في القالب:\n{detailedError}\n\n" +
+                "هل تريد استعادة آخر نسخة احتياطية سليمة (أو نسخة المصنع) وإعادة فتح التقرير فوراً؟",
+                "الاستعادة التلقائية لقالب التقرير",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button1,
+                MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+
+            if (answer != DialogResult.Yes)
+                return false;
+
+            if (ReportTemplateManagerService.RestoreLatestBackupOrFactory(key, out string restoredFrom))
+            {
+                MessageBox.Show(
+                    $"تمت استعادة التقرير [{code}] بنجاح من: {restoredFrom}.\nسيُعاد فتح التقرير الآن.",
+                    "تمت الاستعادة بنجاح",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information,
+                    MessageBoxDefaultButton.Button1,
+                    MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+                return true;
+            }
+
+            return false;
         }
 
         #endregion

@@ -52,7 +52,7 @@ namespace AlRowad_ERP.Models.Reports
 
         // 3. نمط العرض والترحيل
         public StatementViewMode ViewMode { get; set; } = StatementViewMode.Detailed;
-        public StatementPostingMode PostingMode { get; set; } = StatementPostingMode.AfterPosting;
+        public StatementPostingMode PostingMode { get; set; } = StatementPostingMode.BeforePosting;
         public bool ShowDocumentDetailsBelowRow { get; set; } = false;
 
         // 4. العملات

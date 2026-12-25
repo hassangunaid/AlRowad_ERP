@@ -1686,7 +1686,7 @@ namespace AlRowad_ERP.Forms
                 };
 
                 await Frm_ReportViewer.OpenDynamicMasterReportTabAsync(
-                    "Rpt_ReceiptVoucherContent.rdlc",
+                    "RPT05_ReceiptVoucherContent.rdlc",
                     "Rpt_ReceiptVoucherContent",
                     reportData,
                     officialTitle,

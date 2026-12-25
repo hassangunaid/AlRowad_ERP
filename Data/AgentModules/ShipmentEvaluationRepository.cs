@@ -203,7 +203,6 @@ namespace AlRowad_ERP.Data
             };
         }
 
-        // توافق رجعي
         public async Task<ShipmentReceiptHeaderDto> GetShipmentHeaderDtoAsync(int shipmentId)
         {
             var snap = await GetShipmentHeaderSnapshotAsync(shipmentId);
@@ -225,6 +224,7 @@ namespace AlRowad_ERP.Data
                     D.Quantity,
                     D.Estimated_Price,
                     ISNULL(D.Actual_Price, 0) AS Actual_Price,
+                    ISNULL(D.Actual_Total, 0) AS Actual_Total,
                     ISNULL(D.Agency_Discount_Amount, 0) AS Agency_Discount_Amount,
                     ISNULL(D.Zakat_Amount, 0) AS Zakat_Amount,
                     ISNULL(D.Discount_Numeric, 0) AS Discount_Numeric,
@@ -249,6 +249,18 @@ namespace AlRowad_ERP.Data
 
             foreach (DataRow row in dt.Rows)
             {
+                decimal qty = row["Quantity"] != DBNull.Value ? Convert.ToDecimal(row["Quantity"]) : 0m;
+                decimal disc = row["Discount_Numeric"] != DBNull.Value ? Convert.ToDecimal(row["Discount_Numeric"]) : 0m;
+                decimal actPrice = row["Actual_Price"] != DBNull.Value ? Convert.ToDecimal(row["Actual_Price"]) : 0m;
+                decimal actTotal = row["Actual_Total"] != DBNull.Value ? Convert.ToDecimal(row["Actual_Total"]) : 0m;
+                decimal agency = row["Agency_Discount_Amount"] != DBNull.Value ? Convert.ToDecimal(row["Agency_Discount_Amount"]) : 0m;
+                decimal zakat = row["Zakat_Amount"] != DBNull.Value ? Convert.ToDecimal(row["Zakat_Amount"]) : 0m;
+                decimal extra = row["Extra_Expense"] != DBNull.Value ? Convert.ToDecimal(row["Extra_Expense"]) : 0m;
+                decimal net = row["Net_Amount"] != DBNull.Value ? Convert.ToDecimal(row["Net_Amount"]) : 0m;
+
+                if (actTotal <= 0m && (net > 0m || agency > 0m || zakat > 0m))
+                    actTotal = Math.Round(net + agency + zakat + extra, 2, MidpointRounding.AwayFromZero);
+
                 details.Add(new ShipmentEvaluationDetailDto
                 {
                     Detail_ID = row["Detail_ID"] != DBNull.Value ? Convert.ToInt32(row["Detail_ID"]) : 0,
@@ -260,14 +272,15 @@ namespace AlRowad_ERP.Data
                     Item_Name = row["Item_Name"] != DBNull.Value ? row["Item_Name"].ToString() : string.Empty,
                     Unit_Name = row["Unit_Name"] != DBNull.Value ? row["Unit_Name"].ToString() : string.Empty,
                     Notes = row["Notes"] != DBNull.Value ? row["Notes"].ToString() : string.Empty,
-                    Quantity = row["Quantity"] != DBNull.Value ? Convert.ToDecimal(row["Quantity"]) : 0m,
+                    Quantity = qty,
                     Estimated_Price = row["Estimated_Price"] != DBNull.Value ? Convert.ToDecimal(row["Estimated_Price"]) : 0m,
-                    Actual_Price = row["Actual_Price"] != DBNull.Value ? Convert.ToDecimal(row["Actual_Price"]) : 0m,
-                    Agency_Discount_Amount = row["Agency_Discount_Amount"] != DBNull.Value ? Convert.ToDecimal(row["Agency_Discount_Amount"]) : 0m,
-                    Zakat_Amount = row["Zakat_Amount"] != DBNull.Value ? Convert.ToDecimal(row["Zakat_Amount"]) : 0m,
-                    Discount_Numeric = row["Discount_Numeric"] != DBNull.Value ? Convert.ToDecimal(row["Discount_Numeric"]) : 0m,
-                    Extra_Expense = row["Extra_Expense"] != DBNull.Value ? Convert.ToDecimal(row["Extra_Expense"]) : 0m,
-                    Net_Amount = row["Net_Amount"] != DBNull.Value ? Convert.ToDecimal(row["Net_Amount"]) : 0m,
+                    Actual_Price = actPrice,
+                    Actual_Total = actTotal,
+                    Agency_Discount_Amount = agency,
+                    Zakat_Amount = zakat,
+                    Discount_Numeric = disc,
+                    Extra_Expense = extra,
+                    Net_Amount = net,
                     Is_Invoiced_To_Farmer = row["Is_Invoiced_To_Farmer"] != DBNull.Value && Convert.ToBoolean(row["Is_Invoiced_To_Farmer"])
                 });
             }
@@ -339,7 +352,7 @@ namespace AlRowad_ERP.Data
 
         #endregion
 
-        #region الحفظ الذري الموحد (ACID + RowVersion + UPDLOCK + التحقق المحاسبي)
+        #region الحفظ الذري الموحد (ACID + RowVersion + UPDLOCK + حفظ إجمالي اللفة الدقيق)
 
         public static string BuildEvaluationAuditSummary(
             string shipmentCode,
@@ -360,15 +373,12 @@ namespace AlRowad_ERP.Data
                 {
                     var d = details[i];
                     if (i > 0) sb.Append(" ; ");
-                    sb.Append($"[#{d.Detail_ID}: كمية={d.Quantity:N2}|خصم={d.Discount_Numeric:N2}|سعر={d.Actual_Price:N2}|وكالة={d.Agency_Discount_Amount:N2}|زكاة={d.Zakat_Amount:N2}|صافي={d.Net_Amount:N2}|مفوتر={(d.Is_Invoiced_To_Farmer ? "نعم" : "لا")}]");
+                    sb.Append($"[#{d.Detail_ID}: كمية={d.Quantity:N2}|خصم={d.Discount_Numeric:N2}|سعر={d.Actual_Price:N4}|إجمالي={d.Actual_Total:N2}|وكالة={d.Agency_Discount_Amount:N2}|زكاة={d.Zakat_Amount:N2}|صافي={d.Net_Amount:N2}|مفوتر={(d.Is_Invoiced_To_Farmer ? "نعم" : "لا")}]");
                 }
             }
             return sb.ToString();
         }
 
-        /// <summary>
-        /// تنفيذ حفظ التقييم الفعلي ذرياً بالكامل (فحص RowVersion + تحديث السطور غير المفوترة + احتساب الإجمالي والحالة من القاعدة + تحديث الرأس)
-        /// </summary>
         public async Task<(string StatusCode, decimal TotalActualValue)> SaveEvaluationTransactionAsync(
             int shipmentId,
             string headerNotes,
@@ -384,7 +394,6 @@ namespace AlRowad_ERP.Data
             if (trans == null || trans.Connection == null)
                 throw new ArgumentNullException(nameof(trans));
 
-            // 1. حجز الرأس بقفل UPDLOCK وفحص وجود الحمولة ونسخة RowVersion
             DataTable dtHeader = await DatabaseHelper.GetTableAsync($@"
                 SELECT RowVersion, ISNULL(Status_Code, N'ESTIMATED') AS Status_Code
                 FROM {SystemConstants.Tables.Shipment_Receipt_Headers} WITH (UPDLOCK, HOLDLOCK)
@@ -399,14 +408,12 @@ namespace AlRowad_ERP.Data
             if (oldRowVersion != null && !AreRowVersionsEqual(oldRowVersion, liveRv))
                 throw new InvalidOperationException("تضارب بيانات: تم تعديل هذه الحمولة أو فوترة بعض سطورها من قِبل مستخدم آخر أثناء عملك. يرجى التراجع وتحديث الشاشة.");
 
-            // 2. تحديث السطور غير المفوترة عبر Detail_ID مع توحيد معادلة Actual_Total
+            // حفظ Actual_Total الدقيق مباشرةً دون إعادة ضرب Quantity * Actual_Price لحماية هللات اللفة
             string updateDetailSql = $@"
                 UPDATE {SystemConstants.Tables.Shipment_Receipt_Details}
                 SET
                     Actual_Price = @ActualPrice,
-                    Actual_Total = CASE WHEN ISNULL(Quantity, 0) > @DiscountNumeric
-                                        THEN ROUND((Quantity - @DiscountNumeric) * @ActualPrice, 2)
-                                        ELSE 0 END,
+                    Actual_Total = @ActualTotal,
                     Agency_Discount_Amount = @AgencyDisc,
                     Zakat_Amount = @ZakatAmt,
                     Discount_Numeric = @DiscountNumeric,
@@ -422,18 +429,41 @@ namespace AlRowad_ERP.Data
                 if (detail.Is_Invoiced_To_Farmer || detail.Detail_ID <= 0)
                     continue;
 
-                if (detail.Actual_Price < 0m)
-                    throw new InvalidOperationException($"السعر الفعلي للسطر ({detail.Detail_ID}) لا يمكن أن يكون سالباً.");
+                if (detail.Actual_Price < 0m || detail.Actual_Total < 0m || detail.Net_Amount < 0m)
+                    throw new InvalidOperationException($"السعر أو الإجمالي أو الصافي للسطر ({detail.Detail_ID}) لا يمكن أن يكون سالباً.");
                 if (detail.Discount_Numeric < 0m || detail.Discount_Numeric > detail.Quantity)
                     throw new InvalidOperationException($"خصم العدد للسطر ({detail.Detail_ID}) يجب أن يكون بين 0 وكمية السطر ({detail.Quantity:N2}).");
                 if (detail.Agency_Discount_Amount < 0m || detail.Zakat_Amount < 0m || detail.Extra_Expense < 0m)
                     throw new InvalidOperationException($"قيم الوكالة والزكاة والمصاريف للسطر ({detail.Detail_ID}) لا يمكن أن تكون سالبة.");
 
                 decimal netQty = Math.Round(detail.Quantity - detail.Discount_Numeric, 2, MidpointRounding.AwayFromZero);
-                decimal lineGross = Math.Round(netQty * detail.Actual_Price, 2, MidpointRounding.AwayFromZero);
+                decimal lineGross;
 
-                if (detail.Actual_Price == 0m && (detail.Agency_Discount_Amount > 0m || detail.Zakat_Amount > 0m))
-                    throw new InvalidOperationException($"السطر ({detail.Detail_ID}): لا يمكن تسجيل خصم وكالة أو زكاة دون إدخال السعر الفعلي.");
+                if (netQty <= 0m)
+                {
+                    if (detail.Actual_Total > 0m || detail.Net_Amount > 0m)
+                        throw new InvalidOperationException($"السطر ({detail.Detail_ID}): لا يمكن تسجيل إجمالي أو صافي عندما تكون الكمية الصافية صفراً.");
+
+                    detail.Actual_Price = 0m;
+                    lineGross = 0m;
+                }
+                else if (detail.Actual_Total > 0m)
+                {
+                    lineGross = Math.Round(detail.Actual_Total, 2, MidpointRounding.AwayFromZero);
+                    detail.Actual_Price = detail.Actual_Price > 0m
+                        ? Math.Round(detail.Actual_Price, 4, MidpointRounding.AwayFromZero)
+                        : Math.Round(lineGross / netQty, 4, MidpointRounding.AwayFromZero);
+                }
+                else
+                {
+                    detail.Actual_Price = Math.Round(detail.Actual_Price, 4, MidpointRounding.AwayFromZero);
+                    lineGross = Math.Round(netQty * detail.Actual_Price, 2, MidpointRounding.AwayFromZero);
+                }
+
+                detail.Actual_Total = lineGross;
+
+                if (lineGross == 0m && (detail.Agency_Discount_Amount > 0m || detail.Zakat_Amount > 0m))
+                    throw new InvalidOperationException($"السطر ({detail.Detail_ID}): لا يمكن تسجيل خصم وكالة أو زكاة دون إدخال السعر الفعلي أو الإجمالي.");
 
                 if (lineGross > 0m && (detail.Agency_Discount_Amount + detail.Zakat_Amount + detail.Extra_Expense) > lineGross)
                     throw new InvalidOperationException($"السطر ({detail.Detail_ID}): مجموع الخصومات ({(detail.Agency_Discount_Amount + detail.Zakat_Amount + detail.Extra_Expense):N2}) يتجاوز إجمالي السطر ({lineGross:N2}).");
@@ -447,6 +477,7 @@ namespace AlRowad_ERP.Data
                     new SqlParameter("@DetailID", SqlDbType.Int) { Value = detail.Detail_ID },
                     new SqlParameter("@ShipmentID", SqlDbType.Int) { Value = shipmentId },
                     CreateDecimalParam("@ActualPrice", detail.Actual_Price),
+                    CreateDecimalParam("@ActualTotal", lineGross),
                     CreateDecimalParam("@AgencyDisc", detail.Agency_Discount_Amount),
                     CreateDecimalParam("@ZakatAmt", detail.Zakat_Amount),
                     CreateDecimalParam("@DiscountNumeric", detail.Discount_Numeric),
@@ -463,10 +494,8 @@ namespace AlRowad_ERP.Data
                 }
             }
 
-            // 3. احتساب الحالة النهائية والإجمالي الفعلي الدقيق من قاعدة البيانات مباشرةً عبر DatabaseHelper
             var computed = await ComputeStatusAndTotalAsync(shipmentId, trans);
 
-            // 4. تحديث رأس الحمولة مع فحص RowVersion
             string cleanHeaderNotes = headerNotes?.Trim() ?? string.Empty;
             if (cleanHeaderNotes.Length > 300)
                 throw new InvalidOperationException("ملاحظات الحمولة تتجاوز الحد الأقصى المسموح (300 حرف).");
@@ -505,7 +534,7 @@ namespace AlRowad_ERP.Data
                 SELECT
                     COUNT(1) AS TotalRows,
                     SUM(CASE WHEN ISNULL(Is_Invoiced_To_Farmer, 0) = 1 THEN 1 ELSE 0 END) AS InvoicedRows,
-                    SUM(CASE WHEN ISNULL(Actual_Price, 0) > 0 OR ISNULL(Net_Amount, 0) > 0 THEN 1 ELSE 0 END) AS EvaluatedRows,
+                    SUM(CASE WHEN ISNULL(Actual_Price, 0) > 0 OR ISNULL(Actual_Total, 0) > 0 OR ISNULL(Net_Amount, 0) > 0 THEN 1 ELSE 0 END) AS EvaluatedRows,
                     ISNULL(SUM(ISNULL(Net_Amount, 0)), 0) AS TotalNetAmount
                 FROM {SystemConstants.Tables.Shipment_Receipt_Details}
                 WHERE {SystemConstants.Columns.Shipment_ID} = @ShipmentID";
@@ -546,7 +575,6 @@ namespace AlRowad_ERP.Data
             };
         }
 
-        // توافق رجعي لأي استدعاء خارجي سابق
         public async Task<int> SaveEvaluationHeaderAsync(ShipmentReceiptHeaderDto header, SqlTransaction trans)
         {
             string query = $@"

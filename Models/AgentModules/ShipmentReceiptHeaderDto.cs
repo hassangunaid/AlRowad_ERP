@@ -72,12 +72,14 @@ namespace AlRowad_ERP.Models
         public decimal Estimated_Price { get; set; }
         public decimal Estimated_Total { get; set; }
         public string Line_Notes { get; set; }
+        public decimal Actual_Total { get; set; }
     }
     public class ShipmentEvaluationDetailDto
     {
         public int Shipment_ID { get; set; }
         public string Farmer_ID { get; set; }
         public string Farmer_Name { get; set; }
+        public decimal Actual_Total { get; set; }
         public int Item_ID { get; set; }
         public string Item_Name { get; set; }
         public int Unit_ID { get; set; }

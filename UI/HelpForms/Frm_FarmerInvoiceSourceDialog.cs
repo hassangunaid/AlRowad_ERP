@@ -4,16 +4,14 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Windows.Forms;
-using AlRowad_ERP.UI.Base;
 
 namespace AlRowad_ERP.Forms
 {
-    public partial class Frm_FarmerInvoiceSourceDialog : BaseForm
+    public partial class Frm_FarmerInvoiceSourceDialog : Form
     {
         private readonly string _farmerId;
         private readonly FarmerInvoiceRepository _repo;
 
-        // القائمة التي ستحتوي على السطور المقيّمة التي اختارها المستخدم
         public List<FarmerInvoiceDetailDto> SelectedLines { get; private set; }
 
         public Frm_FarmerInvoiceSourceDialog(string farmerId)
@@ -28,6 +26,9 @@ namespace AlRowad_ERP.Forms
         {
             try
             {
+                if (dgv_AvailableLines.Columns.Contains("Col_ActualPrice"))
+                    dgv_AvailableLines.Columns["Col_ActualPrice"].DefaultCellStyle.Format = "#,##0.####";
+
                 DataTable dtAvailable = await _repo.GetAvailableEvaluatedLinesAsync(_farmerId);
 
                 dgv_AvailableLines.Rows.Clear();
@@ -61,7 +62,7 @@ namespace AlRowad_ERP.Forms
                     decimal qty = row["الكمية"] != DBNull.Value ? Convert.ToDecimal(row["الكمية"]) : 0m;
                     decimal countDisc = dtAvailable.Columns.Contains("خصم_فعلي") && row["خصم_فعلي"] != DBNull.Value
                         ? Convert.ToDecimal(row["خصم_فعلي"])
-                        : (row["الخصم"] != DBNull.Value ? Convert.ToDecimal(row["الخصم"]) : 0m);
+                        : (dtAvailable.Columns.Contains("الخصم") && row["الخصم"] != DBNull.Value ? Convert.ToDecimal(row["الخصم"]) : 0m);
                     decimal actualPrice = row["السعر الفعلي"] != DBNull.Value ? Convert.ToDecimal(row["السعر الفعلي"]) : 0m;
                     decimal agencyDisc = dtAvailable.Columns.Contains("الوكالة") && row["الوكالة"] != DBNull.Value
                         ? Convert.ToDecimal(row["الوكالة"])
@@ -70,6 +71,13 @@ namespace AlRowad_ERP.Forms
                         ? Convert.ToDecimal(row["الزكاة"])
                         : (dtAvailable.Columns.Contains("مصاريف") && row["مصاريف"] != DBNull.Value ? Convert.ToDecimal(row["مصاريف"]) : 0m);
                     decimal netAmount = row["الصافي"] != DBNull.Value ? Convert.ToDecimal(row["الصافي"]) : 0m;
+
+                    decimal lineGross = dtAvailable.Columns.Contains("الإجمالي الفعلي") && row["الإجمالي الفعلي"] != DBNull.Value
+                        ? Convert.ToDecimal(row["الإجمالي الفعلي"])
+                        : 0m;
+                    if (lineGross <= 0m && (netAmount > 0m || agencyDisc > 0m || zakatAmt > 0m))
+                        lineGross = Math.Round(netAmount + agencyDisc + zakatAmt, 2, MidpointRounding.AwayFromZero);
+
                     string notes = dtAvailable.Columns.Contains("ملاحظات السطر") && row["ملاحظات السطر"] != DBNull.Value
                         ? row["ملاحظات السطر"].ToString()
                         : string.Empty;
@@ -93,6 +101,7 @@ namespace AlRowad_ERP.Forms
                         Count_Discount = countDisc,
                         Discount_Numeric = countDisc,
                         Actual_Price = actualPrice,
+                        Line_Gross_Amount = lineGross,
                         Agency_Discount_Amount = agencyDisc,
                         Zakat_Amount = zakatAmt,
                         Extra_Expense = zakatAmt,
@@ -132,18 +141,27 @@ namespace AlRowad_ERP.Forms
                                  Convert.ToBoolean(row.Cells["Col_Select"].Value);
                 if (!isChecked) continue;
 
+                var cached = row.Tag as FarmerInvoiceDetailDto;
+
                 decimal actualPrice = row.Cells["Col_ActualPrice"].Value != null
                     ? Convert.ToDecimal(row.Cells["Col_ActualPrice"].Value)
-                    : 0m;
+                    : (cached?.Actual_Price ?? 0m);
                 decimal netAmount = row.Cells["Col_Net"].Value != null
                     ? Convert.ToDecimal(row.Cells["Col_Net"].Value)
-                    : 0m;
+                    : (cached?.Net_Amount ?? 0m);
+                decimal agencyDisc = cached?.Agency_Discount_Amount ?? 0m;
+                decimal zakatAmt = row.Cells["Col_Expense"].Value != null
+                    ? Convert.ToDecimal(row.Cells["Col_Expense"].Value)
+                    : (cached?.Zakat_Amount ?? 0m);
+                decimal lineGross = cached?.Line_Gross_Amount ?? 0m;
+
+                if (lineGross <= 0m && (netAmount > 0m || agencyDisc > 0m || zakatAmt > 0m))
+                    lineGross = Math.Round(netAmount + agencyDisc + zakatAmt, 2, MidpointRounding.AwayFromZero);
 
                 // استبعاد أي سطر غير مقيّم فعلياً قبل الإضافة
-                if (actualPrice <= 0m && netAmount <= 0m)
+                if (actualPrice <= 0m && lineGross <= 0m && netAmount <= 0m)
                     continue;
 
-                var cached = row.Tag as FarmerInvoiceDetailDto;
                 int sourceDetailId = row.Cells["Col_SourceDetailID"].Value != null
                     ? Convert.ToInt32(row.Cells["Col_SourceDetailID"].Value)
                     : (cached?.Source_Shipment_Detail_ID ?? 0);
@@ -164,12 +182,6 @@ namespace AlRowad_ERP.Forms
                     ? Convert.ToDecimal(row.Cells["Col_Discount"].Value)
                     : (cached?.Count_Discount ?? 0m);
 
-                decimal zakatAmt = row.Cells["Col_Expense"].Value != null
-                    ? Convert.ToDecimal(row.Cells["Col_Expense"].Value)
-                    : (cached?.Zakat_Amount ?? 0m);
-
-                decimal agencyDisc = cached?.Agency_Discount_Amount ?? 0m;
-
                 SelectedLines.Add(new FarmerInvoiceDetailDto
                 {
                     Source_Shipment_Detail_ID = sourceDetailId,
@@ -181,6 +193,7 @@ namespace AlRowad_ERP.Forms
                     Count_Discount = countDisc,
                     Discount_Numeric = countDisc,
                     Actual_Price = actualPrice,
+                    Line_Gross_Amount = lineGross,
                     Agency_Discount_Amount = agencyDisc,
                     Zakat_Amount = zakatAmt,
                     Extra_Expense = zakatAmt,

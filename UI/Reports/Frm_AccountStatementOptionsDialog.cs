@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
+using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -20,6 +21,7 @@ namespace AlRowad_ERP.UI.Reports
         private readonly AccountStatementOptionsDto _initialOptions;
         private DateTime _defaultPeriodStartDate = new DateTime(DateTime.Now.Year, 1, 1);
         private bool _isBusy = false;
+        private bool _isUpdatingDates = false;
 
         public AccountStatementOptionsDto ResultOptions { get; private set; }
 
@@ -65,6 +67,7 @@ namespace AlRowad_ERP.UI.Reports
             {
                 ApplyOptionsToControls(_initialOptions);
                 UpdateDependentControlsState();
+                _ = PreviewAccountHintAsync(cleanId);
             }
         }
 
@@ -80,6 +83,33 @@ namespace AlRowad_ERP.UI.Reports
 
             btnCancel.Click -= btnCancel_Click;
             btnCancel.Click += btnCancel_Click;
+
+            btnClearAdvancedFilters.Click -= btnClearAdvancedFilters_Click;
+            btnClearAdvancedFilters.Click += btnClearAdvancedFilters_Click;
+
+            rbPeriodRange.CheckedChanged -= DatePreset_CheckedChanged;
+            rbPeriodRange.CheckedChanged += DatePreset_CheckedChanged;
+
+            rbMonthly.CheckedChanged -= DatePreset_CheckedChanged;
+            rbMonthly.CheckedChanged += DatePreset_CheckedChanged;
+
+            rbWeekly.CheckedChanged -= DatePreset_CheckedChanged;
+            rbWeekly.CheckedChanged += DatePreset_CheckedChanged;
+
+            chkDaily.CheckedChanged -= chkDaily_CheckedChanged;
+            chkDaily.CheckedChanged += chkDaily_CheckedChanged;
+
+            dtpFrom.Leave -= dtpFrom_Leave;
+            dtpFrom.Leave += dtpFrom_Leave;
+
+            btnPrevDay.Click -= btnPrevDay_Click;
+            btnPrevDay.Click += btnPrevDay_Click;
+
+            btnNextDay.Click -= btnNextDay_Click;
+            btnNextDay.Click += btnNextDay_Click;
+
+            btnToday.Click -= btnToday_Click;
+            btnToday.Click += btnToday_Click;
 
             btnPickParentFrom.Click -= btnPickParentFrom_Click;
             btnPickParentFrom.Click += btnPickParentFrom_Click;
@@ -105,8 +135,29 @@ namespace AlRowad_ERP.UI.Reports
             txtAnalyticTo.DoubleClick -= btnPickAnalyticTo_Click;
             txtAnalyticTo.DoubleClick += btnPickAnalyticTo_Click;
 
+            txtParentFrom.Leave -= AccountTextBox_Leave;
+            txtParentFrom.Leave += AccountTextBox_Leave;
+
+            txtAnalyticFrom.Leave -= AccountTextBox_Leave;
+            txtAnalyticFrom.Leave += AccountTextBox_Leave;
+
             cmbViewMode.SelectedIndexChanged -= cmbViewMode_SelectedIndexChanged;
             cmbViewMode.SelectedIndexChanged += cmbViewMode_SelectedIndexChanged;
+
+            cmbDocType.SelectedIndexChanged -= AdvancedFilter_Changed;
+            cmbDocType.SelectedIndexChanged += AdvancedFilter_Changed;
+
+            txtSearch.TextChanged -= AdvancedFilter_Changed;
+            txtSearch.TextChanged += AdvancedFilter_Changed;
+
+            numAmountFrom.ValueChanged -= AdvancedFilter_Changed;
+            numAmountFrom.ValueChanged += AdvancedFilter_Changed;
+
+            numAmountTo.ValueChanged -= AdvancedFilter_Changed;
+            numAmountTo.ValueChanged += AdvancedFilter_Changed;
+
+            chkShowAudit.CheckedChanged -= AdvancedFilter_Changed;
+            chkShowAudit.CheckedChanged += AdvancedFilter_Changed;
         }
 
         protected override async void OnLoad(EventArgs e)
@@ -122,6 +173,15 @@ namespace AlRowad_ERP.UI.Reports
                 await LoadLookupsAsync();
                 ApplyOptionsToControls(_initialOptions);
                 UpdateDependentControlsState();
+                UpdateAdvancedTabBadge();
+
+                string prefilledAcc = !string.IsNullOrWhiteSpace(_initialOptions.AnalyticAccountFrom)
+                    ? _initialOptions.AnalyticAccountFrom
+                    : _initialOptions.ParentAccountFrom;
+                if (!string.IsNullOrWhiteSpace(prefilledAcc))
+                {
+                    await PreviewAccountHintAsync(prefilledAcc);
+                }
             }
             catch (Exception ex)
             {
@@ -184,12 +244,138 @@ namespace AlRowad_ERP.UI.Reports
 
         #endregion
 
-        #region مزامنة DTO مع الواجهة وحالة الخيارات
+        #region إدارة التاريخ (فتري / شهري / أسبوعي / يومي للصندوق)
+
+        private void DatePreset_CheckedChanged(object sender, EventArgs e)
+        {
+            if (_isUpdatingDates || chkDaily.Checked) return;
+            if (sender is RadioButton rb && !rb.Checked) return;
+
+            ApplySelectedDatePreset();
+        }
+
+        private void ApplySelectedDatePreset()
+        {
+            DateTime today = DateTime.Today;
+            DateTime fromDate;
+
+            if (rbMonthly.Checked)
+                fromDate = new DateTime(today.Year, today.Month, 1);
+            else if (rbWeekly.Checked)
+                fromDate = today.AddDays(-6);
+            else
+                fromDate = _defaultPeriodStartDate;
+
+            _isUpdatingDates = true;
+            try
+            {
+                dtpFrom.DateValue = fromDate;
+                dtpTo.DateValue = today;
+            }
+            finally
+            {
+                _isUpdatingDates = false;
+            }
+        }
+
+        private void chkDaily_CheckedChanged(object sender, EventArgs e)
+        {
+            if (_isUpdatingDates) return;
+
+            UpdateDailyModeUi();
+
+            if (chkDaily.Checked)
+            {
+                DateTime targetDay = dtpTo.DateValue == DateTime.MinValue ? DateTime.Today : dtpTo.DateValue.Date;
+                SetSingleDay(targetDay);
+            }
+            else
+            {
+                ApplySelectedDatePreset();
+            }
+        }
+
+        private void UpdateDailyModeUi()
+        {
+            bool isDaily = chkDaily.Checked;
+
+            rbPeriodRange.Enabled = !isDaily;
+            rbMonthly.Enabled = !isDaily;
+            rbWeekly.Enabled = !isDaily;
+
+            dtpTo.Enabled = !isDaily;
+            dtpTo.ReadOnly = isDaily;
+            dtpTo.BackColor = isDaily ? SystemColors.Control : Color.White;
+
+            btnPrevDay.Enabled = isDaily;
+            btnNextDay.Enabled = isDaily;
+            btnToday.Enabled = isDaily;
+
+            lblFromDate.Text = isDaily ? "تاريخ اليوم:" : "من تاريخ:";
+        }
+
+        private void SetSingleDay(DateTime day)
+        {
+            _isUpdatingDates = true;
+            try
+            {
+                dtpFrom.DateValue = day.Date;
+                dtpTo.DateValue = day.Date;
+            }
+            finally
+            {
+                _isUpdatingDates = false;
+            }
+        }
+
+        private void dtpFrom_Leave(object sender, EventArgs e)
+        {
+            if (_isUpdatingDates || !chkDaily.Checked) return;
+            SetSingleDay(dtpFrom.DateValue.Date);
+        }
+
+        private void btnPrevDay_Click(object sender, EventArgs e)
+        {
+            if (!chkDaily.Checked) return;
+            SetSingleDay(dtpFrom.DateValue.Date.AddDays(-1));
+        }
+
+        private void btnNextDay_Click(object sender, EventArgs e)
+        {
+            if (!chkDaily.Checked) return;
+            SetSingleDay(dtpFrom.DateValue.Date.AddDays(1));
+        }
+
+        private void btnToday_Click(object sender, EventArgs e)
+        {
+            if (!chkDaily.Checked) return;
+            SetSingleDay(DateTime.Today);
+        }
+
+        #endregion
+
+        #region مزامنة DTO مع الواجهة ومؤشر التبويب الثاني
 
         private void ApplyOptionsToControls(AccountStatementOptionsDto opt)
         {
-            dtpFrom.Value = opt.FromDate == DateTime.MinValue ? _defaultPeriodStartDate : opt.FromDate.Date;
-            dtpTo.Value = opt.ToDate == DateTime.MinValue ? DateTime.Today : opt.ToDate.Date;
+            _isUpdatingDates = true;
+            try
+            {
+                DateTime from = opt.FromDate == DateTime.MinValue ? _defaultPeriodStartDate : opt.FromDate.Date;
+                DateTime to = opt.ToDate == DateTime.MinValue ? DateTime.Today : opt.ToDate.Date;
+
+                rbPeriodRange.Checked = true;
+                chkDaily.Checked = (opt.FromDate != DateTime.MinValue && opt.ToDate != DateTime.MinValue && from == to);
+
+                dtpFrom.DateValue = from;
+                dtpTo.DateValue = to;
+            }
+            finally
+            {
+                _isUpdatingDates = false;
+            }
+
+            UpdateDailyModeUi();
 
             cmbCurrency.SelectedValue = opt.CurrencyId.HasValue && opt.CurrencyId.Value > 0 ? opt.CurrencyId.Value : 0;
             chkForeignAsLocal.Checked = opt.CurrencyMode == StatementCurrencyMode.LocalEquivalent;
@@ -213,6 +399,8 @@ namespace AlRowad_ERP.UI.Reports
             numAmountFrom.Value = ClampNumericValue(numAmountFrom, opt.AmountFrom ?? 0m);
             numAmountTo.Value = ClampNumericValue(numAmountTo, opt.AmountTo ?? 0m);
             chkShowAudit.Checked = opt.ShowAuditInfo;
+
+            UpdateAdvancedTabBadge();
         }
 
         private AccountStatementOptionsDto ReadOptionsFromControls()
@@ -223,10 +411,13 @@ namespace AlRowad_ERP.UI.Reports
                 int.TryParse(cmbCurrency.SelectedValue.ToString(), out selectedCurrencyId);
             }
 
+            DateTime fromDate = dtpFrom.DateValue.Date;
+            DateTime toDate = chkDaily.Checked ? fromDate : dtpTo.DateValue.Date;
+
             return new AccountStatementOptionsDto
             {
-                FromDate = dtpFrom.Value.Date,
-                ToDate = dtpTo.Value.Date,
+                FromDate = fromDate,
+                ToDate = toDate,
                 CurrencyId = selectedCurrencyId > 0 ? selectedCurrencyId : (int?)null,
                 CurrencyMode = chkForeignAsLocal.Checked
                     ? StatementCurrencyMode.LocalEquivalent
@@ -241,7 +432,7 @@ namespace AlRowad_ERP.UI.Reports
                 ShowOpeningBalanceRow = chkShowOpening.Checked,
 
                 ViewMode = cmbViewMode.SelectedValue is StatementViewMode vm ? vm : StatementViewMode.Detailed,
-                PostingMode = cmbPostingMode.SelectedValue is StatementPostingMode pm ? pm : StatementPostingMode.AfterPosting,
+                PostingMode = cmbPostingMode.SelectedValue is StatementPostingMode pm ? pm : StatementPostingMode.BeforePosting,
                 ShowRunningBalance = chkRunningBalance.Checked,
                 ShowDocumentDetailsBelowRow = chkShowDocDetails.Enabled && chkShowDocDetails.Checked,
 
@@ -264,11 +455,28 @@ namespace AlRowad_ERP.UI.Reports
             }
         }
 
+        private void AdvancedFilter_Changed(object sender, EventArgs e)
+        {
+            UpdateAdvancedTabBadge();
+        }
+
+        private void UpdateAdvancedTabBadge()
+        {
+            bool hasDocFilter = cmbDocType.SelectedValue is StatementDocumentType dt && dt != StatementDocumentType.All;
+            bool hasSearch = !string.IsNullOrWhiteSpace(txtSearch.Text);
+            bool hasAmount = numAmountFrom.Value > 0m || numAmountTo.Value > 0m;
+            bool hasAudit = chkShowAudit.Checked;
+
+            bool anyActive = hasDocFilter || hasSearch || hasAmount || hasAudit;
+            tpAdvanced.Text = anyActive ? "خيارات أخرى (● مفعّلة)" : "خيارات أخرى";
+        }
+
         private bool ValidateInputs(AccountStatementOptionsDto opt, out string errorMessage)
         {
             if (opt.FromDate > opt.ToDate)
             {
                 errorMessage = "تاريخ «من» لا يمكن أن يكون أكبر من تاريخ «إلى».";
+                tabOptions.SelectedTab = tpMain;
                 dtpFrom.Focus();
                 return false;
             }
@@ -276,6 +484,7 @@ namespace AlRowad_ERP.UI.Reports
             if (opt.AmountFrom.HasValue && opt.AmountTo.HasValue && opt.AmountFrom.Value > opt.AmountTo.Value)
             {
                 errorMessage = "قيمة «المبلغ من» لا يمكن أن تكون أكبر من «إلى مبلغ».";
+                tabOptions.SelectedTab = tpAdvanced;
                 numAmountFrom.Focus();
                 return false;
             }
@@ -293,7 +502,7 @@ namespace AlRowad_ERP.UI.Reports
 
         #endregion
 
-        #region أحداث الأزرار والبحث F9
+        #region أحداث الأزرار والبحث F9 ومعاينة الحساب
 
         private void cmbViewMode_SelectedIndexChanged(object sender, EventArgs e)
         {
@@ -303,6 +512,11 @@ namespace AlRowad_ERP.UI.Reports
         private async void btnConfirm_Click(object sender, EventArgs e)
         {
             if (_isBusy) return;
+
+            if (chkDaily.Checked)
+            {
+                SetSingleDay(dtpFrom.DateValue.Date);
+            }
 
             AccountStatementOptionsDto candidate = ReadOptionsFromControls();
             if (!ValidateInputs(candidate, out string errorMessage))
@@ -335,6 +549,20 @@ namespace AlRowad_ERP.UI.Reports
 
             ApplyOptionsToControls(new AccountStatementOptionsDto());
             UpdateDependentControlsState();
+            lblStatusHint.Text = "جاهز — اضغط F9 داخل حقول الحسابات للبحث السريع";
+            tabOptions.SelectedTab = tpMain;
+        }
+
+        private void btnClearAdvancedFilters_Click(object sender, EventArgs e)
+        {
+            if (_isBusy) return;
+
+            cmbDocType.SelectedValue = StatementDocumentType.All;
+            txtSearch.Clear();
+            numAmountFrom.Value = 0m;
+            numAmountTo.Value = 0m;
+            chkShowAudit.Checked = false;
+            UpdateAdvancedTabBadge();
         }
 
         private void btnCancel_Click(object sender, EventArgs e)
@@ -360,7 +588,19 @@ namespace AlRowad_ERP.UI.Reports
                 {
                     if (searchDlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(searchDlg.المعرف_المختار))
                     {
-                        targetBox.Text = searchDlg.المعرف_المختار.Trim();
+                        string selectedId = searchDlg.المعرف_المختار.Trim();
+                        string selectedName = searchDlg.الاسم_المختار?.Trim() ?? string.Empty;
+
+                        targetBox.Text = selectedId;
+
+                        if (!string.IsNullOrWhiteSpace(selectedName))
+                        {
+                            lblStatusHint.Text = $"الحساب المحدد: {selectedId} - {selectedName}";
+                        }
+                        else
+                        {
+                            _ = PreviewAccountHintAsync(selectedId);
+                        }
                     }
                 }
             }
@@ -368,6 +608,42 @@ namespace AlRowad_ERP.UI.Reports
             {
                 GlobalExceptionHandler.LogError(ex, "Frm_AccountStatementOptionsDialog.PickAccount");
                 MessageBox.Show($"تعذّر فتح شاشة البحث عن الحسابات: {ex.Message}", "نظام الرواد", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private async void AccountTextBox_Leave(object sender, EventArgs e)
+        {
+            if (_isBusy || !(sender is TextBox tb)) return;
+            await PreviewAccountHintAsync(tb.Text);
+        }
+
+        private async Task PreviewAccountHintAsync(string accountId)
+        {
+            string cleanId = accountId?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(cleanId))
+            {
+                lblStatusHint.Text = "جاهز — اضغط F9 داخل حقول الحسابات للبحث السريع";
+                return;
+            }
+
+            try
+            {
+                var info = await _reportRepo.GetAccountInfoAsync(cleanId);
+                if (this.IsDisposed) return;
+
+                if (info.Exists)
+                {
+                    string statusTag = info.IsStopped ? " (موقوف)" : string.Empty;
+                    lblStatusHint.Text = $"الحساب: {info.AccId} - {info.AccName}{statusTag}";
+                }
+                else
+                {
+                    lblStatusHint.Text = $"تنبيه: رقم الحساب ({cleanId}) غير موجود في الدليل";
+                }
+            }
+            catch
+            {
+                // تجاهل أخطاء المعاينة غير الحرجة
             }
         }
 

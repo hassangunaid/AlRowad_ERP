@@ -96,8 +96,8 @@ namespace AlRowad_ERP.Services.Reports
         private static string ResolveChildTemplateFile(ReportPageOrientation orientation)
         {
             return orientation == ReportPageOrientation.Landscape
-                ? "Rpt_ExtendedAccountStatement_Landscape.rdlc"
-                : "Rpt_ExtendedAccountStatement_Portrait.rdlc";
+                ? "RPT04_ExtendedAccountStatement_Landscape.rdlc"
+                : "RPT03_ExtendedAccountStatement_Portrait.rdlc";
         }
 
         private static string BuildReportTitle(AccountStatementOptionsDto options, bool isLandscape)

@@ -1,0 +1,973 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <AutoRefresh>0</AutoRefresh>
+  <DataSources>
+    <DataSource Name="AlRowadDataSource">
+      <ConnectionProperties>
+        <DataProvider>System.Data.DataSet</DataProvider>
+        <ConnectString>/* Local Connection */</ConnectString>
+      </ConnectionProperties>
+      <rd:DataSourceID>9b5c3d20-8e4f-4a6b-c7d2-3f0e9a5b8c44</rd:DataSourceID>
+    </DataSource>
+  </DataSources>
+  <DataSets>
+    <DataSet Name="Rpt_ReceiptVoucherContent">
+      <Query>
+        <DataSourceName>AlRowadDataSource</DataSourceName>
+        <CommandText>/* Bound dynamically */</CommandText>
+      </Query>
+      <Fields>
+        <Field Name="Voucher_ID">
+          <DataField>Voucher_ID</DataField>
+          <rd:TypeName>System.Int32</rd:TypeName>
+        </Field>
+        <Field Name="Voucher_No">
+          <DataField>Voucher_No</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
+        <Field Name="Voucher_Date">
+          <DataField>Voucher_Date</DataField>
+          <rd:TypeName>System.DateTime</rd:TypeName>
+        </Field>
+        <Field Name="Doc_Type_ID">
+          <DataField>Doc_Type_ID</DataField>
+          <rd:TypeName>System.Int32</rd:TypeName>
+        </Field>
+        <Field Name="Doc_Type_Name">
+          <DataField>Doc_Type_Name</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
+        <Field Name="Receipt_Method_Label">
+          <DataField>Receipt_Method_Label</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
+        <Field Name="Box_Acc_ID">
+          <DataField>Box_Acc_ID</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
+        <Field Name="Box_Acc_Name">
+          <DataField>Box_Acc_Name</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
+        <Field Name="Header_Cur_ID">
+          <DataField>Header_Cur_ID</DataField>
+          <rd:TypeName>System.Int32</rd:TypeName>
+        </Field>
+        <Field Name="Header_Cur_Name">
+          <DataField>Header_Cur_Name</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
+        <Field Name="Header_Exchange_Rate">
+          <DataField>Header_Exchange_Rate</DataField>
+          <rd:TypeName>System.Decimal</rd:TypeName>
+        </Field>
+        <Field Name="Header_Amount">
+          <DataField>Header_Amount</DataField>
+          <rd:TypeName>System.Decimal</rd:TypeName>
+        </Field>
+        <Field Name="Header_Amount_Foreign">
+          <DataField>Header_Amount_Foreign</DataField>
+          <rd:TypeName>System.Decimal</rd:TypeName>
+        </Field>
+        <Field Name="Header_Notes">
+          <DataField>Header_Notes</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
+        <Field Name="Post_Status_Label">
+          <DataField>Post_Status_Label</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
+        <Field Name="Created_By_Name">
+          <DataField>Created_By_Name</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
+        <Field Name="Created_At">
+          <DataField>Created_At</DataField>
+          <rd:TypeName>System.Nullable`1[System.DateTime]</rd:TypeName>
+        </Field>
+        <Field Name="Updated_By_Name">
+          <DataField>Updated_By_Name</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
+        <Field Name="Updated_At">
+          <DataField>Updated_At</DataField>
+          <rd:TypeName>System.Nullable`1[System.DateTime]</rd:TypeName>
+        </Field>
+        <Field Name="Acc_ID">
+          <DataField>Acc_ID</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
+        <Field Name="Acc_Name">
+          <DataField>Acc_Name</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
+        <Field Name="Line_Notes">
+          <DataField>Line_Notes</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
+        <Field Name="Currency_ID">
+          <DataField>Currency_ID</DataField>
+          <rd:TypeName>System.Int32</rd:TypeName>
+        </Field>
+        <Field Name="Currency_Name">
+          <DataField>Currency_Name</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
+        <Field Name="Exchange_Rate">
+          <DataField>Exchange_Rate</DataField>
+          <rd:TypeName>System.Decimal</rd:TypeName>
+        </Field>
+        <Field Name="Amount_Foreign">
+          <DataField>Amount_Foreign</DataField>
+          <rd:TypeName>System.Decimal</rd:TypeName>
+        </Field>
+        <Field Name="Amount_Credit">
+          <DataField>Amount_Credit</DataField>
+          <rd:TypeName>System.Decimal</rd:TypeName>
+        </Field>
+      </Fields>
+    </DataSet>
+  </DataSets>
+  <ReportSections>
+    <ReportSection>
+      <Body>
+        <ReportItems>
+          <!-- بطاقة بيانات رأس السند -->
+          <Rectangle Name="Rect_VoucherMeta">
+            <ReportItems>
+              <Textbox Name="Txt_Meta_Row1">
+                <CanGrow>true</CanGrow>
+                <Paragraphs>
+                  <Paragraph>
+                    <TextRuns>
+                      <TextRun>
+                        <Value>= "رقم السند: " &amp; First(Fields!Voucher_No.Value, "Rpt_ReceiptVoucherContent") &amp; "    |    التاريخ: " &amp; Format(First(Fields!Voucher_Date.Value, "Rpt_ReceiptVoucherContent"), "yyyy/MM/dd") &amp; "    |    طريقة القبض: " &amp; First(Fields!Receipt_Method_Label.Value, "Rpt_ReceiptVoucherContent") &amp; "    |    الحالة: " &amp; First(Fields!Post_Status_Label.Value, "Rpt_ReceiptVoucherContent")</Value>
+                        <Style>
+                          <FontFamily>Arial</FontFamily>
+                          <FontSize>9.5pt</FontSize>
+                          <FontWeight>Bold</FontWeight>
+                        </Style>
+                      </TextRun>
+                    </TextRuns>
+                    <Style>
+                      <TextAlign>Right</TextAlign>
+                    </Style>
+                  </Paragraph>
+                </Paragraphs>
+                <Top>0.12cm</Top>
+                <Left>0.15cm</Left>
+                <Height>0.6cm</Height>
+                <Width>18.7cm</Width>
+                <Style />
+              </Textbox>
+              <Textbox Name="Txt_Meta_Row2">
+                <CanGrow>true</CanGrow>
+                <Paragraphs>
+                  <Paragraph>
+                    <TextRuns>
+                      <TextRun>
+                        <Value>= "الصندوق / البنك (المدين): " &amp; First(Fields!Box_Acc_Name.Value, "Rpt_ReceiptVoucherContent") &amp; " (" &amp; First(Fields!Box_Acc_ID.Value, "Rpt_ReceiptVoucherContent") &amp; ")    |    العملة: " &amp; First(Fields!Header_Cur_Name.Value, "Rpt_ReceiptVoucherContent") &amp; "    |    سعر الصرف: " &amp; Format(First(Fields!Header_Exchange_Rate.Value, "Rpt_ReceiptVoucherContent"), "N4")</Value>
+                        <Style>
+                          <FontFamily>Arial</FontFamily>
+                          <FontSize>9.5pt</FontSize>
+                          <FontWeight>Bold</FontWeight>
+                        </Style>
+                      </TextRun>
+                    </TextRuns>
+                    <Style>
+                      <TextAlign>Right</TextAlign>
+                    </Style>
+                  </Paragraph>
+                </Paragraphs>
+                <Top>0.75cm</Top>
+                <Left>0.15cm</Left>
+                <Height>0.6cm</Height>
+                <Width>18.7cm</Width>
+                <Style />
+              </Textbox>
+              <Textbox Name="Txt_Meta_Row3">
+                <CanGrow>true</CanGrow>
+                <Paragraphs>
+                  <Paragraph>
+                    <TextRuns>
+                      <TextRun>
+                        <Value>= "البيان: " &amp; IIf(Trim(CStr(First(Fields!Header_Notes.Value, "Rpt_ReceiptVoucherContent"))) = "", "لا يوجد", First(Fields!Header_Notes.Value, "Rpt_ReceiptVoucherContent"))</Value>
+                        <Style>
+                          <FontFamily>Arial</FontFamily>
+                          <FontSize>9pt</FontSize>
+                        </Style>
+                      </TextRun>
+                    </TextRuns>
+                    <Style>
+                      <TextAlign>Right</TextAlign>
+                    </Style>
+                  </Paragraph>
+                </Paragraphs>
+                <Top>1.38cm</Top>
+                <Left>0.15cm</Left>
+                <Height>0.6cm</Height>
+                <Width>18.7cm</Width>
+                <Style />
+              </Textbox>
+            </ReportItems>
+            <Top>0cm</Top>
+            <Left>0cm</Left>
+            <Height>2.1cm</Height>
+            <Width>19cm</Width>
+            <Style>
+              <BackgroundColor>#f0fdf4</BackgroundColor>
+              <Border>
+                <Color>#bbf7d0</Color>
+                <Style>Solid</Style>
+                <Width>0.75pt</Width>
+              </Border>
+            </Style>
+          </Rectangle>
+          <!-- جدول تفاصيل الحسابات الدائنة -->
+          <Tablix Name="Tablix_VoucherDetails">
+            <TablixBody>
+              <TablixColumns>
+                <TablixColumn>
+                  <Width>19cm</Width>
+                </TablixColumn>
+              </TablixColumns>
+              <TablixRows>
+                <TablixRow>
+                  <Height>0.65cm</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Rectangle Name="Rect_Free_Tablix_VoucherDetails_R1">
+                          <ReportItems>
+                            <Textbox Name="Hdr_Credit">
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>المبلغ (دائن)</Value>
+                                      <Style>
+                                        <FontFamily>Arial</FontFamily>
+                                        <FontSize>9pt</FontSize>
+                                        <FontWeight>Bold</FontWeight>
+                                        <Color>White</Color>
+                                      </Style>
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style>
+                                    <TextAlign>Center</TextAlign>
+                                  </Style>
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style>
+                                <BackgroundColor>#166534</BackgroundColor>
+                              </Style>
+                              <Top>0cm</Top>
+                              <Left>0cm</Left>
+                              <Height>0.65cm</Height>
+                              <Width>2.6cm</Width>
+                              <ZIndex>1</ZIndex>
+                            </Textbox>
+                            <Textbox Name="Hdr_Foreign">
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>المبلغ (أجنبي)</Value>
+                                      <Style>
+                                        <FontFamily>Arial</FontFamily>
+                                        <FontSize>9pt</FontSize>
+                                        <FontWeight>Bold</FontWeight>
+                                        <Color>White</Color>
+                                      </Style>
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style>
+                                    <TextAlign>Center</TextAlign>
+                                  </Style>
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style>
+                                <BackgroundColor>#166534</BackgroundColor>
+                              </Style>
+                              <Top>0cm</Top>
+                              <Left>2.6cm</Left>
+                              <Height>0.65cm</Height>
+                              <Width>2.4cm</Width>
+                              <ZIndex>2</ZIndex>
+                            </Textbox>
+                            <Textbox Name="Hdr_Rate">
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>سعر الصرف</Value>
+                                      <Style>
+                                        <FontFamily>Arial</FontFamily>
+                                        <FontSize>9pt</FontSize>
+                                        <FontWeight>Bold</FontWeight>
+                                        <Color>White</Color>
+                                      </Style>
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style>
+                                    <TextAlign>Center</TextAlign>
+                                  </Style>
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style>
+                                <BackgroundColor>#166534</BackgroundColor>
+                              </Style>
+                              <Top>0cm</Top>
+                              <Left>5cm</Left>
+                              <Height>0.65cm</Height>
+                              <Width>2cm</Width>
+                              <ZIndex>3</ZIndex>
+                            </Textbox>
+                            <Textbox Name="Hdr_Cur">
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>العملة</Value>
+                                      <Style>
+                                        <FontFamily>Arial</FontFamily>
+                                        <FontSize>9pt</FontSize>
+                                        <FontWeight>Bold</FontWeight>
+                                        <Color>White</Color>
+                                      </Style>
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style>
+                                    <TextAlign>Center</TextAlign>
+                                  </Style>
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style>
+                                <BackgroundColor>#166534</BackgroundColor>
+                              </Style>
+                              <Top>0cm</Top>
+                              <Left>7cm</Left>
+                              <Height>0.65cm</Height>
+                              <Width>2cm</Width>
+                              <ZIndex>4</ZIndex>
+                            </Textbox>
+                            <Textbox Name="Hdr_Notes">
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>البيان</Value>
+                                      <Style>
+                                        <FontFamily>Arial</FontFamily>
+                                        <FontSize>9pt</FontSize>
+                                        <FontWeight>Bold</FontWeight>
+                                        <Color>White</Color>
+                                      </Style>
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style>
+                                    <TextAlign>Right</TextAlign>
+                                  </Style>
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style>
+                                <BackgroundColor>#166534</BackgroundColor>
+                              </Style>
+                              <Top>0cm</Top>
+                              <Left>9cm</Left>
+                              <Height>0.65cm</Height>
+                              <Width>4.2cm</Width>
+                              <ZIndex>5</ZIndex>
+                            </Textbox>
+                            <Textbox Name="Hdr_AccName">
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>اسم الحساب</Value>
+                                      <Style>
+                                        <FontFamily>Arial</FontFamily>
+                                        <FontSize>9pt</FontSize>
+                                        <FontWeight>Bold</FontWeight>
+                                        <Color>White</Color>
+                                      </Style>
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style>
+                                    <TextAlign>Right</TextAlign>
+                                  </Style>
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style>
+                                <BackgroundColor>#166534</BackgroundColor>
+                              </Style>
+                              <Top>0cm</Top>
+                              <Left>13.2cm</Left>
+                              <Height>0.65cm</Height>
+                              <Width>3.6cm</Width>
+                              <ZIndex>6</ZIndex>
+                            </Textbox>
+                            <Textbox Name="Hdr_AccID">
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>رقم الحساب</Value>
+                                      <Style>
+                                        <FontFamily>Arial</FontFamily>
+                                        <FontSize>9pt</FontSize>
+                                        <FontWeight>Bold</FontWeight>
+                                        <Color>White</Color>
+                                      </Style>
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style>
+                                    <TextAlign>Center</TextAlign>
+                                  </Style>
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style>
+                                <BackgroundColor>#166534</BackgroundColor>
+                              </Style>
+                              <Top>0cm</Top>
+                              <Left>16.8cm</Left>
+                              <Height>0.65cm</Height>
+                              <Width>2.2cm</Width>
+                              <ZIndex>7</ZIndex>
+                            </Textbox>
+                          </ReportItems>
+                          <KeepTogether>true</KeepTogether>
+                          <Style>
+                            <Border>
+                              <Style>None</Style>
+                            </Border>
+                          </Style>
+                        </Rectangle>
+                      </CellContents>
+                    </TablixCell>
+                  </TablixCells>
+                </TablixRow>
+                <TablixRow>
+                  <Height>0.6cm</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Rectangle Name="Rect_Free_Tablix_VoucherDetails_R2">
+                          <ReportItems>
+                            <Textbox Name="Val_Credit">
+                              <CanGrow>true</CanGrow>
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>=Fields!Amount_Credit.Value</Value>
+                                      <Style>
+                                        <FontFamily>Arial</FontFamily>
+                                        <FontSize>8.5pt</FontSize>
+                                        <FontWeight>Bold</FontWeight>
+                                        <Format>N2</Format>
+                                      </Style>
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style>
+                                    <TextAlign>Center</TextAlign>
+                                  </Style>
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style />
+                              <Top>0cm</Top>
+                              <Left>0cm</Left>
+                              <Height>0.6cm</Height>
+                              <Width>2.6cm</Width>
+                              <ZIndex>1</ZIndex>
+                            </Textbox>
+                            <Textbox Name="Val_Foreign">
+                              <CanGrow>true</CanGrow>
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>=Fields!Amount_Foreign.Value</Value>
+                                      <Style>
+                                        <FontFamily>Arial</FontFamily>
+                                        <FontSize>8.5pt</FontSize>
+                                        <Format>N2</Format>
+                                      </Style>
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style>
+                                    <TextAlign>Center</TextAlign>
+                                  </Style>
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style />
+                              <Top>0cm</Top>
+                              <Left>2.6cm</Left>
+                              <Height>0.6cm</Height>
+                              <Width>2.4cm</Width>
+                              <ZIndex>2</ZIndex>
+                            </Textbox>
+                            <Textbox Name="Val_Rate">
+                              <CanGrow>true</CanGrow>
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>=Fields!Exchange_Rate.Value</Value>
+                                      <Style>
+                                        <FontFamily>Arial</FontFamily>
+                                        <FontSize>8.5pt</FontSize>
+                                        <Format>N4</Format>
+                                      </Style>
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style>
+                                    <TextAlign>Center</TextAlign>
+                                  </Style>
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style />
+                              <Top>0cm</Top>
+                              <Left>5cm</Left>
+                              <Height>0.6cm</Height>
+                              <Width>2cm</Width>
+                              <ZIndex>3</ZIndex>
+                            </Textbox>
+                            <Textbox Name="Val_Cur">
+                              <CanGrow>true</CanGrow>
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>=Fields!Currency_Name.Value</Value>
+                                      <Style>
+                                        <FontFamily>Arial</FontFamily>
+                                        <FontSize>8.5pt</FontSize>
+                                      </Style>
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style>
+                                    <TextAlign>Center</TextAlign>
+                                  </Style>
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style />
+                              <Top>0cm</Top>
+                              <Left>7cm</Left>
+                              <Height>0.6cm</Height>
+                              <Width>2cm</Width>
+                              <ZIndex>4</ZIndex>
+                            </Textbox>
+                            <Textbox Name="Val_Notes">
+                              <CanGrow>true</CanGrow>
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>=Fields!Line_Notes.Value</Value>
+                                      <Style>
+                                        <FontFamily>Arial</FontFamily>
+                                        <FontSize>8.5pt</FontSize>
+                                      </Style>
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style>
+                                    <TextAlign>Right</TextAlign>
+                                  </Style>
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style />
+                              <Top>0cm</Top>
+                              <Left>9cm</Left>
+                              <Height>0.6cm</Height>
+                              <Width>4.2cm</Width>
+                              <ZIndex>5</ZIndex>
+                            </Textbox>
+                            <Textbox Name="Val_AccName">
+                              <CanGrow>true</CanGrow>
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>=Fields!Acc_Name.Value</Value>
+                                      <Style>
+                                        <FontFamily>Arial</FontFamily>
+                                        <FontSize>8.5pt</FontSize>
+                                      </Style>
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style>
+                                    <TextAlign>Right</TextAlign>
+                                  </Style>
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style />
+                              <Top>0cm</Top>
+                              <Left>13.2cm</Left>
+                              <Height>0.6cm</Height>
+                              <Width>3.6cm</Width>
+                              <ZIndex>6</ZIndex>
+                            </Textbox>
+                            <Textbox Name="Val_AccID">
+                              <CanGrow>true</CanGrow>
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>=Fields!Acc_ID.Value</Value>
+                                      <Style>
+                                        <FontFamily>Arial</FontFamily>
+                                        <FontSize>8.5pt</FontSize>
+                                      </Style>
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style>
+                                    <TextAlign>Center</TextAlign>
+                                  </Style>
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style />
+                              <Top>0cm</Top>
+                              <Left>16.8cm</Left>
+                              <Height>0.6cm</Height>
+                              <Width>2.2cm</Width>
+                              <ZIndex>7</ZIndex>
+                            </Textbox>
+                          </ReportItems>
+                          <KeepTogether>true</KeepTogether>
+                          <Style>
+                            <Border>
+                              <Style>None</Style>
+                            </Border>
+                          </Style>
+                        </Rectangle>
+                      </CellContents>
+                    </TablixCell>
+                  </TablixCells>
+                </TablixRow>
+                <TablixRow>
+                  <Height>0.6cm</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Rectangle Name="Rect_Free_Tablix_VoucherDetails_R3">
+                          <ReportItems>
+                            <Textbox Name="Tot_Credit">
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>=Sum(Fields!Amount_Credit.Value)</Value>
+                                      <Style>
+                                        <FontFamily>Arial</FontFamily>
+                                        <FontSize>9pt</FontSize>
+                                        <FontWeight>Bold</FontWeight>
+                                        <Format>N2</Format>
+                                      </Style>
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style>
+                                    <TextAlign>Center</TextAlign>
+                                  </Style>
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style>
+                                <BackgroundColor>#dcfce7</BackgroundColor>
+                              </Style>
+                              <Top>0cm</Top>
+                              <Left>0cm</Left>
+                              <Height>0.6cm</Height>
+                              <Width>2.6cm</Width>
+                              <ZIndex>1</ZIndex>
+                            </Textbox>
+                            <Textbox Name="Tot_Foreign">
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>=Sum(Fields!Amount_Foreign.Value)</Value>
+                                      <Style>
+                                        <FontFamily>Arial</FontFamily>
+                                        <FontSize>9pt</FontSize>
+                                        <FontWeight>Bold</FontWeight>
+                                        <Format>N2</Format>
+                                      </Style>
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style>
+                                    <TextAlign>Center</TextAlign>
+                                  </Style>
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style>
+                                <BackgroundColor>#dcfce7</BackgroundColor>
+                              </Style>
+                              <Top>0cm</Top>
+                              <Left>2.6cm</Left>
+                              <Height>0.6cm</Height>
+                              <Width>2.4cm</Width>
+                              <ZIndex>2</ZIndex>
+                            </Textbox>
+                            <Textbox Name="Tot_Blank1">
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>""</Value>
+                                      <Style />
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style />
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style>
+                                <BackgroundColor>#dcfce7</BackgroundColor>
+                              </Style>
+                              <Top>0cm</Top>
+                              <Left>5cm</Left>
+                              <Height>0.6cm</Height>
+                              <Width>2cm</Width>
+                              <ZIndex>3</ZIndex>
+                            </Textbox>
+                            <Textbox Name="Tot_Blank2">
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>""</Value>
+                                      <Style />
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style />
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style>
+                                <BackgroundColor>#dcfce7</BackgroundColor>
+                              </Style>
+                              <Top>0cm</Top>
+                              <Left>7cm</Left>
+                              <Height>0.6cm</Height>
+                              <Width>2cm</Width>
+                              <ZIndex>4</ZIndex>
+                            </Textbox>
+                            <Textbox Name="Tot_Blank3">
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>""</Value>
+                                      <Style />
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style />
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style>
+                                <BackgroundColor>#dcfce7</BackgroundColor>
+                              </Style>
+                              <Top>0cm</Top>
+                              <Left>9cm</Left>
+                              <Height>0.6cm</Height>
+                              <Width>4.2cm</Width>
+                              <ZIndex>5</ZIndex>
+                            </Textbox>
+                            <Textbox Name="Tot_Label">
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>إجمالي سند القبض</Value>
+                                      <Style>
+                                        <FontFamily>Arial</FontFamily>
+                                        <FontSize>9pt</FontSize>
+                                        <FontWeight>Bold</FontWeight>
+                                      </Style>
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style>
+                                    <TextAlign>Right</TextAlign>
+                                  </Style>
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style>
+                                <BackgroundColor>#dcfce7</BackgroundColor>
+                              </Style>
+                              <Top>0cm</Top>
+                              <Left>13.2cm</Left>
+                              <Height>0.6cm</Height>
+                              <Width>3.6cm</Width>
+                              <ZIndex>6</ZIndex>
+                            </Textbox>
+                            <Textbox Name="Tot_Blank4">
+                              <Paragraphs>
+                                <Paragraph>
+                                  <TextRuns>
+                                    <TextRun>
+                                      <Value>""</Value>
+                                      <Style />
+                                    </TextRun>
+                                  </TextRuns>
+                                  <Style />
+                                </Paragraph>
+                              </Paragraphs>
+                              <Style>
+                                <BackgroundColor>#dcfce7</BackgroundColor>
+                              </Style>
+                              <Top>0cm</Top>
+                              <Left>16.8cm</Left>
+                              <Height>0.6cm</Height>
+                              <Width>2.2cm</Width>
+                              <ZIndex>7</ZIndex>
+                            </Textbox>
+                          </ReportItems>
+                          <KeepTogether>true</KeepTogether>
+                          <Style>
+                            <Border>
+                              <Style>None</Style>
+                            </Border>
+                          </Style>
+                        </Rectangle>
+                      </CellContents>
+                    </TablixCell>
+                  </TablixCells>
+                </TablixRow>
+              </TablixRows>
+            </TablixBody>
+            <TablixColumnHierarchy>
+              <TablixMembers>
+                <TablixMember />
+              </TablixMembers>
+            </TablixColumnHierarchy>
+            <TablixRowHierarchy>
+              <TablixMembers>
+                <TablixMember>
+                  <KeepWithGroup>After</KeepWithGroup>
+                </TablixMember>
+                <TablixMember>
+                  <Group Name="Details" />
+                </TablixMember>
+                <TablixMember>
+                  <KeepWithGroup>Before</KeepWithGroup>
+                </TablixMember>
+              </TablixMembers>
+            </TablixRowHierarchy>
+            <DataSetName>Rpt_ReceiptVoucherContent</DataSetName>
+            <Top>2.25cm</Top>
+            <Left>0cm</Left>
+            <Height>1.85cm</Height>
+            <Width>19cm</Width>
+            <Style />
+          </Tablix>
+          <!-- ملخص السند والرقابة -->
+          <Rectangle Name="Rect_VoucherSummary">
+            <ReportItems>
+              <Textbox Name="Txt_Sum_Main">
+                <Paragraphs>
+                  <Paragraph>
+                    <TextRuns>
+                      <TextRun>
+                        <Value>= "إجمالي المبلغ (محلي): " &amp; Format(First(Fields!Header_Amount.Value, "Rpt_ReceiptVoucherContent"), "N2") &amp; "    |    المبلغ الأجنبي (الرأس): " &amp; Format(First(Fields!Header_Amount_Foreign.Value, "Rpt_ReceiptVoucherContent"), "N2")</Value>
+                        <Style>
+                          <FontFamily>Arial</FontFamily>
+                          <FontSize>10pt</FontSize>
+                          <FontWeight>Bold</FontWeight>
+                          <Color>#0f172a</Color>
+                        </Style>
+                      </TextRun>
+                    </TextRuns>
+                    <Style>
+                      <TextAlign>Right</TextAlign>
+                    </Style>
+                  </Paragraph>
+                </Paragraphs>
+                <Top>0.12cm</Top>
+                <Left>0.15cm</Left>
+                <Height>0.65cm</Height>
+                <Width>18.7cm</Width>
+                <Style>
+                  <BackgroundColor>#fef9c3</BackgroundColor>
+                </Style>
+              </Textbox>
+              <Textbox Name="Txt_Sum_Audit">
+                <CanGrow>true</CanGrow>
+                <Paragraphs>
+                  <Paragraph>
+                    <TextRuns>
+                      <TextRun>
+                        <Value>= "الإنشاء: " &amp; First(Fields!Created_By_Name.Value, "Rpt_ReceiptVoucherContent") &amp; " (" &amp; IIf(IsNothing(First(Fields!Created_At.Value, "Rpt_ReceiptVoucherContent")), "", Format(First(Fields!Created_At.Value, "Rpt_ReceiptVoucherContent"), "yyyy/MM/dd HH:mm")) &amp; ")    |    آخر تعديل: " &amp; IIf(Trim(CStr(First(Fields!Updated_By_Name.Value, "Rpt_ReceiptVoucherContent"))) = "", "-", First(Fields!Updated_By_Name.Value, "Rpt_ReceiptVoucherContent")) &amp; " (" &amp; IIf(IsNothing(First(Fields!Updated_At.Value, "Rpt_ReceiptVoucherContent")), "-", Format(First(Fields!Updated_At.Value, "Rpt_ReceiptVoucherContent"), "yyyy/MM/dd HH:mm")) &amp; ")"</Value>
+                        <Style>
+                          <FontFamily>Arial</FontFamily>
+                          <FontSize>8pt</FontSize>
+                          <Color>#475569</Color>
+                        </Style>
+                      </TextRun>
+                    </TextRuns>
+                    <Style>
+                      <TextAlign>Right</TextAlign>
+                    </Style>
+                  </Paragraph>
+                </Paragraphs>
+                <Top>0.9cm</Top>
+                <Left>0.15cm</Left>
+                <Height>0.7cm</Height>
+                <Width>18.7cm</Width>
+                <Style />
+              </Textbox>
+              <Textbox Name="Txt_Signatures">
+                <Paragraphs>
+                  <Paragraph>
+                    <TextRuns>
+                      <TextRun>
+                        <Value>توقيع المودع: ...............................          توقيع أمين الصندوق: ...............................          اعتماد المدير: ...............................</Value>
+                        <Style>
+                          <FontFamily>Arial</FontFamily>
+                          <FontSize>9pt</FontSize>
+                          <FontWeight>Bold</FontWeight>
+                        </Style>
+                      </TextRun>
+                    </TextRuns>
+                    <Style>
+                      <TextAlign>Center</TextAlign>
+                    </Style>
+                  </Paragraph>
+                </Paragraphs>
+                <Top>1.8cm</Top>
+                <Left>0.15cm</Left>
+                <Height>0.65cm</Height>
+                <Width>18.7cm</Width>
+                <Style />
+              </Textbox>
+            </ReportItems>
+            <Top>4.25cm</Top>
+            <Left>0cm</Left>
+            <Height>2.65cm</Height>
+            <Width>19cm</Width>
+            <Style>
+              <BackgroundColor>#f8fafc</BackgroundColor>
+              <Border>
+                <Color>#cbd5e1</Color>
+                <Style>Solid</Style>
+                <Width>0.75pt</Width>
+              </Border>
+            </Style>
+          </Rectangle>
+        </ReportItems>
+        <Height>6.9cm</Height>
+        <Style />
+      </Body>
+      <Width>19cm</Width>
+      <Page>
+        <PageHeight>29.7cm</PageHeight>
+        <PageWidth>21cm</PageWidth>
+        <LeftMargin>0cm</LeftMargin>
+        <RightMargin>0cm</RightMargin>
+        <TopMargin>0cm</TopMargin>
+        <BottomMargin>0cm</BottomMargin>
+        <Style />
+      </Page>
+    </ReportSection>
+  </ReportSections>
+  <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
+  <rd:ReportUnitType>Cm</rd:ReportUnitType>
+  <rd:ReportID>4a3b8d52-29c8-4f7e-b032-6c9d8e5f7a21</rd:ReportID>
+</Report>

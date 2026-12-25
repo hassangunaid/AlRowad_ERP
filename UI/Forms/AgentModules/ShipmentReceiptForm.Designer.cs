@@ -298,10 +298,13 @@
             // 
             // txt_Total_Estimated
             // 
-            this.txt_Total_Estimated.Location = new System.Drawing.Point(1328, 197);
+            this.txt_Total_Estimated.BackColor = System.Drawing.Color.LightYellow;
+            this.txt_Total_Estimated.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold);
+            this.txt_Total_Estimated.Location = new System.Drawing.Point(1328, 196);
             this.txt_Total_Estimated.Margin = new System.Windows.Forms.Padding(4);
             this.txt_Total_Estimated.Name = "txt_Total_Estimated";
-            this.txt_Total_Estimated.Size = new System.Drawing.Size(253, 30);
+            this.txt_Total_Estimated.ReadOnly = true;
+            this.txt_Total_Estimated.Size = new System.Drawing.Size(253, 35);
             this.txt_Total_Estimated.TabIndex = 82;
             // 
             // dgv_Details
@@ -341,7 +344,7 @@
             this.dgv_Details.Size = new System.Drawing.Size(1536, 602);
             this.dgv_Details.TabIndex = 83;
             // 
-            // AlRowadToolBar  
+            // AlRowadToolBar
             // 
             this.AlRowadToolBar.BackColor = System.Drawing.Color.Transparent;
             this.AlRowadToolBar.Cursor = System.Windows.Forms.Cursors.PanNW;
@@ -427,7 +430,7 @@
             // Col_Estimated_Price
             // 
             dataGridViewCellStyle4.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle4.Format = "N2";
+            dataGridViewCellStyle4.Format = "#,##0.####";
             this.Col_Estimated_Price.DefaultCellStyle = dataGridViewCellStyle4;
             this.Col_Estimated_Price.HeaderText = "السعر[تقديري]";
             this.Col_Estimated_Price.MinimumWidth = 8;
@@ -437,6 +440,8 @@
             // Col_Estimated_Total
             // 
             dataGridViewCellStyle5.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle5.BackColor = System.Drawing.Color.FromArgb(240, 249, 255);
+            dataGridViewCellStyle5.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Bold);
             dataGridViewCellStyle5.Format = "N2";
             this.Col_Estimated_Total.DefaultCellStyle = dataGridViewCellStyle5;
             this.Col_Estimated_Total.HeaderText = "الاجمالي[تقديري]";
@@ -488,7 +493,6 @@
             ((System.ComponentModel.ISupportInitialize)(this.dgv_Details)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
-
         }
 
         #endregion

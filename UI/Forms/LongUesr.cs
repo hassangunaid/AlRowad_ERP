@@ -1,13 +1,16 @@
-﻿using AlRowad_ERP.Core.Constants;
+﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Entities;
 using AlRowad_ERP.Data;
+using AlRowad_ERP.Models;
+using AlRowad_ERP.Repositories;
+using AlRowad_ERP.UI.Base;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using AlRowad_ERP.UI.Base;
-using AlRowad_ERP.Core;
 
 namespace AlRowad_ERP.Forms
 {
@@ -15,9 +18,19 @@ namespace AlRowad_ERP.Forms
     {
         #region الحقول والمتغيرات (Fields)
 
-        // منع تنفيذ حدث التغيير أثناء البرمجة لتجنب الحلقات اللانهائية (Infinite Loops)
+        private readonly CompanyRepository _companyRepo = new CompanyRepository();
         private bool _isSyncing = false;
+        private bool _initialDataLoaded = false;
         private List<UserEntity> _activeUsers = new List<UserEntity>();
+
+        private bool IsInDesignMode =>
+            LicenseManager.UsageMode == LicenseUsageMode.Designtime || this.DesignMode;
+
+        private sealed class LookupItem
+        {
+            public int Id { get; set; }
+            public string Name { get; set; }
+        }
 
         #endregion
 
@@ -56,12 +69,22 @@ namespace AlRowad_ERP.Forms
             Name_User.SelectionChangeCommitted += Name_User_SelectionChangeCommitted;
         }
 
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            if (!IsInDesignMode && _initialDataLoaded)
+            {
+                ApplyInitialFocus();
+            }
+        }
+
         #endregion
 
         #region تحميل البيانات (Data Loading)
 
         private async void LongUesr_Load(object sender, EventArgs e)
         {
+            if (IsInDesignMode) return;
             await LoadInitialDataAsync();
         }
 
@@ -71,17 +94,25 @@ namespace AlRowad_ERP.Forms
             {
                 SetBusyState(true);
 
-                var users = await AuthRepository.GetAllActiveUsersAsync();
-                _activeUsers = users?.ToList() ?? new List<UserEntity>();
+                // جلب بيانات المؤسسة والمستخدمين النشطين بالتوازي
+                var companyTask = _companyRepo.GetCompanyInfoAsync();
+                var usersTask = AuthRepository.GetAllActiveUsersAsync();
+
+                await Task.WhenAll(companyTask, usersTask);
+
+                BindCompanyAndBranch(companyTask.Result);
+
+                _activeUsers = usersTask.Result?.ToList() ?? new List<UserEntity>();
 
                 _isSyncing = true;
                 Name_User.DataSource = _activeUsers;
-                Name_User.DisplayMember = "FullName"; // عرض الاسم بالعربي للمستخدم
-                Name_User.ValueMember = "Username";   // القيمة المخفية هي رقم/اسم المستخدم
+                Name_User.DisplayMember = "FullName";
+                Name_User.ValueMember = "Username";
                 Name_User.SelectedIndex = -1;
                 _isSyncing = false;
 
                 LoadRememberedSettings();
+                _initialDataLoaded = true;
             }
             catch (Exception ex)
             {
@@ -93,8 +124,50 @@ namespace AlRowad_ERP.Forms
             }
             finally
             {
+                // فك القفل عن الأدوات أولاً ثم توجيه التركيز لتجنب تجاهل Focus على أداة معطّلة
                 SetBusyState(false);
             }
+
+            ApplyInitialFocus();
+        }
+
+        private void BindCompanyAndBranch(CompanyInfoDto company)
+        {
+            string companyName = !string.IsNullOrWhiteSpace(company?.Company_Name_Ar)
+                ? company.Company_Name_Ar.Trim()
+                : (!string.IsNullOrWhiteSpace(company?.Company_Name_En)
+                    ? company.Company_Name_En.Trim()
+                    : "نظام الرواد ERP");
+
+            int companyId = company?.Company_ID > 0 ? company.Company_ID : 1;
+
+            // تعبئة اسم المؤسسة (comboBox1) من جدول Company_Info
+            var companies = new List<LookupItem>
+            {
+                new LookupItem { Id = companyId, Name = companyName }
+            };
+            comboBox1.DataSource = companies;
+            comboBox1.DisplayMember = nameof(LookupItem.Name);
+            comboBox1.ValueMember = nameof(LookupItem.Id);
+            comboBox1.SelectedIndex = 0;
+
+            // تعبئة اسم الفرع (comboBox2) — افتراضياً المركز الرئيسي مع العنوان إن كان مختصراً
+            string branchName = "المركز الرئيسي";
+            if (!string.IsNullOrWhiteSpace(company?.Address))
+            {
+                string addr = company.Address.Trim();
+                if (addr.Length <= 40)
+                    branchName = $"المركز الرئيسي - {addr}";
+            }
+
+            var branches = new List<LookupItem>
+            {
+                new LookupItem { Id = 1, Name = branchName }
+            };
+            comboBox2.DataSource = branches;
+            comboBox2.DisplayMember = nameof(LookupItem.Name);
+            comboBox2.ValueMember = nameof(LookupItem.Id);
+            comboBox2.SelectedIndex = 0;
         }
 
         #endregion
@@ -141,7 +214,6 @@ namespace AlRowad_ERP.Forms
 
         #region محرك التزامن (Sync Engine)
 
-        // 1. عند كتابة رقم المستخدم في الحقل، يتم اختيار الاسم العربي تلقائياً
         private void TextBox3_TextChanged(object sender, EventArgs e)
         {
             if (_isSyncing || Name_User.DataSource == null)
@@ -158,7 +230,6 @@ namespace AlRowad_ERP.Forms
                     return;
                 }
 
-                // التحقق من وجود المستخدم في القائمة قبل التعيين لتجنب بقاء اختيار قديم
                 bool exists = _activeUsers.Any(u =>
                     string.Equals(u.Username, enteredUser, StringComparison.OrdinalIgnoreCase));
 
@@ -177,7 +248,6 @@ namespace AlRowad_ERP.Forms
             }
         }
 
-        // 2. عند اختيار الاسم العربي من القائمة، يتم جلب رقم المستخدم ووضعه في textBox3
         private void Name_User_SelectionChangeCommitted(object sender, EventArgs e)
         {
             if (_isSyncing || Name_User.SelectedValue == null)
@@ -196,20 +266,42 @@ namespace AlRowad_ERP.Forms
 
         #endregion
 
-        #region إدارة الذاكرة المحلية (Remember Me)
+        #region إدارة الذاكرة المحلية والتركيز الذكي (Remember Me & Focus)
 
         private void LoadRememberedSettings()
         {
             if (Properties.Settings.Default.RememberMe)
             {
                 checkBox1.Checked = true;
-                textBox3.Text = Properties.Settings.Default.LastUsername;
-                textBox4.Focus();
+                textBox3.Text = Properties.Settings.Default.LastUsername?.Trim() ?? string.Empty;
             }
             else
             {
-                textBox3.Focus();
+                checkBox1.Checked = false;
             }
+        }
+
+        /// <summary>
+        /// توجيه التركيز تلقائياً إلى كلمة السر عند تفعيل «تذكرني» وتوفر اسم مستخدم محفوظ، وإلا إلى رقم المستخدم
+        /// </summary>
+        private void ApplyInitialFocus()
+        {
+            if (this.IsDisposed || !this.IsHandleCreated)
+                return;
+
+            bool focusPassword = checkBox1.Checked && !string.IsNullOrWhiteSpace(textBox3.Text);
+            Control target = focusPassword ? (Control)textBox4 : textBox3;
+
+            this.BeginInvoke(new Action(() =>
+            {
+                if (this.IsDisposed || target == null || !target.Enabled || !target.CanFocus)
+                    return;
+
+                this.ActiveControl = target;
+                target.Focus();
+                if (target is TextBox tb)
+                    tb.SelectAll();
+            }));
         }
 
         private void SaveRememberedSettings()
@@ -237,6 +329,8 @@ namespace AlRowad_ERP.Forms
             if (!ValidateInputs(out string userNumber, out string password))
                 return;
 
+            bool shouldRefocusPassword = false;
+
             try
             {
                 SetBusyState(true);
@@ -260,7 +354,7 @@ namespace AlRowad_ERP.Forms
                         MessageBoxIcon.Error);
 
                     textBox4.Clear();
-                    textBox4.Focus();
+                    shouldRefocusPassword = true;
                 }
             }
             catch (Exception ex)
@@ -274,6 +368,12 @@ namespace AlRowad_ERP.Forms
             finally
             {
                 SetBusyState(false);
+            }
+
+            if (shouldRefocusPassword && !this.IsDisposed)
+            {
+                this.ActiveControl = textBox4;
+                textBox4.Focus();
             }
         }
 
@@ -312,9 +412,12 @@ namespace AlRowad_ERP.Forms
         private void SetBusyState(bool isBusy)
         {
             button1.Enabled = !isBusy;
+            comboBox1.Enabled = !isBusy;
+            comboBox2.Enabled = !isBusy;
             textBox3.Enabled = !isBusy;
             textBox4.Enabled = !isBusy;
             Name_User.Enabled = !isBusy;
+            checkBox1.Enabled = !isBusy;
             this.UseWaitCursor = isBusy;
         }
 

@@ -987,7 +987,7 @@ namespace AlRowad_ERP.UI.Reports
                 string dataSetName = "Rpt_AccountStatement";
 
                 await Frm_ReportViewer.OpenDynamicMasterReportTabAsync(
-                    "Rpt_AccountStatementContent.rdlc",
+                    "RPT02_AccountStatementContent.rdlc",
                     dataSetName,
                     _currentStatementData,
                     officialReportTitle,

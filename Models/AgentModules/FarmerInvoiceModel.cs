@@ -29,6 +29,7 @@ namespace AlRowad_ERP.Models
     {
         public int Detail_ID { get; set; }
         public int Invoice_ID { get; set; }
+        public decimal Line_Gross_Amount { get; set; }
 
         // يقبل NULL عند الإدخال المباشر، ويحمل Detail_ID لسطر الحمولة عند الإنزال
         public int? Source_Shipment_Detail_ID { get; set; }

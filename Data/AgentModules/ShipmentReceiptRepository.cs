@@ -360,11 +360,13 @@ namespace AlRowad_ERP.Data
                          ELSE (D.{SystemConstants.Columns.Quantity} - D.{SystemConstants.Columns.Estimated_Discount})
                     END AS Net_Quantity,
                     D.{SystemConstants.Columns.Estimated_Price},
-                    ISNULL(D.Estimated_Total,
-                        CASE WHEN (D.{SystemConstants.Columns.Quantity} - D.{SystemConstants.Columns.Estimated_Discount}) < 0
-                             THEN 0
-                             ELSE (D.{SystemConstants.Columns.Quantity} - D.{SystemConstants.Columns.Estimated_Discount})
-                        END * D.{SystemConstants.Columns.Estimated_Price}) AS Estimated_Total,
+                    CASE WHEN ISNULL(D.Estimated_Total, 0) > 0
+                         THEN D.Estimated_Total
+                         ELSE (CASE WHEN (D.{SystemConstants.Columns.Quantity} - D.{SystemConstants.Columns.Estimated_Discount}) < 0
+                                    THEN 0
+                                    ELSE (D.{SystemConstants.Columns.Quantity} - D.{SystemConstants.Columns.Estimated_Discount})
+                               END * D.{SystemConstants.Columns.Estimated_Price})
+                    END AS Estimated_Total,
                     ISNULL(D.{SystemConstants.Columns.Notes}, N'') AS Line_Notes
                 FROM {SystemConstants.Tables.Shipment_Receipt_Headers} H
                 INNER JOIN {SystemConstants.Tables.Shipment_Receipt_Details} D
@@ -415,7 +417,6 @@ namespace AlRowad_ERP.Data
             return list;
         }
 
-        // توافق رجعي للشاشات الأخرى
         public async Task<ShipmentReceiptHeaderDto> GetShipmentHeaderDtoAsync(int shipmentId)
         {
             var snap = await GetShipmentSnapshotAsync(shipmentId);
@@ -466,7 +467,7 @@ namespace AlRowad_ERP.Data
                 {
                     var d = m.Details[i];
                     if (i > 0) sb.Append(" ; ");
-                    sb.Append($"[مزارع={d.Farmer_ID}|صنف={d.Item_ID}|وحدة={d.Unit_ID}|كمية={d.Quantity:N2}|خصم={d.Estimated_Discount:N2}|سعر={d.Estimated_Price:N2}]");
+                    sb.Append($"[مزارع={d.Farmer_ID}|صنف={d.Item_ID}|وحدة={d.Unit_ID}|كمية={d.Quantity:N2}|خصم={d.Estimated_Discount:N2}|سعر={d.Estimated_Price:0.####}|إجمالي={d.Estimated_Total:N2}]");
                 }
             }
 
@@ -474,7 +475,7 @@ namespace AlRowad_ERP.Data
         }
 
         /// <summary>
-        /// الحفظ الذري الموحد للحمولة (إدراج أو تحديث تفاضلي يحفظ Detail_ID وبيانات التقييم الفعلي ويحمي السطور المفوترة)
+        /// الحفظ الذري الموحد للحمولة (إدراج أو تحديث تفاضلي يحفظ Detail_ID وإجمالي اللفة الدقيق وبيانات التقييم الفعلي ويحمي السطور المفوترة)
         /// </summary>
         public async Task<(int ShipmentId, string ShipmentCode, string FinalStatusCode, decimal TotalEstimated)> SaveShipmentTransactionAsync(
             ShipmentReceiptSaveModel model,
@@ -505,7 +506,7 @@ namespace AlRowad_ERP.Data
             if (model.Details == null || model.Details.Count == 0)
                 throw new InvalidOperationException("لا يمكن حفظ حمولة فارغة؛ يجب إدخال سطر واحد على الأقل.");
 
-            // التحقق المحاسبي للسطور وحساب الإجمالي التقديري المعتمد
+            // التحقق المحاسبي للسطور مع الحفاظ على إجمالي اللفة الدقيق دون إعادة ضرب
             decimal totalEstimated = 0m;
             for (int i = 0; i < model.Details.Count; i++)
             {
@@ -524,11 +525,31 @@ namespace AlRowad_ERP.Data
                     throw new InvalidOperationException($"السطر ({rowNum}): الخصم التقديري يجب أن يكون بين 0 وكمية السطر ({d.Quantity:N2}).");
                 if (d.Estimated_Price < 0m)
                     throw new InvalidOperationException($"السطر ({rowNum}): السعر التقديري لا يمكن أن يكون سالباً.");
+                if (d.Estimated_Total < 0m)
+                    throw new InvalidOperationException($"السطر ({rowNum}): الإجمالي التقديري لا يمكن أن يكون سالباً.");
 
                 decimal netQty = Math.Round(d.Quantity - d.Estimated_Discount, 2, MidpointRounding.AwayFromZero);
-                d.Estimated_Total = Math.Round(netQty * d.Estimated_Price, 2, MidpointRounding.AwayFromZero);
+                if (netQty <= 0m)
+                {
+                    d.Estimated_Price = 0m;
+                    d.Estimated_Total = 0m;
+                }
+                else if (d.Estimated_Total > 0m)
+                {
+                    d.Estimated_Total = Math.Round(d.Estimated_Total, 2, MidpointRounding.AwayFromZero);
+                    d.Estimated_Price = d.Estimated_Price > 0m
+                        ? Math.Round(d.Estimated_Price, 4, MidpointRounding.AwayFromZero)
+                        : Math.Round(d.Estimated_Total / netQty, 4, MidpointRounding.AwayFromZero);
+                }
+                else
+                {
+                    d.Estimated_Price = Math.Round(d.Estimated_Price, 4, MidpointRounding.AwayFromZero);
+                    d.Estimated_Total = Math.Round(netQty * d.Estimated_Price, 2, MidpointRounding.AwayFromZero);
+                }
+
                 totalEstimated += d.Estimated_Total;
             }
+
             totalEstimated = Math.Round(totalEstimated, 2, MidpointRounding.AwayFromZero);
             model.Total_Estimated_Value = totalEstimated;
 
@@ -537,7 +558,6 @@ namespace AlRowad_ERP.Data
 
             if (isNew)
             {
-                // حماية ذرية لعدم تكرار رقم المستند Shipment_Code عند الإضافة المتزامنة
                 if (string.IsNullOrWhiteSpace(cleanCode))
                 {
                     cleanCode = await GenerateNextShipmentCodeAsync(trans);
@@ -604,7 +624,6 @@ namespace AlRowad_ERP.Data
             }
             else
             {
-                // 1. حجز الرأس بـ UPDLOCK والتحقق من الوجود وRowVersion
                 DataTable dtHdr = await DatabaseHelper.GetTableAsync($@"
                     SELECT RowVersion, ISNULL(Status_Code, N'ESTIMATED') AS Status_Code, {SystemConstants.Columns.Shipment_Code}
                     FROM {SystemConstants.Tables.Shipment_Receipt_Headers} WITH (UPDLOCK, HOLDLOCK)
@@ -622,7 +641,6 @@ namespace AlRowad_ERP.Data
                 cleanCode = dtHdr.Rows[0][SystemConstants.Columns.Shipment_Code]?.ToString()?.Trim() ?? cleanCode;
                 model.Shipment_Code = cleanCode;
 
-                // 2. قراءة السطور الحالية من القاعدة لإجراء تحديث تفاضلي (Smart Diff) يحفظ التقييم ويحمي المفوتر
                 DataTable dtExisting = await DatabaseHelper.GetTableAsync($@"
                     SELECT Detail_ID,
                            {SystemConstants.Columns.Farmer_ID},
@@ -631,6 +649,7 @@ namespace AlRowad_ERP.Data
                            ISNULL({SystemConstants.Columns.Quantity}, 0) AS Quantity,
                            ISNULL({SystemConstants.Columns.Estimated_Discount}, 0) AS Estimated_Discount,
                            ISNULL({SystemConstants.Columns.Estimated_Price}, 0) AS Estimated_Price,
+                           ISNULL(Estimated_Total, 0) AS Estimated_Total,
                            ISNULL(Is_Invoiced_To_Farmer, 0) AS Is_Invoiced_To_Farmer,
                            ISNULL(Actual_Price, 0) AS Actual_Price
                     FROM {SystemConstants.Tables.Shipment_Receipt_Details} WITH (UPDLOCK, HOLDLOCK)
@@ -655,7 +674,6 @@ namespace AlRowad_ERP.Data
 
                         if (isInvoicedInDb)
                         {
-                            // السطر المفوتر لا يُسمح بتعديل بياناته الأساسية؛ نتحقق إن كان المستخدم قد حاول تغييره
                             bool coreChanged =
                                 !string.Equals(oldRow["Farmer_ID"]?.ToString()?.Trim(), detail.Farmer_ID.Trim(), StringComparison.OrdinalIgnoreCase) ||
                                 Convert.ToInt32(oldRow["Item_ID"]) != detail.Item_ID ||
@@ -665,10 +683,9 @@ namespace AlRowad_ERP.Data
                             if (coreChanged)
                                 throw new InvalidOperationException($"حظر رقابي: السطر رقم ({detail.Detail_ID}) تم إنزاله في فاتورة مزارع ولا يمكن تعديل بياناته.");
 
-                            continue; // سطر مفوتر وسليم؛ نبقيه كما هو دون مساس
+                            continue;
                         }
 
-                        // تحديث حقول التقدير فقط دون المساس بـ Actual_Price أو Agency_Discount_Amount أو Zakat_Amount
                         await UpdateEstimatedDetailRowAsync(shipmentId, detail, trans);
                     }
                     else
@@ -677,7 +694,6 @@ namespace AlRowad_ERP.Data
                     }
                 }
 
-                // حذف السطور التي أزالها المستخدم من الشبكة فقط (مع الحظر التام لحذف أي سطر مفوتر)
                 foreach (var kvp in existingMap)
                 {
                     int oldDetailId = kvp.Key;
@@ -696,10 +712,8 @@ namespace AlRowad_ERP.Data
                         }, trans);
                 }
 
-                // 3. إعادة احتساب حالة الحمولة تلقائياً من قاعدة البيانات بعد التعديل التفاضلي
                 finalStatusCode = await ComputeShipmentStatusAsync(shipmentId, dtHdr.Rows[0]["Status_Code"]?.ToString(), trans);
 
-                // 4. تحديث الرأس مع فحص RowVersion
                 string updateHeaderSql = $@"
                     UPDATE {SystemConstants.Tables.Shipment_Receipt_Headers}
                     SET {SystemConstants.Columns.Receipt_Date} = @Date,
@@ -748,9 +762,10 @@ namespace AlRowad_ERP.Data
                  {SystemConstants.Columns.Quantity},
                  {SystemConstants.Columns.Estimated_Discount},
                  {SystemConstants.Columns.Estimated_Price},
+                 Estimated_Total,
                  {SystemConstants.Columns.Notes})
                 VALUES
-                (@ShipmentID, @FarmerID, @ItemID, @UnitID, @Qty, @EstDisc, @EstPrice, @Notes)";
+                (@ShipmentID, @FarmerID, @ItemID, @UnitID, @Qty, @EstDisc, @EstPrice, @EstTotal, @Notes)";
 
             await DatabaseHelper.ExecuteNonQueryAsync(sql, new[]
             {
@@ -761,6 +776,7 @@ namespace AlRowad_ERP.Data
                 CreateDecimalParam("@Qty", d.Quantity),
                 CreateDecimalParam("@EstDisc", d.Estimated_Discount),
                 CreateDecimalParam("@EstPrice", d.Estimated_Price),
+                CreateDecimalParam("@EstTotal", d.Estimated_Total),
                 new SqlParameter("@Notes", SqlDbType.NVarChar, 250) { Value = ToDbString(d.Notes) }
             }, trans);
         }
@@ -775,6 +791,7 @@ namespace AlRowad_ERP.Data
                     {SystemConstants.Columns.Quantity} = @Qty,
                     {SystemConstants.Columns.Estimated_Discount} = @EstDisc,
                     {SystemConstants.Columns.Estimated_Price} = @EstPrice,
+                    Estimated_Total = @EstTotal,
                     {SystemConstants.Columns.Notes} = @Notes
                 WHERE Detail_ID = @DetailID
                   AND {SystemConstants.Columns.Shipment_ID} = @ShipmentID
@@ -790,6 +807,7 @@ namespace AlRowad_ERP.Data
                 CreateDecimalParam("@Qty", d.Quantity),
                 CreateDecimalParam("@EstDisc", d.Estimated_Discount),
                 CreateDecimalParam("@EstPrice", d.Estimated_Price),
+                CreateDecimalParam("@EstTotal", d.Estimated_Total),
                 new SqlParameter("@Notes", SqlDbType.NVarChar, 250) { Value = ToDbString(d.Notes) }
             }, trans);
         }

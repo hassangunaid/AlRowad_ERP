@@ -34,7 +34,23 @@ namespace AlRowad_ERP.Forms
             this.Load -= MainForm_Load;
             this.Load += MainForm_Load;
         }
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
 
+            if (IsInDesignMode || this.IsDisposed) return;
+
+            try
+            {
+                var appIcon = AlRowad_ERP.UI.Infrastructure.SystemIconProvider.GetAppIcon();
+                if (appIcon != null)
+                    this.Icon = appIcon;
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.LogError(ex, "MainForm.OnShown.Icon");
+            }
+        }
         private static CultureInfo ResolveArabicCulture()
         {
             try { return new CultureInfo("ar-YE"); }
@@ -181,6 +197,7 @@ namespace AlRowad_ERP.Forms
                                 "حماية الجلسة", MessageBoxButtons.OK, MessageBoxIcon.Stop);
                 return;
             }
+
             try
             {
                 _isOpeningForm = true;
@@ -348,10 +365,5 @@ namespace AlRowad_ERP.Forms
         }
 
         #endregion
-
-        private void MainForm_Load_1(object sender, EventArgs e)
-        {
-
-        }
     }
 }

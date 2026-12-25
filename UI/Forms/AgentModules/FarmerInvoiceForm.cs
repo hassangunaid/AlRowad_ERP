@@ -5,6 +5,7 @@ using AlRowad_ERP.Data;
 using AlRowad_ERP.HelpForms;
 using AlRowad_ERP.Models;
 using AlRowad_ERP.Reports.Form;
+using AlRowad_ERP.Services;
 using AlRowad_ERP.UI.Base;
 using System;
 using System.Collections.Generic;
@@ -45,6 +46,7 @@ namespace AlRowad_ERP.Forms
             public int DetailId { get; set; }
             public int ItemId { get; set; }
             public int UnitId { get; set; }
+            public decimal GrossTotal { get; set; }
         }
 
         public FarmerInvoiceForm()
@@ -111,6 +113,7 @@ namespace AlRowad_ERP.Forms
                     "Col_Quantity",
                     "Col_Discount_Value",
                     "Col_Actual_Price",
+                    "Col_Line_Gross",
                     "Col_Agency_Discount",
                     "Col_Zakat_Amount",
                     "Col_Net_Amount"
@@ -120,7 +123,7 @@ namespace AlRowad_ERP.Forms
                 {
                     if (dgv_InvoiceDetails.Columns.Contains(colName))
                     {
-                        dgv_InvoiceDetails.Columns[colName].DefaultCellStyle.Format = "N2";
+                        dgv_InvoiceDetails.Columns[colName].DefaultCellStyle.Format = colName == "Col_Actual_Price" ? "#,##0.####" : "N2";
                         dgv_InvoiceDetails.Columns[colName].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
                         dgv_InvoiceDetails.Columns[colName].ValueType = typeof(decimal);
                     }
@@ -234,8 +237,10 @@ namespace AlRowad_ERP.Forms
                         "Col_Quantity",
                         "Col_Discount_Value",
                         "Col_Actual_Price",
+                        "Col_Line_Gross",
                         "Col_Agency_Discount",
                         "Col_Zakat_Amount",
+                        "Col_Net_Amount",
                         "Col_Notes"
                     };
 
@@ -268,7 +273,6 @@ namespace AlRowad_ERP.Forms
             if (txt_UpdatedBy != null) txt_UpdatedBy.ReadOnly = true;
             if (txt_UpdatedAt != null) txt_UpdatedAt.ReadOnly = true;
 
-            // تفعيل زر "إنزال من" في وضعي الإدخال والتعديل لإنزال الحمولات المقيمة
             var toolBar = this.MainToolBar ?? this.alRowadToolBar1;
             if (toolBar?.btn_AddFrom != null)
                 toolBar.btn_AddFrom.Enabled = (CurrentMode == FormMode.New || CurrentMode == FormMode.Edit);
@@ -277,6 +281,9 @@ namespace AlRowad_ERP.Forms
         private void ApplyImportedRowVisualState()
         {
             if (dgv_InvoiceDetails == null) return;
+
+            bool hasGrossCol = dgv_InvoiceDetails.Columns.Contains("Col_Line_Gross");
+            bool hasPriceCol = dgv_InvoiceDetails.Columns.Contains("Col_Actual_Price");
 
             foreach (DataGridViewRow row in dgv_InvoiceDetails.Rows)
             {
@@ -291,6 +298,27 @@ namespace AlRowad_ERP.Forms
                 {
                     row.DefaultCellStyle.BackColor = Color.White;
                     row.DefaultCellStyle.ForeColor = SystemColors.ControlText;
+                }
+
+                if (hasPriceCol)
+                {
+                    decimal qty = ParseDecimal(row.Cells["Col_Quantity"].Value?.ToString());
+                    decimal disc = ParseDecimal(row.Cells["Col_Discount_Value"].Value?.ToString());
+                    decimal price = ParseDecimal(row.Cells["Col_Actual_Price"].Value?.ToString());
+                    decimal gross = hasGrossCol ? ParseDecimal(row.Cells["Col_Line_Gross"].Value?.ToString()) : meta.GrossTotal;
+                    decimal netQty = MarketerLinePricingEngine.CalculateNetQuantity(qty, disc, out _);
+
+                    if (MarketerLinePricingEngine.IsFractionalLaffaPrice(gross, netQty))
+                    {
+                        row.Cells["Col_Actual_Price"].Style.ForeColor = Color.DarkRed;
+                        row.Cells["Col_Actual_Price"].ToolTipText =
+                            $"سعر لفة كسري محسوب من الإجمالي: {gross:N2} ÷ {netQty:N2} = {price:#,##0.####}";
+                    }
+                    else
+                    {
+                        row.Cells["Col_Actual_Price"].Style.ForeColor = Color.Empty;
+                        row.Cells["Col_Actual_Price"].ToolTipText = string.Empty;
+                    }
                 }
             }
         }
@@ -331,8 +359,10 @@ namespace AlRowad_ERP.Forms
             if (colName == "Col_Quantity" ||
                 colName == "Col_Discount_Value" ||
                 colName == "Col_Actual_Price" ||
+                colName == "Col_Line_Gross" ||
                 colName == "Col_Agency_Discount" ||
-                colName == "Col_Zakat_Amount")
+                colName == "Col_Zakat_Amount" ||
+                colName == "Col_Net_Amount")
             {
                 tb.KeyPress += NumericDecimal_KeyPress;
             }
@@ -363,7 +393,7 @@ namespace AlRowad_ERP.Forms
 
         #endregion
 
-        #region التحميل والإنزال والحسابات
+        #region التحميل والإنزال والحسابات (السعر + لفة بالإجمالي + لفة بالصافي)
 
         private void ResetTotalsDisplay()
         {
@@ -465,13 +495,18 @@ namespace AlRowad_ERP.Forms
                             var gRow = dgv_InvoiceDetails.Rows[idx];
 
                             bool isImported = item.Source_Shipment_Detail_ID.HasValue && item.Source_Shipment_Detail_ID.Value > 0;
+                            decimal lineGross = item.Line_Gross_Amount > 0m
+                                ? item.Line_Gross_Amount
+                                : Math.Round(item.Net_Amount + item.Agency_Discount_Amount + item.Zakat_Amount, 2, MidpointRounding.AwayFromZero);
+
                             gRow.Tag = new InvoiceLineMeta
                             {
                                 DetailId = item.Detail_ID,
                                 SourceShipmentDetailId = isImported ? item.Source_Shipment_Detail_ID : null,
                                 IsImportedFromEvaluation = isImported,
                                 ItemId = item.Item_ID,
-                                UnitId = item.Unit_ID
+                                UnitId = item.Unit_ID,
+                                GrossTotal = lineGross
                             };
 
                             if (dgv_InvoiceDetails.Columns.Contains("Col_Source_Shipment_Detail_ID"))
@@ -484,6 +519,7 @@ namespace AlRowad_ERP.Forms
                             if (dgv_InvoiceDetails.Columns.Contains("Col_Quantity")) gRow.Cells["Col_Quantity"].Value = item.Quantity;
                             if (dgv_InvoiceDetails.Columns.Contains("Col_Discount_Value")) gRow.Cells["Col_Discount_Value"].Value = item.Count_Discount;
                             if (dgv_InvoiceDetails.Columns.Contains("Col_Actual_Price")) gRow.Cells["Col_Actual_Price"].Value = item.Actual_Price;
+                            if (dgv_InvoiceDetails.Columns.Contains("Col_Line_Gross")) gRow.Cells["Col_Line_Gross"].Value = lineGross;
                             if (dgv_InvoiceDetails.Columns.Contains("Col_Agency_Discount")) gRow.Cells["Col_Agency_Discount"].Value = item.Agency_Discount_Amount;
                             if (dgv_InvoiceDetails.Columns.Contains("Col_Zakat_Amount")) gRow.Cells["Col_Zakat_Amount"].Value = item.Zakat_Amount;
                             if (dgv_InvoiceDetails.Columns.Contains("Col_Net_Amount")) gRow.Cells["Col_Net_Amount"].Value = item.Net_Amount;
@@ -586,12 +622,19 @@ namespace AlRowad_ERP.Forms
                     var gridRow = dgv_InvoiceDetails.Rows[rowIndex];
 
                     bool isImported = line.Source_Shipment_Detail_ID.HasValue && line.Source_Shipment_Detail_ID.Value > 0;
+                    decimal countDisc = line.Count_Discount > 0m ? line.Count_Discount : line.Discount_Numeric;
+                    decimal zakatAmt = line.Zakat_Amount > 0m ? line.Zakat_Amount : line.Extra_Expense;
+                    decimal lineGross = line.Line_Gross_Amount > 0m
+                        ? line.Line_Gross_Amount
+                        : Math.Round(line.Net_Amount + line.Agency_Discount_Amount + zakatAmt, 2, MidpointRounding.AwayFromZero);
+
                     gridRow.Tag = new InvoiceLineMeta
                     {
                         SourceShipmentDetailId = isImported ? line.Source_Shipment_Detail_ID : null,
                         IsImportedFromEvaluation = isImported,
                         ItemId = line.Item_ID,
-                        UnitId = line.Unit_ID
+                        UnitId = line.Unit_ID,
+                        GrossTotal = lineGross
                     };
 
                     if (dgv_InvoiceDetails.Columns.Contains("Col_Source_Shipment_Detail_ID"))
@@ -602,13 +645,10 @@ namespace AlRowad_ERP.Forms
                     if (dgv_InvoiceDetails.Columns.Contains("Col_Driver_Name")) gridRow.Cells["Col_Driver_Name"].Value = line.Driver_Name ?? string.Empty;
                     if (dgv_InvoiceDetails.Columns.Contains("Col_Vehicle_Number")) gridRow.Cells["Col_Vehicle_Number"].Value = line.Vehicle_Number ?? string.Empty;
                     if (dgv_InvoiceDetails.Columns.Contains("Col_Quantity")) gridRow.Cells["Col_Quantity"].Value = line.Quantity;
-
-                    decimal countDisc = line.Count_Discount > 0m ? line.Count_Discount : line.Discount_Numeric;
                     if (dgv_InvoiceDetails.Columns.Contains("Col_Discount_Value")) gridRow.Cells["Col_Discount_Value"].Value = countDisc;
                     if (dgv_InvoiceDetails.Columns.Contains("Col_Actual_Price")) gridRow.Cells["Col_Actual_Price"].Value = line.Actual_Price;
+                    if (dgv_InvoiceDetails.Columns.Contains("Col_Line_Gross")) gridRow.Cells["Col_Line_Gross"].Value = lineGross;
                     if (dgv_InvoiceDetails.Columns.Contains("Col_Agency_Discount")) gridRow.Cells["Col_Agency_Discount"].Value = line.Agency_Discount_Amount;
-
-                    decimal zakatAmt = line.Zakat_Amount > 0m ? line.Zakat_Amount : line.Extra_Expense;
                     if (dgv_InvoiceDetails.Columns.Contains("Col_Zakat_Amount")) gridRow.Cells["Col_Zakat_Amount"].Value = zakatAmt;
                     if (dgv_InvoiceDetails.Columns.Contains("Col_Net_Amount")) gridRow.Cells["Col_Net_Amount"].Value = line.Net_Amount;
                     if (dgv_InvoiceDetails.Columns.Contains("Col_Notes")) gridRow.Cells["Col_Notes"].Value = line.Notes ?? string.Empty;
@@ -640,64 +680,97 @@ namespace AlRowad_ERP.Forms
             if (row.IsNewRow) return;
 
             var meta = GetLineMeta(row);
+            row.Tag = meta;
             if (meta.IsImportedFromEvaluation)
                 return;
 
-            bool isQtyOrPriceOrCountDiscChanged =
-                colName == "Col_Quantity" ||
-                colName == "Col_Actual_Price" ||
-                colName == "Col_Discount_Value";
+            bool hasGrossCol = dgv_InvoiceDetails.Columns.Contains("Col_Line_Gross");
+            bool isQtyOrDiscChanged = colName == "Col_Quantity" || colName == "Col_Discount_Value";
+            bool isPriceChanged = colName == "Col_Actual_Price";
+            bool isGrossChanged = hasGrossCol && colName == "Col_Line_Gross";
+            bool isNetChanged = colName == "Col_Net_Amount";
+            bool isManualAgencyOrZakatChanged = colName == "Col_Agency_Discount" || colName == "Col_Zakat_Amount";
 
-            bool isManualAgencyOrZakatChanged =
-                colName == "Col_Agency_Discount" ||
-                colName == "Col_Zakat_Amount";
-
-            if (!isQtyOrPriceOrCountDiscChanged && !isManualAgencyOrZakatChanged)
+            if (!isQtyOrDiscChanged && !isPriceChanged && !isGrossChanged && !isNetChanged && !isManualAgencyOrZakatChanged)
                 return;
 
             decimal rawQty = ParseDecimal(row.Cells["Col_Quantity"].Value?.ToString());
             decimal countDisc = ParseDecimal(row.Cells["Col_Discount_Value"].Value?.ToString());
             decimal actPrice = ParseDecimal(row.Cells["Col_Actual_Price"].Value?.ToString());
+            decimal grossVal = hasGrossCol ? ParseDecimal(row.Cells["Col_Line_Gross"].Value?.ToString()) : meta.GrossTotal;
+            decimal agencyDisc = ParseDecimal(row.Cells["Col_Agency_Discount"].Value?.ToString());
+            decimal zakatAmt = ParseDecimal(row.Cells["Col_Zakat_Amount"].Value?.ToString());
+            decimal netAmt = ParseDecimal(row.Cells["Col_Net_Amount"].Value?.ToString());
 
-            if (rawQty < 0m) rawQty = 0m;
-            if (countDisc < 0m) countDisc = 0m;
-            if (countDisc > rawQty) countDisc = rawQty;
-            if (actPrice < 0m) actPrice = 0m;
-
-            decimal netQty = Math.Round(rawQty - countDisc, 2, MidpointRounding.AwayFromZero);
-            decimal lineGross = Math.Round(netQty * actPrice, 2, MidpointRounding.AwayFromZero);
+            string pendingAlertMessage = null;
+            string pendingAlertTitle = null;
+            MessageBoxIcon pendingAlertIcon = MessageBoxIcon.Information;
 
             _isCalculatingTotals = true;
             try
             {
-                row.Cells["Col_Quantity"].Value = rawQty;
-                row.Cells["Col_Discount_Value"].Value = countDisc;
-                row.Cells["Col_Actual_Price"].Value = actPrice;
-
-                decimal agencyDisc = ParseDecimal(row.Cells["Col_Agency_Discount"].Value?.ToString());
-                decimal zakatAmt = ParseDecimal(row.Cells["Col_Zakat_Amount"].Value?.ToString());
-                if (agencyDisc < 0m) agencyDisc = 0m;
-                if (zakatAmt < 0m) zakatAmt = 0m;
-
-                if (isQtyOrPriceOrCountDiscChanged && _agencyDefaults != null)
+                if (isQtyOrDiscChanged)
                 {
-                    agencyDisc = ShipmentEvaluationRepository.CalculateConfiguredAmount(
-                        lineGross, _agencyDefaults.AgencyDiscountValue, _agencyDefaults.AgencyDiscountType);
+                    MarketerLinePricingEngine.CalculateNetQuantity(rawQty, countDisc, out decimal cleanDisc);
+                    row.Cells["Col_Quantity"].Value = rawQty < 0m ? 0m : rawQty;
+                    row.Cells["Col_Discount_Value"].Value = cleanDisc;
 
-                    zakatAmt = ShipmentEvaluationRepository.CalculateConfiguredAmount(
-                        lineGross, _agencyDefaults.ZakatValue, _agencyDefaults.ZakatType);
-
-                    row.Cells["Col_Agency_Discount"].Value = agencyDisc;
-                    row.Cells["Col_Zakat_Amount"].Value = zakatAmt;
+                    if (actPrice > 0m || grossVal > 0m || netAmt > 0m || meta.GrossTotal > 0m)
+                    {
+                        ClearDirectRowPricing(row, meta, hasGrossCol);
+                        pendingAlertTitle = "إعادة تسعير السطر";
+                        pendingAlertMessage = "تم تعديل الكمية أو الخصم لسطر مُسعّر مسبقاً.\nتم تصفير حقول السعر والإجمالي والخصومات والصافي؛ يرجى إعادة التسعير.";
+                        pendingAlertIcon = MessageBoxIcon.Information;
+                    }
                 }
-                else
+                else if (isPriceChanged)
                 {
-                    row.Cells["Col_Agency_Discount"].Value = agencyDisc;
-                    row.Cells["Col_Zakat_Amount"].Value = zakatAmt;
+                    var res = MarketerLinePricingEngine.CalculateFromUnitPrice(rawQty, countDisc, actPrice, _agencyDefaults);
+                    if (res.NetQuantity <= 0m && actPrice > 0m)
+                    {
+                        ClearDirectRowPricing(row, meta, hasGrossCol);
+                        pendingAlertTitle = "تنبيه تسعير";
+                        pendingAlertMessage = "يرجى إدخال كمية صافية موجبة قبل إدخال السعر.";
+                        pendingAlertIcon = MessageBoxIcon.Warning;
+                    }
+                    else
+                    {
+                        ApplyPricingResultToRow(row, meta, res, hasGrossCol);
+                    }
                 }
+                else if (isGrossChanged)
+                {
+                    var res = MarketerLinePricingEngine.CalculateFromGrossTotal(rawQty, countDisc, grossVal, _agencyDefaults);
+                    ApplyPricingResultToRow(row, meta, res, hasGrossCol);
 
-                decimal lineNet = Math.Round(lineGross - agencyDisc - zakatAmt, 2, MidpointRounding.AwayFromZero);
-                row.Cells["Col_Net_Amount"].Value = lineNet > 0m ? lineNet : 0m;
+                    if (res.NetQuantity <= 0m && grossVal > 0m)
+                    {
+                        pendingAlertTitle = "تنبيه تسعير";
+                        pendingAlertMessage = "الكمية الصافية تساوي صفراً؛ لا يمكن احتساب السعر من الإجمالي.";
+                        pendingAlertIcon = MessageBoxIcon.Warning;
+                    }
+                }
+                else if (isNetChanged)
+                {
+                    bool reverseDefaults = (actPrice <= 0m && agencyDisc == 0m && zakatAmt == 0m);
+                    var res = MarketerLinePricingEngine.CalculateFromNetAmount(
+                        rawQty, countDisc, netAmt, agencyDisc, zakatAmt, reverseDefaults, _agencyDefaults);
+                    ApplyPricingResultToRow(row, meta, res, hasGrossCol);
+
+                    if (res.NetQuantity <= 0m && netAmt > 0m)
+                    {
+                        pendingAlertTitle = "تنبيه تسعير";
+                        pendingAlertMessage = "الكمية الصافية تساوي صفراً؛ لا يمكن احتساب السعر من الصافي.";
+                        pendingAlertIcon = MessageBoxIcon.Warning;
+                    }
+                }
+                else if (isManualAgencyOrZakatChanged)
+                {
+                    decimal effectiveGross = grossVal > 0m ? grossVal : meta.GrossTotal;
+                    var res = MarketerLinePricingEngine.RecalculateNetWithManualDeductions(
+                        rawQty, countDisc, actPrice, effectiveGross, agencyDisc, zakatAmt);
+                    ApplyPricingResultToRow(row, meta, res, hasGrossCol);
+                }
             }
             finally
             {
@@ -705,13 +778,47 @@ namespace AlRowad_ERP.Forms
             }
 
             if (txt_Farmer_ID != null) txt_Farmer_ID.ReadOnly = HasActualGridRows();
+            ApplyImportedRowVisualState();
             CalculateInvoiceTotals();
+
+            if (!string.IsNullOrEmpty(pendingAlertMessage))
+            {
+                MessageBox.Show(pendingAlertMessage, pendingAlertTitle, MessageBoxButtons.OK, pendingAlertIcon);
+            }
+        }
+
+        private void ApplyPricingResultToRow(DataGridViewRow row, InvoiceLineMeta meta, LinePricingResult res, bool hasGrossCol)
+        {
+            meta.GrossTotal = res.GrossTotal;
+            row.Cells["Col_Actual_Price"].Value = res.UnitPrice;
+            if (hasGrossCol) row.Cells["Col_Line_Gross"].Value = res.GrossTotal;
+            row.Cells["Col_Agency_Discount"].Value = res.AgencyDiscount;
+            row.Cells["Col_Zakat_Amount"].Value = res.ZakatAmount;
+            row.Cells["Col_Net_Amount"].Value = res.NetAmount;
+        }
+
+        private bool ClearDirectRowPricing(DataGridViewRow row, InvoiceLineMeta meta, bool hasGrossCol)
+        {
+            decimal price = ParseDecimal(row.Cells["Col_Actual_Price"].Value?.ToString());
+            decimal gross = hasGrossCol ? ParseDecimal(row.Cells["Col_Line_Gross"].Value?.ToString()) : meta.GrossTotal;
+            decimal net = ParseDecimal(row.Cells["Col_Net_Amount"].Value?.ToString());
+            bool wasPriced = (price > 0m || gross > 0m || net > 0m || meta.GrossTotal > 0m);
+
+            meta.GrossTotal = 0m;
+            row.Cells["Col_Actual_Price"].Value = 0m;
+            if (hasGrossCol) row.Cells["Col_Line_Gross"].Value = 0m;
+            row.Cells["Col_Agency_Discount"].Value = 0m;
+            row.Cells["Col_Zakat_Amount"].Value = 0m;
+            row.Cells["Col_Net_Amount"].Value = 0m;
+
+            return wasPriced;
         }
 
         private void CalculateInvoiceTotals()
         {
             if (_isCalculatingTotals || dgv_InvoiceDetails == null) return;
 
+            bool hasGrossCol = dgv_InvoiceDetails.Columns.Contains("Col_Line_Gross");
             decimal grossTotal = 0m;
             decimal agencyTotal = 0m;
             decimal zakatTotal = 0m;
@@ -721,14 +828,18 @@ namespace AlRowad_ERP.Forms
             {
                 if (row.IsNewRow) continue;
 
+                var meta = GetLineMeta(row);
                 decimal qty = ParseDecimal(row.Cells["Col_Quantity"].Value?.ToString());
                 decimal countDisc = ParseDecimal(row.Cells["Col_Discount_Value"].Value?.ToString());
                 decimal netQty = Math.Max(0m, qty - countDisc);
                 decimal price = ParseDecimal(row.Cells["Col_Actual_Price"].Value?.ToString());
-                decimal lineGross = Math.Round(netQty * price, 2, MidpointRounding.AwayFromZero);
-
                 decimal agencyDisc = ParseDecimal(row.Cells["Col_Agency_Discount"].Value?.ToString());
                 decimal zakatAmt = ParseDecimal(row.Cells["Col_Zakat_Amount"].Value?.ToString());
+                decimal storedGross = hasGrossCol ? ParseDecimal(row.Cells["Col_Line_Gross"].Value?.ToString()) : meta.GrossTotal;
+
+                decimal lineGross = storedGross > 0m
+                    ? Math.Round(storedGross, 2, MidpointRounding.AwayFromZero)
+                    : Math.Round(netQty * price, 2, MidpointRounding.AwayFromZero);
 
                 decimal lineNet = Math.Max(0m, Math.Round(lineGross - agencyDisc - zakatAmt, 2, MidpointRounding.AwayFromZero));
 
@@ -772,6 +883,8 @@ namespace AlRowad_ERP.Forms
 
             if (dgv_InvoiceDetails != null)
             {
+                bool hasGrossCol = dgv_InvoiceDetails.Columns.Contains("Col_Line_Gross");
+
                 foreach (DataGridViewRow row in dgv_InvoiceDetails.Rows)
                 {
                     if (row.IsNewRow) continue;
@@ -789,7 +902,16 @@ namespace AlRowad_ERP.Forms
                         continue;
 
                     decimal countDisc = ParseDecimal(row.Cells["Col_Discount_Value"].Value?.ToString());
+                    decimal actPrice = ParseDecimal(row.Cells["Col_Actual_Price"].Value?.ToString());
+                    decimal agencyAmt = ParseDecimal(row.Cells["Col_Agency_Discount"].Value?.ToString());
                     decimal zakatAmt = ParseDecimal(row.Cells["Col_Zakat_Amount"].Value?.ToString());
+                    decimal netAmt = ParseDecimal(row.Cells["Col_Net_Amount"].Value?.ToString());
+                    decimal lineGross = hasGrossCol
+                        ? ParseDecimal(row.Cells["Col_Line_Gross"].Value?.ToString())
+                        : meta.GrossTotal;
+
+                    if (lineGross <= 0m && (netAmt > 0m || agencyAmt > 0m || zakatAmt > 0m))
+                        lineGross = Math.Round(netAmt + agencyAmt + zakatAmt, 2, MidpointRounding.AwayFromZero);
 
                     model.Details.Add(new FarmerInvoiceDetailDto
                     {
@@ -802,11 +924,12 @@ namespace AlRowad_ERP.Forms
                         Quantity = qty,
                         Count_Discount = countDisc,
                         Discount_Numeric = countDisc,
-                        Actual_Price = ParseDecimal(row.Cells["Col_Actual_Price"].Value?.ToString()),
-                        Agency_Discount_Amount = ParseDecimal(row.Cells["Col_Agency_Discount"].Value?.ToString()),
+                        Actual_Price = actPrice,
+                        Line_Gross_Amount = lineGross,
+                        Agency_Discount_Amount = agencyAmt,
                         Zakat_Amount = zakatAmt,
                         Extra_Expense = zakatAmt,
-                        Net_Amount = ParseDecimal(row.Cells["Col_Net_Amount"].Value?.ToString()),
+                        Net_Amount = netAmt,
                         Driver_Name = row.Cells["Col_Driver_Name"].Value?.ToString()?.Trim() ?? string.Empty,
                         Vehicle_Number = row.Cells["Col_Vehicle_Number"].Value?.ToString()?.Trim() ?? string.Empty,
                         Notes = row.Cells["Col_Notes"].Value?.ToString()?.Trim() ?? string.Empty
@@ -920,11 +1043,9 @@ namespace AlRowad_ERP.Forms
                     return;
                 }
 
-                // الطبقة الأولى: حجز القفل الحصري عبر RecordLockService
                 if (!await TryAcquireEditLockAsync())
                     return;
 
-                // الطبقة الثانية: فحص حي للوجود والترحيل وRowVersion بعد تأمين القفل
                 var state = await _invoiceRepo.GetInvoiceConcurrencyStateAsync(_loadedInvoiceId);
                 if (!state.Exists)
                 {
@@ -1040,6 +1161,7 @@ namespace AlRowad_ERP.Forms
                 return false;
             }
 
+            bool hasGrossCol = dgv_InvoiceDetails.Columns.Contains("Col_Line_Gross");
             int validLines = 0;
             decimal linesNetTotal = 0m;
 
@@ -1054,6 +1176,7 @@ namespace AlRowad_ERP.Forms
                 decimal qty = ParseDecimal(row.Cells["Col_Quantity"].Value?.ToString());
                 decimal countDisc = ParseDecimal(row.Cells["Col_Discount_Value"].Value?.ToString());
                 decimal price = ParseDecimal(row.Cells["Col_Actual_Price"].Value?.ToString());
+                decimal storedGross = hasGrossCol ? ParseDecimal(row.Cells["Col_Line_Gross"].Value?.ToString()) : meta.GrossTotal;
                 decimal agencyDisc = ParseDecimal(row.Cells["Col_Agency_Discount"].Value?.ToString());
                 decimal zakatAmt = ParseDecimal(row.Cells["Col_Zakat_Amount"].Value?.ToString());
 
@@ -1081,9 +1204,21 @@ namespace AlRowad_ERP.Forms
                     MessageBox.Show($"السطر ({rowNum}): خصم العدد يجب أن يكون بين 0 والكمية ({qty:N2}).", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return false;
                 }
-                if (price <= 0m)
+
+                decimal netQty = Math.Round(qty - countDisc, 2, MidpointRounding.AwayFromZero);
+                if (netQty <= 0m)
                 {
-                    MessageBox.Show($"السطر ({rowNum}): يجب أن يكون السعر الفعلي أكبر من الصفر.", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show($"السطر ({rowNum}): صافي الكمية بعد الخصم يجب أن يكون أكبر من الصفر.", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return false;
+                }
+
+                decimal lineGross = storedGross > 0m
+                    ? Math.Round(storedGross, 2, MidpointRounding.AwayFromZero)
+                    : Math.Round(netQty * price, 2, MidpointRounding.AwayFromZero);
+
+                if (price <= 0m && lineGross <= 0m)
+                {
+                    MessageBox.Show($"السطر ({rowNum}): يجب إدخال السعر الفعلي أو الإجمالي أكبر من الصفر.", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return false;
                 }
                 if (agencyDisc < 0m || zakatAmt < 0m)
@@ -1091,8 +1226,6 @@ namespace AlRowad_ERP.Forms
                     MessageBox.Show($"السطر ({rowNum}): قيم الوكالة والزكاة لا يمكن أن تكون سالبة.", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return false;
                 }
-
-                decimal lineGross = Math.Round((qty - countDisc) * price, 2, MidpointRounding.AwayFromZero);
                 if (agencyDisc + zakatAmt > lineGross)
                 {
                     MessageBox.Show($"السطر ({rowNum}): مجموع الوكالة والزكاة يتجاوز إجمالي السطر ({lineGross:N2}).", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Stop);
@@ -1231,14 +1364,12 @@ namespace AlRowad_ERP.Forms
             }
         }
 
-        // توافق رجعي مع أي استدعاء خارجي
         public Task<bool> DeleteCurrentInvoiceAsync()
         {
             OnDelete();
             return Task.FromResult(true);
         }
 
-        // توافق مع عقود BaseMasterDetailForm
         protected override Task<int> SaveHeaderAsync(SqlTransaction trans) => Task.FromResult(_loadedInvoiceId);
         protected override Task<bool> SaveDetailsAsync(int headerId, SqlTransaction trans) => Task.FromResult(true);
 
@@ -1395,13 +1526,43 @@ namespace AlRowad_ERP.Forms
                 dgv_InvoiceDetails.EndEdit();
             }
 
+            bool hasGrossCol = dgv_InvoiceDetails.Columns.Contains("Col_Line_Gross");
+
             if (colName == "Col_Item_ID")
             {
                 using (var search = new UniversalSearchForm("دليل الأصناف (F9)", _shipmentRepo.GetItemsSearchQuery(searchText)))
                 {
                     if (search.ShowDialog(this) == DialogResult.OK && int.TryParse(search.المعرف_المختار, out int itemId))
                     {
-                        SetRowItemAndUnitDisplay(row, itemId, search.الاسم_المختار?.Trim(), 0, string.Empty);
+                        bool itemChanged = (meta.ItemId != itemId);
+                        bool notifyReprice = false;
+
+                        _isCalculatingTotals = true;
+                        try
+                        {
+                            SetRowItemAndUnitDisplay(row, itemId, search.الاسم_المختار?.Trim(), 0, string.Empty);
+                            if (itemChanged)
+                                notifyReprice = ClearDirectRowPricing(row, meta, hasGrossCol);
+                        }
+                        finally
+                        {
+                            _isCalculatingTotals = false;
+                        }
+
+                        if (itemChanged)
+                        {
+                            ApplyImportedRowVisualState();
+                            CalculateInvoiceTotals();
+
+                            if (notifyReprice)
+                            {
+                                MessageBox.Show(
+                                    "تم تغيير الصنف لسطر مُسعّر مسبقاً.\nتم تصفير الوحدة وحقول السعر والإجمالي؛ يرجى إعادة الاختيار والتسعير.",
+                                    "إعادة تسعير السطر",
+                                    MessageBoxButtons.OK,
+                                    MessageBoxIcon.Information);
+                            }
+                        }
                     }
                 }
             }
@@ -1417,7 +1578,35 @@ namespace AlRowad_ERP.Forms
                 {
                     if (search.ShowDialog(this) == DialogResult.OK && int.TryParse(search.المعرف_المختار, out int unitId))
                     {
-                        SetRowItemAndUnitDisplay(row, meta.ItemId, row.Cells["Col_Item_ID"].Value?.ToString(), unitId, search.الاسم_المختار?.Trim());
+                        bool unitChanged = (meta.UnitId != unitId);
+                        bool notifyReprice = false;
+
+                        _isCalculatingTotals = true;
+                        try
+                        {
+                            SetRowItemAndUnitDisplay(row, meta.ItemId, row.Cells["Col_Item_ID"].Value?.ToString(), unitId, search.الاسم_المختار?.Trim());
+                            if (unitChanged)
+                                notifyReprice = ClearDirectRowPricing(row, meta, hasGrossCol);
+                        }
+                        finally
+                        {
+                            _isCalculatingTotals = false;
+                        }
+
+                        if (unitChanged)
+                        {
+                            ApplyImportedRowVisualState();
+                            CalculateInvoiceTotals();
+
+                            if (notifyReprice)
+                            {
+                                MessageBox.Show(
+                                    "تم تغيير الوحدة لسطر مُسعّر مسبقاً.\nتم تصفير حقول السعر والإجمالي؛ يرجى إعادة التسعير وفق الوحدة الجديدة.",
+                                    "إعادة تسعير السطر",
+                                    MessageBoxButtons.OK,
+                                    MessageBoxIcon.Information);
+                            }
+                        }
                     }
                 }
             }
@@ -1495,7 +1684,7 @@ namespace AlRowad_ERP.Forms
                 };
 
                 await Frm_ReportViewer.OpenDynamicMasterReportTabAsync(
-                    "Rpt_FarmerInvoiceContent.rdlc",
+                    "RPT09_FarmerInvoiceContent.rdlc",
                     "Rpt_FarmerInvoiceContent",
                     reportData,
                     officialTitle,

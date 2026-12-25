@@ -1,4 +1,4 @@
-using AlRowad_ERP.Core;
+﻿using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
@@ -1687,7 +1687,7 @@ namespace AlRowad_ERP.Forms
                 };
 
                 await Frm_ReportViewer.OpenDynamicMasterReportTabAsync(
-                    "Rpt_PaymentVoucherContent.rdlc",
+                    "RPT06_PaymentVoucherContent.rdlc",
                     "Rpt_PaymentVoucherContent",
                     reportData,
                     officialTitle,

@@ -7,7 +7,7 @@
 				<DataProvider>System.Data.DataSet</DataProvider>
 				<ConnectString>/* Local Connection */</ConnectString>
 			</ConnectionProperties>
-			<rd:DataSourceID>c14e9a20-8b3d-4c11-9f22-1a4b6c8d0e11</rd:DataSourceID>
+			<rd:DataSourceID>e55b1f32-7c4a-4e89-a102-3c7d5e9f1b22</rd:DataSourceID>
 		</DataSource>
 	</DataSources>
 	<DataSets>
@@ -189,11 +189,20 @@
 		<ReportSection>
 			<Body>
 				<ReportItems>
-					<Tablix Name="Tablix_ExtendedPortrait">
+					<Tablix Name="Tablix_ExtendedLandscape">
 						<TablixBody>
 							<TablixColumns>
 								<TablixColumn>
-									<Width>2.7cm</Width>
+									<Width>3.1cm</Width>
+								</TablixColumn>
+								<TablixColumn>
+									<Width>2.4cm</Width>
+								</TablixColumn>
+								<TablixColumn>
+									<Width>2.4cm</Width>
+								</TablixColumn>
+								<TablixColumn>
+									<Width>1.8cm</Width>
 								</TablixColumn>
 								<TablixColumn>
 									<Width>2.2cm</Width>
@@ -202,33 +211,36 @@
 									<Width>2.2cm</Width>
 								</TablixColumn>
 								<TablixColumn>
-									<Width>6.6cm</Width>
+									<Width>2.1cm</Width>
 								</TablixColumn>
 								<TablixColumn>
-									<Width>2.0cm</Width>
+									<Width>6.5cm</Width>
 								</TablixColumn>
 								<TablixColumn>
-									<Width>1.4cm</Width>
+									<Width>1.9cm</Width>
+								</TablixColumn>
+								<TablixColumn>
+									<Width>1.3cm</Width>
 								</TablixColumn>
 								<TablixColumn>
 									<Width>1.6cm</Width>
 								</TablixColumn>
 							</TablixColumns>
 							<TablixRows>
-								<!-- 1. ترويسة الأعمدة (7 أعمدة بدون حالة القيد) -->
+								<!-- 1. ترويسة الأعمدة (11 عموداً بدون حالة القيد) -->
 								<TablixRow>
-									<Height>0.7cm</Height>
+									<Height>0.72cm</Height>
 									<TablixCells>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Hdr_Running">
+												<Textbox Name="L_Hdr_Running">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
 														<Paragraph>
 															<TextRuns>
 																<TextRun>
-																	<Value>الرصيد التراكمي</Value>
+																	<Value>الرصيد التراكمي (محلي)</Value>
 																	<Style>
 																		<FontFamily>Arial</FontFamily>
 																		<FontSize>8.5pt</FontSize>
@@ -258,14 +270,14 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Hdr_Credit">
+												<Textbox Name="L_Hdr_Credit">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
 														<Paragraph>
 															<TextRuns>
 																<TextRun>
-																	<Value>دائن</Value>
+																	<Value>دائن (محلي)</Value>
 																	<Style>
 																		<FontFamily>Arial</FontFamily>
 																		<FontSize>8.5pt</FontSize>
@@ -295,14 +307,14 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Hdr_Debit">
+												<Textbox Name="L_Hdr_Debit">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
 														<Paragraph>
 															<TextRuns>
 																<TextRun>
-																	<Value>مدين</Value>
+																	<Value>مدين (محلي)</Value>
 																	<Style>
 																		<FontFamily>Arial</FontFamily>
 																		<FontSize>8.5pt</FontSize>
@@ -332,7 +344,155 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Hdr_Desc">
+												<Textbox Name="L_Hdr_Rate">
+													<CanGrow>true</CanGrow>
+													<KeepTogether>true</KeepTogether>
+													<Paragraphs>
+														<Paragraph>
+															<TextRuns>
+																<TextRun>
+																	<Value>سعر الصرف</Value>
+																	<Style>
+																		<FontFamily>Arial</FontFamily>
+																		<FontSize>8.5pt</FontSize>
+																		<FontWeight>Bold</FontWeight>
+																		<Color>White</Color>
+																	</Style>
+																</TextRun>
+															</TextRuns>
+															<Style>
+																<TextAlign>Center</TextAlign>
+															</Style>
+														</Paragraph>
+													</Paragraphs>
+													<Style>
+														<BackgroundColor>#0f4c81</BackgroundColor>
+														<Border>
+															<Color>#94a3b8</Color>
+															<Style>Solid</Style>
+															<Width>0.5pt</Width>
+														</Border>
+														<VerticalAlign>Middle</VerticalAlign>
+														<PaddingLeft>2pt</PaddingLeft>
+														<PaddingRight>2pt</PaddingRight>
+													</Style>
+												</Textbox>
+											</CellContents>
+										</TablixCell>
+										<TablixCell>
+											<CellContents>
+												<Textbox Name="L_Hdr_ForCredit">
+													<CanGrow>true</CanGrow>
+													<KeepTogether>true</KeepTogether>
+													<Paragraphs>
+														<Paragraph>
+															<TextRuns>
+																<TextRun>
+																	<Value>دائن (أجنبي)</Value>
+																	<Style>
+																		<FontFamily>Arial</FontFamily>
+																		<FontSize>8.5pt</FontSize>
+																		<FontWeight>Bold</FontWeight>
+																		<Color>White</Color>
+																	</Style>
+																</TextRun>
+															</TextRuns>
+															<Style>
+																<TextAlign>Center</TextAlign>
+															</Style>
+														</Paragraph>
+													</Paragraphs>
+													<Style>
+														<BackgroundColor>#0f4c81</BackgroundColor>
+														<Border>
+															<Color>#94a3b8</Color>
+															<Style>Solid</Style>
+															<Width>0.5pt</Width>
+														</Border>
+														<VerticalAlign>Middle</VerticalAlign>
+														<PaddingLeft>2pt</PaddingLeft>
+														<PaddingRight>2pt</PaddingRight>
+													</Style>
+												</Textbox>
+											</CellContents>
+										</TablixCell>
+										<TablixCell>
+											<CellContents>
+												<Textbox Name="L_Hdr_ForDebit">
+													<CanGrow>true</CanGrow>
+													<KeepTogether>true</KeepTogether>
+													<Paragraphs>
+														<Paragraph>
+															<TextRuns>
+																<TextRun>
+																	<Value>مدين (أجنبي)</Value>
+																	<Style>
+																		<FontFamily>Arial</FontFamily>
+																		<FontSize>8.5pt</FontSize>
+																		<FontWeight>Bold</FontWeight>
+																		<Color>White</Color>
+																	</Style>
+																</TextRun>
+															</TextRuns>
+															<Style>
+																<TextAlign>Center</TextAlign>
+															</Style>
+														</Paragraph>
+													</Paragraphs>
+													<Style>
+														<BackgroundColor>#0f4c81</BackgroundColor>
+														<Border>
+															<Color>#94a3b8</Color>
+															<Style>Solid</Style>
+															<Width>0.5pt</Width>
+														</Border>
+														<VerticalAlign>Middle</VerticalAlign>
+														<PaddingLeft>2pt</PaddingLeft>
+														<PaddingRight>2pt</PaddingRight>
+													</Style>
+												</Textbox>
+											</CellContents>
+										</TablixCell>
+										<TablixCell>
+											<CellContents>
+												<Textbox Name="L_Hdr_OrigCur">
+													<CanGrow>true</CanGrow>
+													<KeepTogether>true</KeepTogether>
+													<Paragraphs>
+														<Paragraph>
+															<TextRuns>
+																<TextRun>
+																	<Value>العملة الأصلية</Value>
+																	<Style>
+																		<FontFamily>Arial</FontFamily>
+																		<FontSize>8.5pt</FontSize>
+																		<FontWeight>Bold</FontWeight>
+																		<Color>White</Color>
+																	</Style>
+																</TextRun>
+															</TextRuns>
+															<Style>
+																<TextAlign>Center</TextAlign>
+															</Style>
+														</Paragraph>
+													</Paragraphs>
+													<Style>
+														<BackgroundColor>#0f4c81</BackgroundColor>
+														<Border>
+															<Color>#94a3b8</Color>
+															<Style>Solid</Style>
+															<Width>0.5pt</Width>
+														</Border>
+														<VerticalAlign>Middle</VerticalAlign>
+														<PaddingLeft>2pt</PaddingLeft>
+														<PaddingRight>2pt</PaddingRight>
+													</Style>
+												</Textbox>
+											</CellContents>
+										</TablixCell>
+										<TablixCell>
+											<CellContents>
+												<Textbox Name="L_Hdr_Desc">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -369,7 +529,7 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Hdr_DocType">
+												<Textbox Name="L_Hdr_DocType">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -406,7 +566,7 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Hdr_DocNo">
+												<Textbox Name="L_Hdr_DocNo">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -443,7 +603,7 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Hdr_Date">
+												<Textbox Name="L_Hdr_Date">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -481,20 +641,20 @@
 									</TablixCells>
 								</TablixRow>
 
-								<!-- 2. شريط تعريف الحساب والأب والعملة -->
+								<!-- 2. شريط تعريف الحساب والأب والمقابل بالمحلي -->
 								<TablixRow>
 									<Height>0.72cm</Height>
 									<TablixCells>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Grp_Banner">
+												<Textbox Name="L_Grp_Banner">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
 														<Paragraph>
 															<TextRuns>
 																<TextRun>
-																	<Value>=IIf(First(Fields!View_Mode.Value) = 3 AndAlso Trim(CStr(First(Fields!Parent_Acc_ID.Value))) &lt;&gt; "", "الحساب الأب: " &amp; First(Fields!Parent_Acc_ID.Value) &amp; " - " &amp; First(Fields!Parent_Acc_Name.Value) &amp; "   |   ", "") &amp; "الحساب: " &amp; First(Fields!Acc_ID.Value) &amp; " - " &amp; First(Fields!Acc_Name.Value) &amp; "   |   العملة: " &amp; First(Fields!Currency_Name.Value) &amp; "   |   الوضع: " &amp; First(Fields!Posting_Mode_Label.Value)</Value>
+																	<Value>=IIf(First(Fields!View_Mode.Value) = 3 AndAlso Trim(CStr(First(Fields!Parent_Acc_ID.Value))) &lt;&gt; "", "الحساب الأب: " &amp; First(Fields!Parent_Acc_ID.Value) &amp; " - " &amp; First(Fields!Parent_Acc_Name.Value) &amp; "   |   ", "") &amp; "الحساب: " &amp; First(Fields!Acc_ID.Value) &amp; " - " &amp; First(Fields!Acc_Name.Value) &amp; "   |   العملة المعروضة: " &amp; First(Fields!Currency_Name.Value) &amp; " (المقابل بالمحلي)   |   الوضع: " &amp; First(Fields!Posting_Mode_Label.Value)</Value>
 																	<Style>
 																		<FontFamily>Arial</FontFamily>
 																		<FontSize>9pt</FontSize>
@@ -522,9 +682,13 @@
 														<PaddingBottom>3pt</PaddingBottom>
 													</Style>
 												</Textbox>
-												<ColSpan>7</ColSpan>
+												<ColSpan>11</ColSpan>
 											</CellContents>
 										</TablixCell>
+										<TablixCell />
+										<TablixCell />
+										<TablixCell />
+										<TablixCell />
 										<TablixCell />
 										<TablixCell />
 										<TablixCell />
@@ -540,7 +704,7 @@
 									<TablixCells>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Open_Running">
+												<Textbox Name="L_Open_Running">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -577,7 +741,7 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Open_Credit">
+												<Textbox Name="L_Open_Credit">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -615,7 +779,7 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Open_Debit">
+												<Textbox Name="L_Open_Debit">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -653,14 +817,14 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Open_Label">
+												<Textbox Name="L_Open_Label">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
 														<Paragraph>
 															<TextRuns>
 																<TextRun>
-																	<Value>الرصيد الإفتتاحي</Value>
+																	<Value>الرصيد الإفتتاحي (بالمقابل المحلي)</Value>
 																	<Style>
 																		<FontFamily>Arial</FontFamily>
 																		<FontSize>9pt</FontSize>
@@ -686,22 +850,26 @@
 														<PaddingRight>4pt</PaddingRight>
 													</Style>
 												</Textbox>
-												<ColSpan>4</ColSpan>
+												<ColSpan>8</ColSpan>
 											</CellContents>
 										</TablixCell>
+										<TablixCell />
+										<TablixCell />
+										<TablixCell />
+										<TablixCell />
 										<TablixCell />
 										<TablixCell />
 										<TablixCell />
 									</TablixCells>
 								</TablixRow>
 
-								<!-- 4. سطر الحركة الفعلي (مخفي فيه Row_Type = 0) -->
+								<!-- 4. سطر الحركة الفعلي بالمقابل المحلي وتفاصيل الأجنبي (مخفي فيه Row_Type = 0) -->
 								<TablixRow>
 									<Height>0.62cm</Height>
 									<TablixCells>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Val_Running">
+												<Textbox Name="L_Val_Running">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -738,7 +906,7 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Val_Credit">
+												<Textbox Name="L_Val_Credit">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -774,7 +942,7 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Val_Debit">
+												<Textbox Name="L_Val_Debit">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -810,14 +978,157 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Val_Desc">
+												<Textbox Name="L_Val_Rate">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
 														<Paragraph>
 															<TextRuns>
 																<TextRun>
-																	<Value>=IIf(Fields!Row_Type.Value = 2, Fields!Acc_ID.Value &amp; " - " &amp; Fields!Acc_Name.Value &amp; " (" &amp; Fields!Currency_Name.Value &amp; ") | " &amp; Fields!Description.Value, Fields!Description.Value)</Value>
+																	<Value>=Fields!Exchange_Rate.Value</Value>
+																	<Style>
+																		<FontFamily>Arial</FontFamily>
+																		<FontSize>8pt</FontSize>
+																		<Format>#,##0.0000</Format>
+																	</Style>
+																</TextRun>
+															</TextRuns>
+															<Style>
+																<TextAlign>Center</TextAlign>
+															</Style>
+														</Paragraph>
+													</Paragraphs>
+													<Style>
+														<BackgroundColor>#f8fafc</BackgroundColor>
+														<Border>
+															<Color>#cbd5e1</Color>
+															<Style>Solid</Style>
+															<Width>0.5pt</Width>
+														</Border>
+														<VerticalAlign>Middle</VerticalAlign>
+														<PaddingLeft>2pt</PaddingLeft>
+														<PaddingRight>2pt</PaddingRight>
+													</Style>
+												</Textbox>
+											</CellContents>
+										</TablixCell>
+										<TablixCell>
+											<CellContents>
+												<Textbox Name="L_Val_ForCredit">
+													<CanGrow>true</CanGrow>
+													<KeepTogether>true</KeepTogether>
+													<Paragraphs>
+														<Paragraph>
+															<TextRuns>
+																<TextRun>
+																	<Value>=Fields!Foreign_Credit.Value</Value>
+																	<Style>
+																		<FontFamily>Arial</FontFamily>
+																		<FontSize>8pt</FontSize>
+																		<Format>#,##0.00</Format>
+																	</Style>
+																</TextRun>
+															</TextRuns>
+															<Style>
+																<TextAlign>Center</TextAlign>
+															</Style>
+														</Paragraph>
+													</Paragraphs>
+													<Style>
+														<BackgroundColor>#f8fafc</BackgroundColor>
+														<Border>
+															<Color>#cbd5e1</Color>
+															<Style>Solid</Style>
+															<Width>0.5pt</Width>
+														</Border>
+														<VerticalAlign>Middle</VerticalAlign>
+														<PaddingLeft>2pt</PaddingLeft>
+														<PaddingRight>2pt</PaddingRight>
+													</Style>
+												</Textbox>
+											</CellContents>
+										</TablixCell>
+										<TablixCell>
+											<CellContents>
+												<Textbox Name="L_Val_ForDebit">
+													<CanGrow>true</CanGrow>
+													<KeepTogether>true</KeepTogether>
+													<Paragraphs>
+														<Paragraph>
+															<TextRuns>
+																<TextRun>
+																	<Value>=Fields!Foreign_Debit.Value</Value>
+																	<Style>
+																		<FontFamily>Arial</FontFamily>
+																		<FontSize>8pt</FontSize>
+																		<Format>#,##0.00</Format>
+																	</Style>
+																</TextRun>
+															</TextRuns>
+															<Style>
+																<TextAlign>Center</TextAlign>
+															</Style>
+														</Paragraph>
+													</Paragraphs>
+													<Style>
+														<BackgroundColor>#f8fafc</BackgroundColor>
+														<Border>
+															<Color>#cbd5e1</Color>
+															<Style>Solid</Style>
+															<Width>0.5pt</Width>
+														</Border>
+														<VerticalAlign>Middle</VerticalAlign>
+														<PaddingLeft>2pt</PaddingLeft>
+														<PaddingRight>2pt</PaddingRight>
+													</Style>
+												</Textbox>
+											</CellContents>
+										</TablixCell>
+										<TablixCell>
+											<CellContents>
+												<Textbox Name="L_Val_OrigCur">
+													<CanGrow>true</CanGrow>
+													<KeepTogether>true</KeepTogether>
+													<Paragraphs>
+														<Paragraph>
+															<TextRuns>
+																<TextRun>
+																	<Value>=Fields!Original_Cur_Name.Value</Value>
+																	<Style>
+																		<FontFamily>Arial</FontFamily>
+																		<FontSize>8pt</FontSize>
+																	</Style>
+																</TextRun>
+															</TextRuns>
+															<Style>
+																<TextAlign>Center</TextAlign>
+															</Style>
+														</Paragraph>
+													</Paragraphs>
+													<Style>
+														<BackgroundColor>#f8fafc</BackgroundColor>
+														<Border>
+															<Color>#cbd5e1</Color>
+															<Style>Solid</Style>
+															<Width>0.5pt</Width>
+														</Border>
+														<VerticalAlign>Middle</VerticalAlign>
+														<PaddingLeft>2pt</PaddingLeft>
+														<PaddingRight>2pt</PaddingRight>
+													</Style>
+												</Textbox>
+											</CellContents>
+										</TablixCell>
+										<TablixCell>
+											<CellContents>
+												<Textbox Name="L_Val_Desc">
+													<CanGrow>true</CanGrow>
+													<KeepTogether>true</KeepTogether>
+													<Paragraphs>
+														<Paragraph>
+															<TextRuns>
+																<TextRun>
+																	<Value>=IIf(Fields!Row_Type.Value = 2, Fields!Acc_ID.Value &amp; " - " &amp; Fields!Acc_Name.Value &amp; " | " &amp; Fields!Description.Value, Fields!Description.Value)</Value>
 																	<Style>
 																		<FontFamily>Arial</FontFamily>
 																		<FontSize>8.5pt</FontSize>
@@ -846,7 +1157,7 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Val_DocType">
+												<Textbox Name="L_Val_DocType">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -881,7 +1192,7 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Val_DocNo">
+												<Textbox Name="L_Val_DocNo">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -916,7 +1227,7 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Val_Date">
+												<Textbox Name="L_Val_Date">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -958,7 +1269,7 @@
 									<TablixCells>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Sub_DocDetails">
+												<Textbox Name="L_Sub_DocDetails">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -992,9 +1303,13 @@
 														<PaddingBottom>2pt</PaddingBottom>
 													</Style>
 												</Textbox>
-												<ColSpan>7</ColSpan>
+												<ColSpan>11</ColSpan>
 											</CellContents>
 										</TablixCell>
+										<TablixCell />
+										<TablixCell />
+										<TablixCell />
+										<TablixCell />
 										<TablixCell />
 										<TablixCell />
 										<TablixCell />
@@ -1010,7 +1325,7 @@
 									<TablixCells>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Sub_Audit">
+												<Textbox Name="L_Sub_Audit">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -1044,9 +1359,13 @@
 														<PaddingBottom>2pt</PaddingBottom>
 													</Style>
 												</Textbox>
-												<ColSpan>7</ColSpan>
+												<ColSpan>11</ColSpan>
 											</CellContents>
 										</TablixCell>
+										<TablixCell />
+										<TablixCell />
+										<TablixCell />
+										<TablixCell />
 										<TablixCell />
 										<TablixCell />
 										<TablixCell />
@@ -1056,13 +1375,13 @@
 									</TablixCells>
 								</TablixRow>
 
-								<!-- 7. إجمالي العمليات (حركات الفترة فقط بدون الإفتتاحي) -->
+								<!-- 7. إجمالي العمليات بالمقابل المحلي (حركات الفترة فقط بدون الإفتتاحي) -->
 								<TablixRow>
 									<Height>0.65cm</Height>
 									<TablixCells>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Ops_Blank">
+												<Textbox Name="L_Ops_Blank">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -1088,7 +1407,7 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Ops_Credit">
+												<Textbox Name="L_Ops_Credit">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -1125,7 +1444,7 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Ops_Debit">
+												<Textbox Name="L_Ops_Debit">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -1162,14 +1481,14 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Ops_Label">
+												<Textbox Name="L_Ops_Label">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
 														<Paragraph>
 															<TextRuns>
 																<TextRun>
-																	<Value>="إجمالي العمليات (" &amp; First(Fields!Currency_Name.Value) &amp; ")"</Value>
+																	<Value>="إجمالي العمليات بالمقابل المحلي (" &amp; First(Fields!Currency_Name.Value) &amp; ")"</Value>
 																	<Style>
 																		<FontFamily>Arial</FontFamily>
 																		<FontSize>9pt</FontSize>
@@ -1195,22 +1514,26 @@
 														<PaddingRight>4pt</PaddingRight>
 													</Style>
 												</Textbox>
-												<ColSpan>4</ColSpan>
+												<ColSpan>8</ColSpan>
 											</CellContents>
 										</TablixCell>
+										<TablixCell />
+										<TablixCell />
+										<TablixCell />
+										<TablixCell />
 										<TablixCell />
 										<TablixCell />
 										<TablixCell />
 									</TablixCells>
 								</TablixRow>
 
-								<!-- 8. إجمالي الرصيد النهائي والتفقيط -->
+								<!-- 8. إجمالي الرصيد النهائي بالمقابل المحلي والتفقيط -->
 								<TablixRow>
 									<Height>0.68cm</Height>
 									<TablixCells>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Ftr_FinalBal">
+												<Textbox Name="L_Ftr_FinalBal">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -1247,7 +1570,7 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Ftr_Credit">
+												<Textbox Name="L_Ftr_Credit">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -1285,7 +1608,7 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Ftr_Debit">
+												<Textbox Name="L_Ftr_Debit">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
@@ -1323,14 +1646,14 @@
 										</TablixCell>
 										<TablixCell>
 											<CellContents>
-												<Textbox Name="P_Ftr_Tafqeet">
+												<Textbox Name="L_Ftr_Tafqeet">
 													<CanGrow>true</CanGrow>
 													<KeepTogether>true</KeepTogether>
 													<Paragraphs>
 														<Paragraph>
 															<TextRuns>
 																<TextRun>
-																	<Value>="إجمالي الرصيد (" &amp; First(Fields!Balance_Type_Text.Value) &amp; "): " &amp; First(Fields!Amount_In_Words.Value)</Value>
+																	<Value>="إجمالي الرصيد النهائي بالمقابل المحلي (" &amp; First(Fields!Balance_Type_Text.Value) &amp; "): " &amp; First(Fields!Amount_In_Words.Value)</Value>
 																	<Style>
 																		<FontFamily>Arial</FontFamily>
 																		<FontSize>8.5pt</FontSize>
@@ -1358,9 +1681,13 @@
 														<PaddingBottom>2pt</PaddingBottom>
 													</Style>
 												</Textbox>
-												<ColSpan>4</ColSpan>
+												<ColSpan>8</ColSpan>
 											</CellContents>
 										</TablixCell>
+										<TablixCell />
+										<TablixCell />
+										<TablixCell />
+										<TablixCell />
 										<TablixCell />
 										<TablixCell />
 										<TablixCell />
@@ -1375,6 +1702,10 @@
 										<Hidden>=Not First(Fields!Show_Running_Balance.Value, "Rpt_ExtendedAccountStatement")</Hidden>
 									</Visibility>
 								</TablixMember>
+								<TablixMember />
+								<TablixMember />
+								<TablixMember />
+								<TablixMember />
 								<TablixMember />
 								<TablixMember />
 								<TablixMember />
@@ -1452,18 +1783,18 @@
 						<DataSetName>Rpt_ExtendedAccountStatement</DataSetName>
 						<Top>0cm</Top>
 						<Left>0cm</Left>
-						<Height>4.97cm</Height>
-						<Width>18.7cm</Width>
+						<Height>4.99cm</Height>
+						<Width>27.5cm</Width>
 						<Style />
 					</Tablix>
 				</ReportItems>
-				<Height>5.0cm</Height>
+				<Height>5.02cm</Height>
 				<Style />
 			</Body>
-			<Width>18.7cm</Width>
+			<Width>27.5cm</Width>
 			<Page>
-				<PageHeight>29.7cm</PageHeight>
-				<PageWidth>21cm</PageWidth>
+				<PageHeight>21cm</PageHeight>
+				<PageWidth>29.7cm</PageWidth>
 				<LeftMargin>0cm</LeftMargin>
 				<RightMargin>0cm</RightMargin>
 				<TopMargin>0cm</TopMargin>
@@ -1474,5 +1805,5 @@
 	</ReportSections>
 	<ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
 	<rd:ReportUnitType>Cm</rd:ReportUnitType>
-	<rd:ReportID>d42a7e15-93c1-4a7b-8f10-6e2b9d4c3a01</rd:ReportID>
+	<rd:ReportID>f89c3b44-21e6-4d72-9c88-4a1f6e3b2d90</rd:ReportID>
 </Report>

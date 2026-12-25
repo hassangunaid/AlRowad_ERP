@@ -5,7 +5,7 @@ using System.Windows.Forms;
 using System.ComponentModel; // مطلوب لـ LicenseManager
 using AlRowad_ERP.Core;
 using AlRowad_ERP.UI.Engines;
-using System.Threading.Tasks;
+using AlRowad_ERP.UI.Infrastructure;
 
 namespace AlRowad_ERP.UI.Base
 {
@@ -132,13 +132,20 @@ namespace AlRowad_ERP.UI.Base
         {
             base.OnShown(e);
 
-            // 💡 حظر الكود أثناء التصميم لحماية المصمم المرئي
-            if (this.DesignMode || LicenseManager.UsageMode == LicenseUsageMode.Designtime) return;
+            if (this.DesignMode || LicenseManager.UsageMode == LicenseUsageMode.Designtime)
+                return;
 
-            this.Activate();       // تفعيل الشاشة
-            this.BringToFront();   // جلبها للأمام فوق الشاشة الرئيسية
+            try
+            {
+                var appIcon = SystemIconProvider.GetAppIcon();
+                if (appIcon != null)
+                    this.Icon = appIcon;
+            }
+            catch { }
+
+            this.Activate();
+            this.BringToFront();
         }
-
         protected void ClearFormFields(Control container = null)
         {
             if (container == null) container = this;
