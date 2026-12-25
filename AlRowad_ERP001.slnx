@@ -1,4 +1,5 @@
 <Solution>
   <Folder Name="/NewFolder1/" />
   <Project Path="AlRowad_ERP001.csproj" Id="e3b6d41d-8fba-4ad4-bdbf-c89602562368" />
+  <Project Path="AlRowad_ReportDesigner/AlRowad_ReportDesigner.csproj" Id="10bfc255-07fe-44d3-abad-46585eb40b5a" />
 </Solution>
