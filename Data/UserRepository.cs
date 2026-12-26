@@ -16,6 +16,22 @@ namespace AlRowad_ERP.Data
         public const int MinPasswordLength = 4;
 
         /// <summary>
+        /// استعلام البحث الموحّد لشاشة UniversalSearchForm (F9) دون كشف حقل Password_Hash.
+        /// </summary>
+        public string GetSearchQuery()
+        {
+            return $@"
+                SELECT User_ID AS [رقم المستخدم],
+                       Username AS [اسم المستخدم],
+                       ISNULL(Full_Name, N'') AS [الاسم الكامل],
+                       CASE WHEN Is_SuperAdmin = 1 THEN N'مدير نظام' ELSE N'مستخدم' END AS [الصلاحية],
+                       CASE WHEN Is_Active = 1 THEN N'نشط' ELSE N'معطّل' END AS [الحالة],
+                       CASE WHEN Password_Hash LIKE N'PBKDF2$%' THEN N'مشفر (PBKDF2)' ELSE N'غير مشفر (قديم)' END AS [حالة كلمة المرور]
+                FROM {SystemConstants.Tables.Users}
+                ORDER BY User_ID ASC";
+        }
+
+        /// <summary>
         /// جلب قائمة المستخدمين للعرض دون تمرير قيمة Password_Hash إلى طبقة الواجهة.
         /// </summary>
         public async Task<List<UserListItemDto>> GetAllUsersAsync()
