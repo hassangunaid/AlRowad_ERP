@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -394,6 +394,7 @@
     <Compile Include="Core\Engines\ReportEngine.cs" />
     <Compile Include="Core\Engines\JournalEngine.cs" />
     <Compile Include="Core\Security\FormMonitor.cs" />
+    <Compile Include="Core\Security\PasswordHasher.cs" />
     <Compile Include="Core\Helpers\CurrencyHelper.cs" />
     <Compile Include="Core\DatabaseHelper.cs" />
     <Compile Include="Data\AccountRepository.cs" />
@@ -461,11 +462,11 @@
     <Compile Include="UI\Forms\MainForm.Designer.cs">
       <DependentUpon>MainForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="UI\Forms\paymentvoucher.cs">
+    <Compile Include="UI\Forms\Paymentvoucher.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="UI\Forms\Paymentvoucher.Designer.cs">
-      <DependentUpon>paymentvoucher.cs</DependentUpon>
+      <DependentUpon>Paymentvoucher.cs</DependentUpon>
     </Compile>
     <Compile Include="UI\Forms\ReceiptVoucher.cs">
       <SubType>Form</SubType>
@@ -689,7 +690,7 @@
       <SubType>Designer</SubType>
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Forms\PaymentVoucher.resx">
-      <DependentUpon>paymentvoucher.cs</DependentUpon>
+      <DependentUpon>Paymentvoucher.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Forms\ReceiptVoucher.resx">
       <DependentUpon>ReceiptVoucher.cs</DependentUpon>

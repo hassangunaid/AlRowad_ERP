@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Helpers; // مسار DatabaseHelper
 using System;
 using System.Data.SqlClient;
@@ -15,7 +15,9 @@ namespace AlRowad_ERP.Data
         {
             // ملاحظة: نستخدم String Interpolation هنا لأسماء الجداول لأن SQL Parameters لا تدعم تمرير أسماء الجداول أو الأعمدة.
             // يجب التأكد من تمرير ثوابت (SystemConstants) لهذه الدالة وليس نصوصاً من إدخال المستخدم لمنع SQL Injection.
-            string query = $"SELECT ISNULL(MAX(CAST({columnName} AS INT)), 0) + 1 FROM {tableName} WHERE ISNUMERIC({columnName}) = 1";
+            string safeTable = DatabaseHelper.QuoteIdentifier(tableName);
+            string safeColumn = DatabaseHelper.QuoteIdentifier(columnName);
+            string query = $"SELECT ISNULL(MAX(CAST({safeColumn} AS INT)), 0) + 1 FROM {safeTable} WHERE ISNUMERIC({safeColumn}) = 1";
 
             object result = await DatabaseHelper.ExecuteScalarAsync(query);
 

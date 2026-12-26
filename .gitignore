@@ -1,4 +1,31 @@
+# Visual Studio & .NET Build Outputs
 bin/
 obj/
 packages/
 .vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.cache
+UpgradeLog*.htm
+_UpgradeReport_Files/
+publish/
+PublishScripts/
+*.publishproj
+*.pubxml.user
+
+# IDE & OS temporary files
+*.swp
+*.swo
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Project local backups & runtime logs
+*.bak
+*.bak_*
+*~
+SystemLogs/
+Reports/Templates/_Backup_*/
+Reports/Templates/_UserBackups/
