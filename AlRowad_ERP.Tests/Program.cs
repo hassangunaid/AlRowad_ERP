@@ -1,0 +1,260 @@
+using AlRowad_ERP.Core;
+using AlRowad_ERP.Core.Security;
+using AlRowad_ERP.Models;
+using AlRowad_ERP.Services;
+using System;
+using System.Collections.Generic;
+
+namespace AlRowad_ERP.Tests
+{
+    internal static class Program
+    {
+        private static int _passed = 0;
+        private static int _failed = 0;
+
+        private static int Main()
+        {
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+            Console.WriteLine("=== AlRowad_ERP Core Engine Unit Tests ===");
+
+            var tests = new List<(string Name, Action Body)>
+            {
+                // PasswordHasher tests
+                ("PasswordHasher: Hash & Verify valid password", TestPasswordHashAndVerify),
+                ("PasswordHasher: Single-char local password supported", TestPasswordSingleChar),
+                ("PasswordHasher: Wrong password rejected", TestPasswordWrongRejected),
+                ("PasswordHasher: Random salt produces distinct hashes", TestPasswordDistinctSalts),
+                ("PasswordHasher: Legacy plaintext accepted with needsRehash=true", TestPasswordLegacyUpgrade),
+                ("PasswordHasher: Lower iteration hash triggers needsRehash=true", TestPasswordLowIterationRehash),
+                ("PasswordHasher: Malformed hash safely rejected", TestPasswordMalformedRejected),
+
+                // CurrencyTafqeetHelper tests
+                ("Tafqeet: Zero returns صفر ريال", TestTafqeetZero),
+                ("Tafqeet: Whole number formatting", TestTafqeetWholeNumber),
+                ("Tafqeet: Fraction rounding overflow fixed (10.996 -> 11)", TestTafqeetRoundingOverflow),
+                ("Tafqeet: Tiny value rounding to zero (0.001 -> صفر)", TestTafqeetTinyRoundsToZero),
+                ("Tafqeet: Negative amount uses absolute value", TestTafqeetNegative),
+                ("Tafqeet: Thousands and millions", TestTafqeetLargeNumbers),
+
+                // MarketerLinePricingEngine tests
+                ("Pricing: NetQuantity clamps countDiscount cleanly", TestPricingNetQuantityClamp),
+                ("Pricing: CalculateFromUnitPrice applies percent deductions", TestPricingFromUnitPrice),
+                ("Pricing: CalculateFromGrossTotal preserves exact gross & 4-dec unit price", TestPricingFromGrossTotal),
+                ("Pricing: CalculateFromGrossTotal with zero netQty returns zeros", TestPricingFromGrossTotalZeroQty),
+                ("Pricing: CalculateFromNetAmount reverses percentage deductions accurately", TestPricingFromNetAmountReverse),
+                ("Pricing: RecalculateNetWithManualDeductions floors negative net at 0", TestPricingManualDeductionsFloor),
+                ("Pricing: IsFractionalLaffaPrice distinguishes exact vs repeating", TestPricingIsFractional),
+            };
+
+            foreach (var (name, body) in tests)
+            {
+                try
+                {
+                    body();
+                    _passed++;
+                    Console.WriteLine($"[PASS] {name}");
+                }
+                catch (Exception ex)
+                {
+                    _failed++;
+                    Console.WriteLine($"[FAIL] {name} -> {ex.Message}");
+                }
+            }
+
+            Console.WriteLine($"\nSummary: {_passed} passed, {_failed} failed.");
+            return _failed == 0 ? 0 : 1;
+        }
+
+        #region PasswordHasher Tests
+
+        private static void TestPasswordHashAndVerify()
+        {
+            string hash = PasswordHasher.HashPassword("AlRowad@2026");
+            AssertTrue(hash.StartsWith("PBKDF2$100000$", StringComparison.Ordinal), "Expected PBKDF2$100000$ prefix");
+            AssertTrue(hash.Length <= 255, "Hash must fit in NVARCHAR(255)");
+            AssertTrue(PasswordHasher.VerifyPassword("AlRowad@2026", hash, out bool needsRehash), "Verify should succeed");
+            AssertFalse(needsRehash, "Current hash should not require rehash");
+        }
+
+        private static void TestPasswordSingleChar()
+        {
+            string hash = PasswordHasher.HashPassword("1");
+            AssertTrue(PasswordHasher.VerifyPassword("1", hash, out bool needsRehash), "Single-char password must verify");
+            AssertFalse(needsRehash, "Should not require rehash");
+            AssertFalse(PasswordHasher.VerifyPassword("2", hash, out _), "Different single-char must fail");
+        }
+
+        private static void TestPasswordWrongRejected()
+        {
+            string hash = PasswordHasher.HashPassword("secret");
+            AssertFalse(PasswordHasher.VerifyPassword("wrong", hash, out bool needsRehash), "Wrong password must fail");
+            AssertFalse(needsRehash, "Failed verify must not trigger rehash");
+        }
+
+        private static void TestPasswordDistinctSalts()
+        {
+            string h1 = PasswordHasher.HashPassword("same");
+            string h2 = PasswordHasher.HashPassword("same");
+            AssertTrue(!string.Equals(h1, h2, StringComparison.Ordinal), "Distinct salts must produce different hashes");
+        }
+
+        private static void TestPasswordLegacyUpgrade()
+        {
+            AssertTrue(PasswordHasher.VerifyPassword("1", "1", out bool needsRehash), "Legacy plaintext match should succeed");
+            AssertTrue(needsRehash, "Legacy plaintext match must set needsRehash=true");
+            AssertFalse(PasswordHasher.VerifyPassword("2", "1", out bool wrongRehash), "Legacy mismatch must fail");
+            AssertFalse(wrongRehash, "Legacy mismatch must not trigger rehash");
+        }
+
+        private static void TestPasswordLowIterationRehash()
+        {
+            string oldHash = PasswordHasher.HashPassword("abc", 10000);
+            AssertTrue(PasswordHasher.VerifyPassword("abc", oldHash, out bool needsRehash), "Lower-iteration hash should verify");
+            AssertTrue(needsRehash, "Lower-iteration hash must set needsRehash=true");
+        }
+
+        private static void TestPasswordMalformedRejected()
+        {
+            AssertFalse(PasswordHasher.VerifyPassword("x", "PBKDF2$notanumber$bad$bad", out _), "Malformed PBKDF2 must fail");
+            AssertFalse(PasswordHasher.VerifyPassword("", "something", out _), "Empty password must fail");
+            AssertFalse(PasswordHasher.VerifyPassword("x", "", out _), "Empty stored hash must fail");
+        }
+
+        #endregion
+
+        #region CurrencyTafqeetHelper Tests
+
+        private static void TestTafqeetZero()
+        {
+            AssertEqual("صفر ريال", CurrencyTafqeetHelper.ConvertToWords(0m), "Zero amount");
+        }
+
+        private static void TestTafqeetWholeNumber()
+        {
+            AssertEqual("فقط مائة وخمسون ريال لا غير", CurrencyTafqeetHelper.ConvertToWords(150m), "150 riyals");
+        }
+
+        private static void TestTafqeetRoundingOverflow()
+        {
+            // Bug regression: previously produced "فقط عشرة ريال ومائة فلس لا غير"
+            AssertEqual("فقط أحد عشر ريال لا غير", CurrencyTafqeetHelper.ConvertToWords(10.996m), "10.996 rounds to 11");
+        }
+
+        private static void TestTafqeetTinyRoundsToZero()
+        {
+            AssertEqual("صفر ريال", CurrencyTafqeetHelper.ConvertToWords(0.001m), "0.001 rounds to zero");
+        }
+
+        private static void TestTafqeetNegative()
+        {
+            AssertEqual("فقط خمسة ريال وخمسون فلس لا غير", CurrencyTafqeetHelper.ConvertToWords(-5.50m), "Negative amount");
+        }
+
+        private static void TestTafqeetLargeNumbers()
+        {
+            string actual = CurrencyTafqeetHelper.ConvertToWords(1002000m);
+            AssertEqual("فقط مليون وألفان ريال لا غير", actual, "1,002,000 riyals");
+        }
+
+        #endregion
+
+        #region MarketerLinePricingEngine Tests
+
+        private static void TestPricingNetQuantityClamp()
+        {
+            decimal net = MarketerLinePricingEngine.CalculateNetQuantity(10m, 15m, out decimal clamped);
+            AssertEqual(10m, clamped, "Discount clamped to rawQty");
+            AssertEqual(0m, net, "Net quantity is 0");
+
+            decimal net2 = MarketerLinePricingEngine.CalculateNetQuantity(10m, -2m, out decimal clamped2);
+            AssertEqual(0m, clamped2, "Negative discount clamped to 0");
+            AssertEqual(10m, net2, "Net quantity stays 10");
+        }
+
+        private static void TestPricingFromUnitPrice()
+        {
+            var defaults = new AgencyDeductionDefaultsDto
+            {
+                AgencyDiscountType = "PERCENT",
+                AgencyDiscountValue = 5m,
+                ZakatType = "PERCENT",
+                ZakatValue = 2.5m
+            };
+
+            var r = MarketerLinePricingEngine.CalculateFromUnitPrice(10m, 2m, 100m, defaults);
+            AssertEqual(8m, r.NetQuantity, "NetQuantity");
+            AssertEqual(800m, r.GrossTotal, "GrossTotal");
+            AssertEqual(40m, r.AgencyDiscount, "Agency 5%");
+            AssertEqual(20m, r.ZakatAmount, "Zakat 2.5%");
+            AssertEqual(740m, r.NetAmount, "NetAmount");
+        }
+
+        private static void TestPricingFromGrossTotal()
+        {
+            var r = MarketerLinePricingEngine.CalculateFromGrossTotal(3m, 0m, 10000m, null);
+            AssertEqual(10000m, r.GrossTotal, "Exact gross preserved");
+            AssertEqual(3333.3333m, r.UnitPrice, "4-decimal unit price");
+            AssertTrue(r.IsLaffaFractional, "10000/3 is fractional");
+        }
+
+        private static void TestPricingFromGrossTotalZeroQty()
+        {
+            var r = MarketerLinePricingEngine.CalculateFromGrossTotal(5m, 5m, 1000m, null);
+            AssertEqual(0m, r.NetQuantity, "Zero netQty");
+            AssertEqual(0m, r.GrossTotal, "Zero gross");
+            AssertEqual(0m, r.UnitPrice, "Zero unit price");
+        }
+
+        private static void TestPricingFromNetAmountReverse()
+        {
+            var defaults = new AgencyDeductionDefaultsDto
+            {
+                AgencyDiscountType = "PERCENT",
+                AgencyDiscountValue = 5m,
+                ZakatType = "PERCENT",
+                ZakatValue = 5m
+            };
+
+            var r = MarketerLinePricingEngine.CalculateFromNetAmount(10m, 0m, 900m, 0m, 0m, true, defaults);
+            AssertEqual(900m, r.NetAmount, "Exact net preserved");
+            AssertEqual(1000m, r.GrossTotal, "Reversed gross = 1000");
+            AssertEqual(50m, r.AgencyDiscount, "Reversed agency = 50");
+            AssertEqual(50m, r.ZakatAmount, "Reversed zakat = 50");
+            AssertEqual(r.NetAmount, r.GrossTotal - r.AgencyDiscount - r.ZakatAmount, "Accounting identity holds");
+        }
+
+        private static void TestPricingManualDeductionsFloor()
+        {
+            var r = MarketerLinePricingEngine.RecalculateNetWithManualDeductions(1m, 0m, 100m, 100m, 80m, 50m);
+            AssertEqual(0m, r.NetAmount, "Net floored at 0");
+        }
+
+        private static void TestPricingIsFractional()
+        {
+            AssertFalse(MarketerLinePricingEngine.IsFractionalLaffaPrice(11000m, 4m), "11000/4=2750 exact");
+            AssertTrue(MarketerLinePricingEngine.IsFractionalLaffaPrice(10000m, 3m), "10000/3 repeating");
+        }
+
+        #endregion
+
+        #region Minimal Assert Helpers
+
+        private static void AssertTrue(bool condition, string message)
+        {
+            if (!condition) throw new InvalidOperationException("Assertion failed: " + message);
+        }
+
+        private static void AssertFalse(bool condition, string message)
+        {
+            if (condition) throw new InvalidOperationException("Assertion failed (expected false): " + message);
+        }
+
+        private static void AssertEqual<T>(T expected, T actual, string message)
+        {
+            if (!EqualityComparer<T>.Default.Equals(expected, actual))
+                throw new InvalidOperationException($"{message} | expected: '{expected}', actual: '{actual}'");
+        }
+
+        #endregion
+    }
+}
