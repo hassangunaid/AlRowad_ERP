@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.UI.Base;
 using System;
@@ -261,12 +261,18 @@ namespace AlRowad_ERP.Data
 
         public static DataTable GetDropdownData(string tableName, string idCol, string nameCol)
         {
-            return DatabaseHelper.GetTable($"SELECT {idCol}, {nameCol} FROM {tableName} ORDER BY {idCol}");
+            string safeTable = DatabaseHelper.QuoteIdentifier(tableName);
+            string safeId = DatabaseHelper.QuoteIdentifier(idCol);
+            string safeName = DatabaseHelper.QuoteIdentifier(nameCol);
+            return DatabaseHelper.GetTable($"SELECT {safeId}, {safeName} FROM {safeTable} ORDER BY {safeId}");
         }
 
         public static async Task<DataTable> GetDropdownDataAsync(string tableName, string idCol, string nameCol)
         {
-            return await DatabaseHelper.GetTableAsync($"SELECT {idCol}, {nameCol} FROM {tableName} ORDER BY {idCol}");
+            string safeTable = DatabaseHelper.QuoteIdentifier(tableName);
+            string safeId = DatabaseHelper.QuoteIdentifier(idCol);
+            string safeName = DatabaseHelper.QuoteIdentifier(nameCol);
+            return await DatabaseHelper.GetTableAsync($"SELECT {safeId}, {safeName} FROM {safeTable} ORDER BY {safeId}");
         }
 
         private static string BuildAccountCurrenciesQuery(int level)

@@ -1,14 +1,19 @@
-﻿using System;
+using System;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace AlRowad_ERP.Core
 {
     public static class DatabaseHelper
     {
+        private static readonly object _logFileLock = new object();
+        private static readonly Regex SqlIdentifierSegmentPattern =
+            new Regex("^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.Compiled);
+
         #region إعدادات الاتصال الذكية (Environment-Aware)
         private static string GetConnectionString()
         {
@@ -35,6 +40,40 @@ namespace AlRowad_ERP.Core
 
             throw new System.InvalidOperationException("خطأ سيادي حرج: تعذر العثور على سلسلة اتصال بيئة الإنتاج (AlRowad_ERP_Prod)!");
 #endif
+        }
+
+        /// <summary>
+        /// إرجاع سلسلة الاتصال النشطة كاملة (دون فقدان بيانات المصادقة بعد فتح SqlConnection).
+        /// </summary>
+        public static string GetCurrentConnectionString()
+        {
+            return GetConnectionString();
+        }
+
+        /// <summary>
+        /// يتحقق من سلامة اسم جدول أو عمود SQL ويغلّفه بأقواس مربعة لمنع حقن SQL في الاستعلامات الديناميكية.
+        /// يدعم الأسماء البسيطة (Accounts) والمؤهلة بمخطط (dbo.Accounts).
+        /// </summary>
+        internal static string QuoteIdentifier(string identifier)
+        {
+            if (string.IsNullOrWhiteSpace(identifier))
+                throw new ArgumentException("معرّف SQL لا يمكن أن يكون فارغاً.", nameof(identifier));
+
+            string trimmed = identifier.Trim();
+            string[] parts = trimmed.Split('.');
+            if (parts.Length == 0 || parts.Length > 3)
+                throw new ArgumentException($"معرّف SQL غير صالح: {identifier}", nameof(identifier));
+
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string part = parts[i];
+                if (!SqlIdentifierSegmentPattern.IsMatch(part))
+                    throw new ArgumentException($"معرّف SQL يحتوي على محارف غير مسموحة: {identifier}", nameof(identifier));
+
+                parts[i] = "[" + part + "]";
+            }
+
+            return string.Join(".", parts);
         }
 
         public static string GetCurrentEnvironmentName()
@@ -344,7 +383,10 @@ namespace AlRowad_ERP.Core
                                         $"Fallback Error (DB Fail): {fallbackEx.Message}\n" +
                                         new string('-', 50) + "\n";
 
-                    File.AppendAllText(logFilePath, logMessage);
+                    lock (_logFileLock)
+                    {
+                        File.AppendAllText(logFilePath, logMessage);
+                    }
                 }
                 catch
                 {

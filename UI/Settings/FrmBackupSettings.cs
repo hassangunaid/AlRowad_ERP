@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Data;
 using System.Data.SqlClient;
 using System.IO;
@@ -227,24 +227,21 @@ namespace AlRowad_ERP.UI.Forms.Settings
                 ShowLoading();
                 btnBackupNow.Enabled = false;
 
-                using (var conn = await DatabaseHelper.GetConnectionAsync())
+                bool completed = await BackupEngine.ExecuteBackupAsync(
+                    DatabaseHelper.GetCurrentConnectionString(),
+                    txt_BackupPath.Text.Trim(),
+                    (int)numMaxFiles.Value,
+                    chkCloudBackup.Checked,
+                    txt_CloudPath.Text.Trim());
+
+                if (completed)
                 {
-                    bool completed = await BackupEngine.ExecuteBackupAsync(
-                        conn.ConnectionString,
-                        txt_BackupPath.Text,
-                        (int)numMaxFiles.Value,
-                        chkCloudBackup.Checked,
-                        txt_CloudPath.Text);
+                    string updateQuery = "UPDATE System_Backup_Settings SET Last_Backup_Date = GETDATE() WHERE Setting_Id = @Id";
+                    SqlParameter[] parameters = { new SqlParameter("@Id", _currentSettingId) };
+                    await DatabaseHelper.ExecuteNonQueryAsync(updateQuery, parameters);
 
-                    if (completed)
-                    {
-                        string updateQuery = "UPDATE System_Backup_Settings SET Last_Backup_Date = GETDATE() WHERE Setting_Id = @Id";
-                        SqlParameter[] parameters = { new SqlParameter("@Id", _currentSettingId) };
-                        await DatabaseHelper.ExecuteNonQueryAsync(updateQuery, parameters);
-
-                        lblLastBackup.Text = $"آخر عملية نسخ: {DateTime.Now:yyyy-MM-dd HH:mm}";
-                        MessageBox.Show("اكتملت عملية النسخ الاحتياطي والمزامنة السحابية بنجاح.", "إشعار نظام", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    }
+                    lblLastBackup.Text = $"آخر عملية نسخ: {DateTime.Now:yyyy-MM-dd HH:mm}";
+                    MessageBox.Show("اكتملت عملية النسخ الاحتياطي والمزامنة السحابية بنجاح.", "إشعار نظام", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
             }
             catch (Exception ex)

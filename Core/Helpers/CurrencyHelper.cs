@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Data;
 using System.Data.SqlClient;
 using System.Windows.Forms;
@@ -84,7 +84,7 @@ namespace AlRowad_ERP.Core
             }
             catch (Exception ex)
             {
-                // تسجيل الخطأ مستقبلاً
+                DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "CurrencyHelper_GetFreezeStatus");
             }
 
             // الإغلاق الأمني (Fail-Safe): إذا فشل الاستعلام، نعتبر العملة مجمدة للجميع لحماية النظام

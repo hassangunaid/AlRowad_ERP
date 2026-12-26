@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Controls;
+using AlRowad_ERP.Controls;
 using AlRowad_ERP.HelpForms;
 using System;
 using System.Collections.Generic;
@@ -214,7 +214,9 @@ namespace AlRowad_ERP.UI.Base
             if (controls.Length == 0) return null;
 
             string dbColumnName = GetDbColumnName(controls[0]);
-            string query = $"SELECT * FROM {MainTableName} WHERE {dbColumnName} = @ID";
+            string safeTable = DatabaseHelper.QuoteIdentifier(MainTableName);
+            string safeColumn = DatabaseHelper.QuoteIdentifier(dbColumnName);
+            string query = $"SELECT * FROM {safeTable} WHERE {safeColumn} = @ID";
             SqlParameter[] p = { new SqlParameter("@ID", recordId) };
 
             return await DatabaseHelper.GetTableAsync(query, p);
@@ -242,7 +244,9 @@ namespace AlRowad_ERP.UI.Base
 
         protected async Task<bool> IsRecordUsedInTableAsync(string tableName, string columnName, object idValue)
         {
-            string query = $"SELECT COUNT(1) FROM {tableName} WHERE {columnName} = @ID";
+            string safeTable = DatabaseHelper.QuoteIdentifier(tableName);
+            string safeColumn = DatabaseHelper.QuoteIdentifier(columnName);
+            string query = $"SELECT COUNT(1) FROM {safeTable} WHERE {safeColumn} = @ID";
             SqlParameter[] p = { new SqlParameter("@ID", idValue) };
             object result = await DatabaseHelper.ExecuteScalarAsync(query, p);
             return (result != null ? Convert.ToInt32(result) : 0) > 0;

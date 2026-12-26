@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
@@ -26,6 +27,7 @@ namespace AlRowad_ERP.Core
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             Application.ThreadException += new System.Threading.ThreadExceptionEventHandler(Application_ThreadException);
             AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler(CurrentDomain_UnhandledException);
+            TaskScheduler.UnobservedTaskException += TaskScheduler_UnobservedTaskException;
 
             // =========================================================
             // 2. منع ارتداد النوافذ واهتزاز الحجم في شاشات ويندوز الحديثة
@@ -124,6 +126,19 @@ namespace AlRowad_ERP.Core
         {
             Exception ex = e.ExceptionObject as Exception;
             HandleSystemException(ex, "Non_UI_Thread");
+        }
+
+        static void TaskScheduler_UnobservedTaskException(object sender, UnobservedTaskExceptionEventArgs e)
+        {
+            try
+            {
+                DatabaseHelper.LogSystemError(e.Exception?.Message, e.Exception?.StackTrace, "Unobserved_Task");
+            }
+            catch
+            {
+                // منع أي خطأ مزدوج أثناء تسجيل استثناء خلفي
+            }
+            e.SetObserved();
         }
 
         static void HandleSystemException(Exception ex, string threadType)
