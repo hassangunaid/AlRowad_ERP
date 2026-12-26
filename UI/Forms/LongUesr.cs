@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Entities;
 using AlRowad_ERP.Data;
@@ -342,6 +342,7 @@ namespace AlRowad_ERP.Forms
                     SaveRememberedSettings();
                     UserSession.SetSession(loggedInUser);
                     SystemConstants.CurrentUser = loggedInUser;
+                    await new SystemSettingsRepository().LoadIntoHelperAsync();
                     this.DialogResult = DialogResult.OK;
                     this.Close();
                 }

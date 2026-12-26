@@ -27,13 +27,15 @@ namespace AlRowad_ERP.Forms
             System.Windows.Forms.TreeNode treeNode4 = new System.Windows.Forms.TreeNode("بيانات المؤسسة");
             System.Windows.Forms.TreeNode treeNode5 = new System.Windows.Forms.TreeNode("النسخ الاحتياطي");
             System.Windows.Forms.TreeNode treeNodeUsers = new System.Windows.Forms.TreeNode("بيانات المستخدمين");
+            System.Windows.Forms.TreeNode treeNodeModuleSettings = new System.Windows.Forms.TreeNode("متغيرات الإدارات والأرقام");
             System.Windows.Forms.TreeNode treeNode6 = new System.Windows.Forms.TreeNode("إدارة النظام", new System.Windows.Forms.TreeNode[] {
             treeNode1,
             treeNode2,
             treeNode3,
             treeNode4,
             treeNode5,
-            treeNodeUsers});
+            treeNodeUsers,
+            treeNodeModuleSettings});
             System.Windows.Forms.TreeNode treeNode7 = new System.Windows.Forms.TreeNode("الأرصدة الافتتاحية");
             System.Windows.Forms.TreeNode treeNode8 = new System.Windows.Forms.TreeNode("دليل الحسابات");
             System.Windows.Forms.TreeNode treeNode9 = new System.Windows.Forms.TreeNode("بيانات العملاء");
@@ -128,6 +130,9 @@ namespace AlRowad_ERP.Forms
             treeNodeUsers.Name = "Frm_Users";
             treeNodeUsers.Tag = "Frm_Users";
             treeNodeUsers.Text = "بيانات المستخدمين";
+            treeNodeModuleSettings.Name = "Frm_ModuleSettings";
+            treeNodeModuleSettings.Tag = "Frm_ModuleSettings";
+            treeNodeModuleSettings.Text = "متغيرات الإدارات والأرقام";
             treeNode6.Name = "sec_SysAdmin";
             treeNode6.Text = "إدارة النظام";
             treeNode7.Name = "Frm_OpeningBalances";

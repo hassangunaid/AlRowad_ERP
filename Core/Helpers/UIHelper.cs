@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows.Forms;
 using AlRowad_ERP.Core;
 
@@ -20,27 +20,8 @@ namespace AlRowad_ERP.Core
             // حماية من الأخطاء إذا لم يكن العمود موجوداً
             if (grid.Columns[columnName] == null) return;
 
-            int decimals = 2; // القيمة الافتراضية
-
-            // قراءة الخانات من الذاكرة المركزية للإعدادات
-            switch (category)
-            {
-                case NumericCategory.AccountingAmount:
-                    decimals = SystemSettingsHelper.AccountingDecimals;
-                    break;
-                case NumericCategory.ExchangeRate:
-                    decimals = SystemSettingsHelper.ExchangeRateDecimals;
-                    break;
-                case NumericCategory.InventoryPrice:
-                    decimals = SystemSettingsHelper.PriceDecimals;
-                    break;
-                case NumericCategory.InventoryQuantity:
-                    decimals = SystemSettingsHelper.QuantityDecimals;
-                    break;
-            }
-
-            // تطبيق الدستور المرئي على العمود
-            grid.Columns[columnName].DefaultCellStyle.Format = "N" + decimals;
+            // تطبيق الدستور المرئي على العمود من الذاكرة المركزية للإعدادات
+            grid.Columns[columnName].DefaultCellStyle.Format = SystemSettingsHelper.GetGridFormat(category);
             grid.Columns[columnName].ValueType = typeof(decimal); // إجبار الجريد على التعامل مع القيمة كرقم
 
             // محاذاة الأرقام للوسط أو اليسار (حسب المعيار المحاسبي المفضل)
