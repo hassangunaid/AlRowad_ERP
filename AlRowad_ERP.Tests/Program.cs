@@ -44,6 +44,14 @@ namespace AlRowad_ERP.Tests
                 ("Pricing: CalculateFromNetAmount reverses percentage deductions accurately", TestPricingFromNetAmountReverse),
                 ("Pricing: RecalculateNetWithManualDeductions floors negative net at 0", TestPricingManualDeductionsFloor),
                 ("Pricing: IsFractionalLaffaPrice distinguishes exact vs repeating", TestPricingIsFractional),
+
+                // SystemSettingsHelper & ScreenPermissionAttribute tests
+                ("Settings: ClampDecimals enforces 0..6 range", TestSettingsClamp),
+                ("Settings: GetFormatString & GetGridFormat for 0, 2, 4 decimals", TestSettingsFormatStrings),
+                ("Settings: ApplySettings updates all module decimal categories safely", TestSettingsApply),
+                ("Settings: ApplySettings ignores invalid text and keeps fallback", TestSettingsApplyInvalidIgnored),
+                ("Settings: Round & Format honor category decimal precision", TestSettingsRoundAndFormat),
+                ("Permissions: ScreenPermissionAttribute stores module, name, and sort order", TestScreenPermissionAttribute),
             };
 
             foreach (var (name, body) in tests)
@@ -233,6 +241,89 @@ namespace AlRowad_ERP.Tests
         {
             AssertFalse(MarketerLinePricingEngine.IsFractionalLaffaPrice(11000m, 4m), "11000/4=2750 exact");
             AssertTrue(MarketerLinePricingEngine.IsFractionalLaffaPrice(10000m, 3m), "10000/3 repeating");
+        }
+
+        #endregion
+
+        #region SystemSettingsHelper & ScreenPermissionAttribute Tests
+
+        private static void TestSettingsClamp()
+        {
+            AssertEqual(0, SystemSettingsHelper.ClampDecimals(-5), "Negative clamps to 0");
+            AssertEqual(0, SystemSettingsHelper.ClampDecimals(0), "0 stays 0");
+            AssertEqual(3, SystemSettingsHelper.ClampDecimals(3), "3 stays 3");
+            AssertEqual(6, SystemSettingsHelper.ClampDecimals(12), "Above 6 clamps to 6");
+        }
+
+        private static void TestSettingsFormatStrings()
+        {
+            SystemSettingsHelper.ResetDefaults();
+            AssertEqual("#,##0", SystemSettingsHelper.GetFormatString(0), "0 decimals format");
+            AssertEqual("#,##0.00", SystemSettingsHelper.GetFormatString(2), "2 decimals format");
+            AssertEqual("#,##0.0000", SystemSettingsHelper.GetFormatString(4), "4 decimals format");
+            AssertEqual("N2", SystemSettingsHelper.GetGridFormat(NumericCategory.AccountingAmount), "Accounting grid format");
+            AssertEqual("N4", SystemSettingsHelper.GetGridFormat(NumericCategory.ExchangeRate), "Exchange rate grid format");
+        }
+
+        private static void TestSettingsApply()
+        {
+            SystemSettingsHelper.ResetDefaults();
+            SystemSettingsHelper.ApplySettings(new Dictionary<string, string>
+            {
+                [SystemSettingKeys.AccountingDecimals] = "3",
+                [SystemSettingKeys.ExchangeRateDecimals] = "5",
+                [SystemSettingKeys.SalesPriceDecimals] = "0",
+                [SystemSettingKeys.SalesQuantityDecimals] = "4",
+                [SystemSettingKeys.SalesDiscountDecimals] = "1",
+                [SystemSettingKeys.InventoryPriceDecimals] = "9", // clamps to 6
+                [SystemSettingKeys.InventoryQuantityDecimals] = "-2" // clamps to 0
+            });
+
+            AssertEqual(3, SystemSettingsHelper.GetDecimals(NumericCategory.AccountingAmount), "Accounting=3");
+            AssertEqual(5, SystemSettingsHelper.GetDecimals(NumericCategory.ExchangeRate), "ExchangeRate=5");
+            AssertEqual(0, SystemSettingsHelper.GetDecimals(NumericCategory.SalesPrice), "SalesPrice=0");
+            AssertEqual(4, SystemSettingsHelper.GetDecimals(NumericCategory.SalesQuantity), "SalesQty=4");
+            AssertEqual(1, SystemSettingsHelper.GetDecimals(NumericCategory.DiscountPercent), "Discount=1");
+            AssertEqual(6, SystemSettingsHelper.GetDecimals(NumericCategory.InventoryPrice), "InvPrice clamped to 6");
+            AssertEqual(0, SystemSettingsHelper.GetDecimals(NumericCategory.InventoryQuantity), "InvQty clamped to 0");
+            SystemSettingsHelper.ResetDefaults();
+        }
+
+        private static void TestSettingsApplyInvalidIgnored()
+        {
+            SystemSettingsHelper.ResetDefaults();
+            SystemSettingsHelper.ApplySettings(new Dictionary<string, string>
+            {
+                [SystemSettingKeys.AccountingDecimals] = "abc",
+                [SystemSettingKeys.SalesPriceDecimals] = ""
+            });
+            AssertEqual(2, SystemSettingsHelper.AccountingDecimals, "Invalid text keeps fallback");
+            AssertEqual(2, SystemSettingsHelper.SalesPriceDecimals, "Empty text keeps fallback");
+        }
+
+        private static void TestSettingsRoundAndFormat()
+        {
+            SystemSettingsHelper.ResetDefaults();
+            SystemSettingsHelper.AccountingDecimals = 3;
+            AssertEqual(123.457m, SystemSettingsHelper.Round(123.4565m, NumericCategory.AccountingAmount), "AwayFromZero round to 3");
+            AssertEqual("1,250.000", SystemSettingsHelper.Format(1250m, NumericCategory.AccountingAmount), "Format 3 decimals");
+
+            SystemSettingsHelper.AccountingDecimals = 0;
+            AssertEqual("1,251", SystemSettingsHelper.Format(1250.6m, NumericCategory.AccountingAmount), "Format 0 decimals");
+            SystemSettingsHelper.ResetDefaults();
+        }
+
+        private static void TestScreenPermissionAttribute()
+        {
+            var attr = new ScreenPermissionAttribute("إدارة النظام", "بيانات المستخدمين")
+            {
+                SortOrder = 60,
+                CustomCode = "Frm_Users"
+            };
+            AssertEqual("إدارة النظام", attr.ModuleName, "ModuleName");
+            AssertEqual("بيانات المستخدمين", attr.DisplayName, "DisplayName");
+            AssertEqual(60, attr.SortOrder, "SortOrder");
+            AssertEqual("Frm_Users", attr.CustomCode, "CustomCode");
         }
 
         #endregion

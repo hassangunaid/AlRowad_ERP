@@ -1,6 +1,7 @@
 using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
+using AlRowad_ERP.Core.Security;
 using AlRowad_ERP.Data;
 using AlRowad_ERP.HelpForms;
 using AlRowad_ERP.Models;
@@ -21,6 +22,7 @@ namespace AlRowad_ERP.UI.Settings
     /// التصميم مفصول بالكامل في Frm_Users.Designer.cs وتستخدم شريط الأدوات الموحد AlRowadToolBar
     /// المربوط تلقائياً بالأب BaseEntryForm، دون أي SQL أو DataTable/DataRow داخل الواجهة.
     /// </summary>
+    [ScreenPermission("إدارة النظام", "بيانات المستخدمين", SortOrder = 60)]
     public partial class Frm_Users : BaseEntryForm
     {
         private const string MaskedPasswordPlaceholder = "••••••••";

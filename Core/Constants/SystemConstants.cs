@@ -64,6 +64,9 @@ namespace AlRowad_ERP.Core.Constants
             public const string Currency_Rates_History = "Currency_Rates_History";
             public const string Customers = "Customers";
             public const string Users = "Users";
+            public const string System_Settings = "System_Settings";
+            public const string Permissions = "Permissions";
+            public const string User_Permissions = "User_Permissions";
 
         }
 

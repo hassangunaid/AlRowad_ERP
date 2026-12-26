@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.Windows.Forms;
 using AlRowad_ERP.Core;
@@ -58,25 +58,7 @@ namespace AlRowad_ERP.UI.Controls
                 this.Text = "0";
             }
 
-            // جلب عدد الخانات من إعدادات النظام بناءً على نوع الحقل
-            int decimals = 2;
-            switch (FormatCategory)
-            {
-                case NumericCategory.AccountingAmount:
-                    decimals = SystemSettingsHelper.AccountingDecimals;
-                    break;
-                case NumericCategory.ExchangeRate:
-                    decimals = SystemSettingsHelper.ExchangeRateDecimals;
-                    break;
-                case NumericCategory.InventoryPrice:
-                    decimals = SystemSettingsHelper.PriceDecimals;
-                    break;
-                case NumericCategory.InventoryQuantity:
-                    decimals = SystemSettingsHelper.QuantityDecimals;
-                    break;
-            }
-
-            string formatString = "N" + decimals;
+            string formatString = SystemSettingsHelper.GetGridFormat(FormatCategory);
 
             if (decimal.TryParse(this.Text, out decimal parsedValue))
             {

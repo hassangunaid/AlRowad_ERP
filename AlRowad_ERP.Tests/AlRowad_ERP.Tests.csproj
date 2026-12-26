@@ -10,7 +10,9 @@
   <ItemGroup>
     <!-- ربط مباشر بملفات المحركات الأساسية الصافية دون تكرار الكود -->
     <Compile Include="..\Core\Security\PasswordHasher.cs" Link="Linked\PasswordHasher.cs" />
+    <Compile Include="..\Core\Security\ScreenPermissionAttribute.cs" Link="Linked\ScreenPermissionAttribute.cs" />
     <Compile Include="..\Core\CurrencyTafqeetHelper.cs" Link="Linked\CurrencyTafqeetHelper.cs" />
+    <Compile Include="..\Core\Helpers\SystemSettingsHelper.cs" Link="Linked\SystemSettingsHelper.cs" />
     <Compile Include="..\Models\AgentModules\AgencyDeductionDefaultsDto.cs" Link="Linked\AgencyDeductionDefaultsDto.cs" />
     <Compile Include="..\Services\MarketerLinePricingEngine.cs" Link="Linked\MarketerLinePricingEngine.cs" />
   </ItemGroup>
