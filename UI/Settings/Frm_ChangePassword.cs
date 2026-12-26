@@ -64,11 +64,10 @@ namespace AlRowad_ERP.UI.Settings
 
             if (NewPassword.Length < UserRepository.MinPasswordLength)
             {
-                MessageBox.Show(
-                    $"كلمة المرور الجديدة يجب ألا تقل عن {UserRepository.MinPasswordLength} أحرف/أرقام.",
-                    "تنبيه",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
+                string msg = UserRepository.MinPasswordLength == 1
+                    ? "يرجى إدخال كلمة المرور الجديدة (حرف أو رقم واحد على الأقل)."
+                    : $"كلمة المرور الجديدة يجب ألا تقل عن {UserRepository.MinPasswordLength} أحرف/أرقام.";
+                MessageBox.Show(msg, "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 txtNewPassword.Focus();
                 return;
             }

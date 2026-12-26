@@ -23,11 +23,15 @@ namespace AlRowad_ERP.UI.Settings
     /// </summary>
     public partial class Frm_Users : BaseEntryForm
     {
+        private const string MaskedPasswordPlaceholder = "••••••••";
+
         private readonly UserRepository _userRepo = new UserRepository();
 
         private List<UserListItemDto> _users = new List<UserListItemDto>();
         private UserListItemDto _selectedUser;
         private bool _isLoadingGrid = false;
+        private bool _isPasswordDirty = false;
+        private bool _suppressPasswordDirty = false;
 
         private bool IsInDesignMode =>
             LicenseManager.UsageMode == LicenseUsageMode.Designtime || this.DesignMode;
@@ -124,6 +128,26 @@ namespace AlRowad_ERP.UI.Settings
             }
         }
 
+        private void SetPasswordFieldsMasked(bool showMaskedPlaceholder)
+        {
+            _suppressPasswordDirty = true;
+            try
+            {
+                chkShowPassword.Checked = false;
+                txtPassword.UseSystemPasswordChar = true;
+                txtConfirmPassword.UseSystemPasswordChar = true;
+
+                string value = showMaskedPlaceholder ? MaskedPasswordPlaceholder : string.Empty;
+                txtPassword.Text = value;
+                txtConfirmPassword.Text = value;
+                _isPasswordDirty = false;
+            }
+            finally
+            {
+                _suppressPasswordDirty = false;
+            }
+        }
+
         private void DisplayUser(UserListItemDto user)
         {
             _selectedUser = user;
@@ -136,8 +160,8 @@ namespace AlRowad_ERP.UI.Settings
             txt_UserId.Text = user.UserId.ToString();
             txtUsername.Text = user.Username;
             txtFullName.Text = user.FullName;
-            txtPassword.Clear();
-            txtConfirmPassword.Clear();
+            // عرض قناع ثابت في حقل كلمة المرور فقط دون تحميل أي كلمة مرور أو بصمة إلى الواجهة
+            SetPasswordFieldsMasked(true);
             chkIsActive.Checked = user.IsActive;
             chkIsSuperAdmin.Checked = user.IsSuperAdmin;
 
@@ -156,8 +180,7 @@ namespace AlRowad_ERP.UI.Settings
             txt_UserId.Clear();
             txtUsername.Clear();
             txtFullName.Clear();
-            txtPassword.Clear();
-            txtConfirmPassword.Clear();
+            SetPasswordFieldsMasked(false);
             chkIsActive.Checked = true;
             chkIsSuperAdmin.Checked = false;
             lblEncryptionBadge.Text = "ستُشفّر تلقائياً (PBKDF2)";
@@ -192,7 +215,7 @@ namespace AlRowad_ERP.UI.Settings
             txtFullName.ReadOnly = !isEditing || !isAdmin;
             txtPassword.ReadOnly = !isEditing || !isAdmin;
             txtConfirmPassword.ReadOnly = !isEditing || !isAdmin;
-            chkShowPassword.Enabled = isEditing;
+            chkShowPassword.Enabled = isEditing && isAdmin && (CurrentMode == FormMode.New || _isPasswordDirty);
             chkIsActive.Enabled = isEditing && isAdmin;
             chkIsSuperAdmin.Enabled = isEditing && isAdmin;
 
@@ -202,8 +225,8 @@ namespace AlRowad_ERP.UI.Settings
             btnRefresh.Enabled = !isEditing;
 
             lblPasswordHint.Text = CurrentMode == FormMode.New
-                ? $"كلمة المرور إلزامية (لا تقل عن {UserRepository.MinPasswordLength} أحرف/أرقام) وتُخزَّن مشفرة."
-                : "عند التعديل: اترك حقول كلمة المرور فارغة للإبقاء على الحالية.";
+                ? "كلمة المرور إلزامية (حرف أو رقم واحد على الأقل) وتُشفّر تلقائياً."
+                : "عند التعديل: اترك القناع كما هو للإبقاء على كلمة المرور الحالية، أو استبدله (حرف أو رقم واحد على الأقل).";
 
             // ضبط صلاحيات أزرار شريط الأدوات الموحّد AlRowadToolBar حسب نوع المستخدم والقيود الرقابية
             if (MainToolBar != null)
@@ -226,6 +249,24 @@ namespace AlRowad_ERP.UI.Settings
         #endregion
 
         #region أحداث الواجهة
+
+        private void TxtPassword_TextChanged(object sender, EventArgs e)
+        {
+            if (_suppressPasswordDirty) return;
+            if (CurrentMode != FormMode.Edit && CurrentMode != FormMode.New) return;
+
+            if (CurrentMode == FormMode.Edit && !_isPasswordDirty)
+            {
+                _isPasswordDirty = true;
+                chkShowPassword.Enabled = ActiveUser != null && ActiveUser.IsSuperAdmin;
+
+                // تفريغ حقل التأكيد تلقائياً عند بدء تعديل كلمة المرور لأول مرة
+                if (txtConfirmPassword.Text == MaskedPasswordPlaceholder)
+                {
+                    txtConfirmPassword.Clear();
+                }
+            }
+        }
 
         private void ChkShowPassword_CheckedChanged(object sender, EventArgs e)
         {
@@ -311,8 +352,7 @@ namespace AlRowad_ERP.UI.Settings
             if (!await TryAcquireEditLockAsync())
                 return;
 
-            txtPassword.Clear();
-            txtConfirmPassword.Clear();
+            SetPasswordFieldsMasked(true);
             ChangeFormMode(FormMode.Edit);
             txtFullName.Focus();
         }
@@ -376,18 +416,27 @@ namespace AlRowad_ERP.UI.Settings
             string pwd = txtPassword.Text ?? string.Empty;
             string confirm = txtConfirmPassword.Text ?? string.Empty;
 
-            if (CurrentMode == FormMode.New && pwd.Length < UserRepository.MinPasswordLength)
-            {
-                MessageBox.Show($"كلمة المرور مطلوبة ويجب ألا تقل عن {UserRepository.MinPasswordLength} أحرف/أرقام.", "التحقق من البيانات", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txtPassword.Focus();
-                return false;
-            }
-
-            if (pwd.Length > 0)
+            if (CurrentMode == FormMode.New)
             {
                 if (pwd.Length < UserRepository.MinPasswordLength)
                 {
-                    MessageBox.Show($"كلمة المرور الجديدة يجب ألا تقل عن {UserRepository.MinPasswordLength} أحرف/أرقام.", "التحقق من البيانات", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show("يرجى إدخال كلمة المرور (حرف أو رقم واحد على الأقل).", "التحقق من البيانات", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txtPassword.Focus();
+                    return false;
+                }
+
+                if (!string.Equals(pwd, confirm, StringComparison.Ordinal))
+                {
+                    MessageBox.Show("كلمتا المرور غير متطابقتين.", "التحقق من البيانات", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txtConfirmPassword.Focus();
+                    return false;
+                }
+            }
+            else if (CurrentMode == FormMode.Edit && _isPasswordDirty && pwd.Length > 0)
+            {
+                if (pwd.Length < UserRepository.MinPasswordLength)
+                {
+                    MessageBox.Show("كلمة المرور الجديدة يجب أن تتكون من حرف أو رقم واحد على الأقل.", "التحقق من البيانات", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     txtPassword.Focus();
                     return false;
                 }
@@ -406,12 +455,16 @@ namespace AlRowad_ERP.UI.Settings
         protected override async Task<bool> ExecuteSaveToDatabaseAsync(SqlTransaction transaction)
         {
             bool isNew = CurrentMode == FormMode.New;
+            string passwordToSave = isNew
+                ? (txtPassword.Text ?? string.Empty)
+                : ((_isPasswordDirty && !string.IsNullOrEmpty(txtPassword.Text)) ? txtPassword.Text : string.Empty);
+
             var model = new UserSaveModel
             {
                 UserId = isNew ? 0 : (_selectedUser?.UserId ?? 0),
                 Username = txtUsername.Text.Trim(),
                 FullName = txtFullName.Text.Trim(),
-                NewPassword = txtPassword.Text ?? string.Empty,
+                NewPassword = passwordToSave,
                 IsActive = chkIsActive.Checked,
                 IsSuperAdmin = chkIsSuperAdmin.Checked,
                 ActorUserId = GetEffectiveUserId(),
@@ -421,8 +474,7 @@ namespace AlRowad_ERP.UI.Settings
             int savedId = await _userRepo.SaveUserAsync(model, isNew, transaction);
             txt_UserId.Text = savedId.ToString();
 
-            txtPassword.Clear();
-            txtConfirmPassword.Clear();
+            SetPasswordFieldsMasked(true);
             return true;
         }
 

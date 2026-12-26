@@ -292,6 +292,7 @@ namespace AlRowad_ERP.UI.Settings
             this.txtPassword.Size = new System.Drawing.Size(252, 26);
             this.txtPassword.TabIndex = 7;
             this.txtPassword.UseSystemPasswordChar = true;
+            this.txtPassword.TextChanged += new System.EventHandler(this.TxtPassword_TextChanged);
             // 
             // lblConfirmPassword
             // 
@@ -330,7 +331,7 @@ namespace AlRowad_ERP.UI.Settings
             this.lblPasswordHint.Name = "lblPasswordHint";
             this.lblPasswordHint.Size = new System.Drawing.Size(374, 34);
             this.lblPasswordHint.TabIndex = 11;
-            this.lblPasswordHint.Text = "عند التعديل: اترك حقول كلمة المرور فارغة للإبقاء على الحالية.";
+            this.lblPasswordHint.Text = "عند التعديل: اترك كلمة المرور كما هي للإبقاء على الحالية، أو غيّرها (حرف أو رقم واحد على الأقل).";
             // 
             // chkIsActive
             // 
