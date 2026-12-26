@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace AlRowad_ERP.Core
 {
@@ -16,12 +16,12 @@ namespace AlRowad_ERP.Core
         /// </summary>
         public static string ConvertToWords(decimal amount, string mainCurrency = "ريال", string subCurrency = "فلس")
         {
+            amount = Math.Round(Math.Abs(amount), 2, MidpointRounding.AwayFromZero);
             if (amount == 0)
                 return $"صفر {mainCurrency}";
 
-            amount = Math.Abs(amount);
             long integerPart = (long)Math.Truncate(amount);
-            int fractionPart = (int)Math.Round((amount - integerPart) * 100);
+            int fractionPart = (int)Math.Truncate((amount - integerPart) * 100m);
 
             string result = "";
 
