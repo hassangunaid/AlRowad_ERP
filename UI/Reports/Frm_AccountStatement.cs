@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data.Reports;
@@ -17,11 +17,14 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+using AlRowad_ERP.Core.Security;
+
 namespace AlRowad_ERP.UI.Reports
 {
     /// <summary>
     /// شاشة تقرير كشف الحساب (متعدد العملات والتبويبات) - النسخة النهائية المحصّنة
     /// </summary>
+    [ScreenPermission("إدارة الحسابات", "تقرير كشف حساب", SortOrder = 150)]
     public partial class Frm_AccountStatement : BaseEntryForm
     {
         private readonly ReportAccountRepository _reportRepo;
@@ -490,7 +493,7 @@ namespace AlRowad_ERP.UI.Reports
             if (allData == null || allData.Count == 0)
                 return;
 
-            string numFmt = SystemConstants.Formatting.DefaultCurrencyFormat;
+            string numFmt = SystemSettingsHelper.GetFormatString(NumericCategory.AccountingAmount);
             _tabCurrencies.SuspendLayout();
             try
             {
@@ -576,7 +579,7 @@ namespace AlRowad_ERP.UI.Reports
             grid.RowsDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
             grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
 
-            string numberFormat = SystemConstants.Formatting.DefaultCurrencyFormat;
+            string numberFormat = SystemSettingsHelper.GetFormatString(NumericCategory.AccountingAmount);
 
             if (grid.Columns["Trans_Date"] != null)
             {
@@ -707,7 +710,7 @@ namespace AlRowad_ERP.UI.Reports
                 return;
             }
 
-            string numFmt = SystemConstants.Formatting.DefaultCurrencyFormat;
+            string numFmt = SystemSettingsHelper.GetFormatString(NumericCategory.AccountingAmount);
             string printUser = SystemConstants.CurrentUser?.FullName ?? SystemConstants.CurrentUser?.Username ?? "System";
 
             try

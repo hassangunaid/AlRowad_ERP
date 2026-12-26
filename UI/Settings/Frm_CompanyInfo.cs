@@ -13,8 +13,11 @@ using System.Net.Mail;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+using AlRowad_ERP.Core.Security;
+
 namespace AlRowad_ERP.UI.Settings
 {
+    [ScreenPermission("إدارة النظام", "بيانات المؤسسة", SortOrder = 40)]
     public partial class Frm_CompanyInfo : BaseEntryForm
     {
         private readonly CompanyRepository _companyRepo;

@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Repositories;
 using AlRowad_ERP.Services.Reports;
@@ -334,7 +334,7 @@ namespace AlRowad_ERP.Reports.Form
             var companyInfo = await _companyRepo.GetCompanyInfoAsync();
             var allParams = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                ["NumberFormat"] = SystemConstants.Formatting.DefaultCurrencyFormat,
+                ["NumberFormat"] = SystemSettingsHelper.GetFormatString(NumericCategory.AccountingAmount),
                 ["CompanyNameAr"] = companyInfo?.Company_Name_Ar ?? string.Empty,
                 ["CompanyNameEn"] = companyInfo?.Company_Name_En ?? string.Empty,
                 ["CompanyActivityDesc"] = companyInfo?.Company_Activity_Desc ?? string.Empty,

@@ -214,12 +214,7 @@ namespace AlRowad_ERP.UI.Base
             if (controls.Length == 0) return null;
 
             string dbColumnName = GetDbColumnName(controls[0]);
-            string safeTable = DatabaseHelper.QuoteIdentifier(MainTableName);
-            string safeColumn = DatabaseHelper.QuoteIdentifier(dbColumnName);
-            string query = $"SELECT * FROM {safeTable} WHERE {safeColumn} = @ID";
-            SqlParameter[] p = { new SqlParameter("@ID", recordId) };
-
-            return await DatabaseHelper.GetTableAsync(query, p);
+            return await AlRowad_ERP.Data.SystemRepository.LoadRecordByIdAsync(MainTableName, dbColumnName, recordId);
         }
         #endregion
 
@@ -244,12 +239,7 @@ namespace AlRowad_ERP.UI.Base
 
         protected async Task<bool> IsRecordUsedInTableAsync(string tableName, string columnName, object idValue)
         {
-            string safeTable = DatabaseHelper.QuoteIdentifier(tableName);
-            string safeColumn = DatabaseHelper.QuoteIdentifier(columnName);
-            string query = $"SELECT COUNT(1) FROM {safeTable} WHERE {safeColumn} = @ID";
-            SqlParameter[] p = { new SqlParameter("@ID", idValue) };
-            object result = await DatabaseHelper.ExecuteScalarAsync(query, p);
-            return (result != null ? Convert.ToInt32(result) : 0) > 0;
+            return await AlRowad_ERP.Data.SystemRepository.IsRecordUsedInTableAsync(tableName, columnName, idValue);
         }
 
         protected virtual bool EnableCentralizedAuditLog => true;
@@ -858,10 +848,7 @@ namespace AlRowad_ERP.UI.Base
 
         protected bool IsPeriodClosed(DateTime transactionDate)
         {
-            string query = @"SELECT COUNT(1) FROM Financial_Periods WHERE Is_Closed = 1 AND @TxDate >= Start_Date AND @TxDate <= End_Date";
-            SqlParameter[] p = { new SqlParameter("@TxDate", SqlDbType.DateTime) { Value = transactionDate.Date } };
-            object result = DatabaseHelper.ExecuteScalar(query, p);
-            return (result != null ? Convert.ToInt32(result) : 0) > 0;
+            return AlRowad_ERP.Data.SystemRepository.IsPeriodClosed(transactionDate);
         }
 
         protected bool ValidateFinancialPeriodBeforeSave(DateTime transactionDate)

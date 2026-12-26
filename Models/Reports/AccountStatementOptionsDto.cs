@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace AlRowad_ERP.Models.Reports
 {
@@ -66,7 +66,8 @@ namespace AlRowad_ERP.Models.Reports
         public decimal? AmountFrom { get; set; }
         public decimal? AmountTo { get; set; }
 
-        // 6. الرقابة
+        // 6. الرقابة وخيارات العرض السريع
         public bool ShowAuditInfo { get; set; } = false;
+        public int? DecimalPlaces { get; set; } = null; // null = استخدام إعدادات النظام العامة
     }
 }

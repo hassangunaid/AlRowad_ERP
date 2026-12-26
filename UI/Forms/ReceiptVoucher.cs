@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
@@ -15,8 +15,11 @@ using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+using AlRowad_ERP.Core.Security;
+
 namespace AlRowad_ERP.Forms
 {
+    [ScreenPermission("إدارة الحسابات", "سند قبض", SortOrder = 130)]
     public partial class ReceiptVoucher : BaseEntryForm
     {
         private const int ReceiptDocTypeId = 1;
@@ -163,9 +166,7 @@ namespace AlRowad_ERP.Forms
 
             if (doc_Type_IDComboBox != null)
             {
-                doc_Type_IDComboBox.DataSource = await DatabaseHelper.GetTableAsync(
-                    "SELECT Doc_Type_ID, Doc_Name FROM Doc_Types WHERE Doc_Type_ID = @DocTypeID",
-                    new[] { new SqlParameter("@DocTypeID", ReceiptDocTypeId) });
+                doc_Type_IDComboBox.DataSource = await VoucherRepository.GetDocTypeLookupAsync(ReceiptDocTypeId);
                 doc_Type_IDComboBox.DisplayMember = "Doc_Name";
                 doc_Type_IDComboBox.ValueMember = "Doc_Type_ID";
                 RestoreDocTypeSelection();
@@ -176,7 +177,7 @@ namespace AlRowad_ERP.Forms
         {
             if (grid_Details == null || !grid_Details.Columns.Contains("Cur_ID")) return;
 
-            DataTable dtCurrencies = await DatabaseHelper.GetTableAsync("SELECT Cur_ID, Cur_Name FROM Currencies");
+            DataTable dtCurrencies = await VoucherRepository.GetAllCurrenciesLookupAsync();
             if (grid_Details.Columns["Cur_ID"] is DataGridViewComboBoxColumn col)
             {
                 col.DataSource = dtCurrencies;
@@ -288,10 +289,7 @@ namespace AlRowad_ERP.Forms
         {
             if (box_Acc_IDComboBox == null) return;
 
-            string filterPrefix = isBank ? "110102%" : "110101%";
-            string query = "SELECT Acc_ID, Acc_Name FROM Accounts WHERE Acc_ID LIKE @Prefix";
-
-            box_Acc_IDComboBox.DataSource = await DatabaseHelper.GetTableAsync(query, new[] { new SqlParameter("@Prefix", filterPrefix) });
+            box_Acc_IDComboBox.DataSource = await VoucherRepository.GetCashOrBankAccountsAsync(isBank);
             box_Acc_IDComboBox.DisplayMember = "Acc_Name";
             box_Acc_IDComboBox.ValueMember = "Acc_ID";
             box_Acc_IDComboBox.SelectedIndex = -1;
@@ -400,31 +398,7 @@ namespace AlRowad_ERP.Forms
 
             try
             {
-                string curQuery = @"
-                    SELECT C.Cur_ID, C.Cur_Name, CAST(ISNULL(AAC.Is_Default, 0) AS BIT) AS Is_Default
-                    FROM Currencies C
-                    INNER JOIN Account_Allowed_Currencies AAC ON C.Cur_ID = AAC.Cur_ID
-                    WHERE AAC.Acc_ID = @AccID
-                      AND (@HistoricalCurID IS NOT NULL OR C.Is_Active = 1)
-                    UNION
-                    SELECT C.Cur_ID, C.Cur_Name, CAST(0 AS BIT) AS Is_Default
-                    FROM Currencies C
-                    WHERE @HistoricalCurID IS NOT NULL
-                      AND C.Cur_ID = @HistoricalCurID
-                      AND NOT EXISTS (
-                          SELECT 1 FROM Account_Allowed_Currencies AAC
-                          WHERE AAC.Acc_ID = @AccID AND AAC.Cur_ID = C.Cur_ID
-                      )";
-
-                SqlParameter[] pars = {
-                    new SqlParameter("@AccID", accId),
-                    new SqlParameter("@HistoricalCurID", SqlDbType.Int)
-                    {
-                        Value = historicalCurId.HasValue ? (object)historicalCurId.Value : DBNull.Value
-                    }
-                };
-
-                DataTable dtAllowedCur = await DatabaseHelper.GetTableAsync(curQuery, pars);
+                DataTable dtAllowedCur = await VoucherRepository.GetAccountAllowedCurrenciesAsync(accId, historicalCurId);
 
                 if (dtAllowedCur != null && dtAllowedCur.Rows.Count > 0)
                 {
@@ -603,21 +577,14 @@ namespace AlRowad_ERP.Forms
 
             try
             {
-                DataTable dtAcc = await DatabaseHelper.GetTableAsync(
-                    "SELECT Acc_ID, Acc_Name FROM Accounts WHERE Acc_ID = @AccID",
-                    new[] { new SqlParameter("@AccID", accId) });
+                DataTable dtAcc = await VoucherRepository.GetAccountLookupByIdAsync(accId);
 
                 if (dtAcc != null && dtAcc.Rows.Count > 0)
                 {
                     var row = grid_Details.Rows[rowIndex];
                     string accName = dtAcc.Rows[0]["Acc_Name"]?.ToString() ?? accId;
 
-                    string curQuery = @"SELECT C.Cur_ID, C.Cur_Name, AAC.Is_Default, AAC.Is_Active AS Account_Cur_Active
-                                        FROM Currencies C 
-                                        INNER JOIN Account_Allowed_Currencies AAC ON C.Cur_ID = AAC.Cur_ID 
-                                        WHERE AAC.Acc_ID = @AccID AND C.Is_Active = 1";
-
-                    DataTable dtAllowedCur = await DatabaseHelper.GetTableAsync(curQuery, new[] { new SqlParameter("@AccID", accId) });
+                    DataTable dtAllowedCur = await VoucherRepository.GetAccountCurrenciesDetailAsync(accId);
 
                     if (dtAllowedCur != null && dtAllowedCur.Rows.Count > 0)
                     {
@@ -693,9 +660,7 @@ namespace AlRowad_ERP.Forms
         {
             try
             {
-                string query = isCustomersOnly
-                    ? "SELECT Acc_ID, Acc_Name FROM Accounts WHERE Acc_Type = 2"
-                    : "SELECT Acc_ID, Acc_Name FROM Accounts WHERE Acc_Type = 1";
+                string query = VoucherRepository.GetVoucherAccountSearchQuery(isCustomersOnly);
                 string formTitle = isCustomersOnly ? "بحث عن العملاء (F7)" : "بحث عن كافة الحسابات (F9)";
 
                 using (var search = new UniversalSearchForm(formTitle, query))

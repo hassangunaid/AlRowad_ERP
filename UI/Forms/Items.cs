@@ -13,8 +13,11 @@ using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+using AlRowad_ERP.Core.Security;
+
 namespace AlRowad_ERP.Forms
 {
+    [ScreenPermission("المخازن", "بيانات الأصناف", SortOrder = 310)]
     public partial class Items : BaseEntryForm
     {
         private readonly ItemRepository _itemRepo;

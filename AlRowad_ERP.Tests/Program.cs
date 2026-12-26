@@ -1,10 +1,12 @@
 using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Entities;
+using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Core.Security;
 using AlRowad_ERP.Models;
 using AlRowad_ERP.Services;
 using System;
 using System.Collections.Generic;
+using System.IO;
 
 namespace AlRowad_ERP.Tests
 {
@@ -60,6 +62,13 @@ namespace AlRowad_ERP.Tests
                 ("UserSession: Permission lookup is case-insensitive", TestSessionCaseInsensitive),
                 ("UserSession: Switching user clears previous user permissions", TestSessionSwitchClearsOld),
                 ("UserSession: ClearSession revokes all permissions", TestSessionClearRevokesAll),
+
+                // ErrorCatalog tests
+                ("ErrorCatalog: Maps known SQL error numbers to friendly Arabic codes", TestErrorCatalogSqlNumbers),
+                ("ErrorCatalog: Maps unknown SQL error number with fallback code", TestErrorCatalogUnknownSqlNumber),
+                ("ErrorCatalog: Maps DataGridView.DataError and Image ArgumentException to ERR-UI-001", TestErrorCatalogUiAndImage),
+                ("ErrorCatalog: Maps IO, Auth, Format, Overflow, null, and inner exceptions", TestErrorCatalogExceptions),
+                ("ErrorCatalog: FormatUserMessage includes error code label", TestErrorCatalogFormatMessage),
             };
 
             foreach (var (name, body) in tests)
@@ -402,6 +411,60 @@ namespace AlRowad_ERP.Tests
             UserSession.SetSession(new UserEntity { UserID = 1, Username = "admin", FullName = "Admin", IsActive = true, IsSuperAdmin = true });
             UserSession.ClearSession();
             AssertFalse(UserSession.HasPermission("AccountsForm"), "Cleared session has no permissions");
+        }
+
+        #endregion
+
+        #region ErrorCatalog Tests
+
+        private static void TestErrorCatalogSqlNumbers()
+        {
+            AssertEqual("ERR-SQL-001", ErrorCatalog.ResolveSqlErrorNumber(2627).ErrorCode, "Unique key violation 2627");
+            AssertEqual("ERR-SQL-001", ErrorCatalog.ResolveSqlErrorNumber(2601).ErrorCode, "Duplicate index 2601");
+            AssertEqual("ERR-SQL-002", ErrorCatalog.ResolveSqlErrorNumber(547).ErrorCode, "FK violation 547");
+            AssertEqual("ERR-SQL-003", ErrorCatalog.ResolveSqlErrorNumber(8152).ErrorCode, "String truncation 8152");
+            AssertEqual("ERR-SQL-003", ErrorCatalog.ResolveSqlErrorNumber(2628).ErrorCode, "String truncation 2628");
+            AssertEqual("ERR-SQL-004", ErrorCatalog.ResolveSqlErrorNumber(53).ErrorCode, "Server unreachable 53");
+            AssertEqual("ERR-SQL-005", ErrorCatalog.ResolveSqlErrorNumber(18456).ErrorCode, "Login failed 18456");
+            AssertEqual("ERR-SQL-006", ErrorCatalog.ResolveSqlErrorNumber(1205).ErrorCode, "Deadlock 1205");
+            AssertEqual("ERR-SQL-007", ErrorCatalog.ResolveSqlErrorNumber(-2).ErrorCode, "Timeout -2");
+        }
+
+        private static void TestErrorCatalogUnknownSqlNumber()
+        {
+            var info = ErrorCatalog.ResolveSqlErrorNumber(9999);
+            AssertEqual("ERR-SQL-9999", info.ErrorCode, "Unknown SQL error fallback");
+        }
+
+        private static void TestErrorCatalogUiAndImage()
+        {
+            var gridErr = ErrorCatalog.Resolve(new ArgumentException("Parameter is not valid."), "DataGridView.DataError");
+            AssertEqual("ERR-UI-001", gridErr.ErrorCode, "DataGridView.DataError maps to ERR-UI-001");
+
+            var imgErr = ErrorCatalog.Resolve(new ArgumentException("Invalid Image data"));
+            AssertEqual("ERR-UI-001", imgErr.ErrorCode, "Image ArgumentException maps to ERR-UI-001");
+
+            var argErr = ErrorCatalog.Resolve(new ArgumentException("Bad parameter"));
+            AssertEqual("ERR-APP-001", argErr.ErrorCode, "General ArgumentException maps to ERR-APP-001");
+        }
+
+        private static void TestErrorCatalogExceptions()
+        {
+            AssertEqual("ERR-IO-001", ErrorCatalog.Resolve(new DirectoryNotFoundException("missing")).ErrorCode, "DirectoryNotFoundException");
+            AssertEqual("ERR-IO-002", ErrorCatalog.Resolve(new UnauthorizedAccessException("denied")).ErrorCode, "UnauthorizedAccessException");
+            AssertEqual("ERR-IO-003", ErrorCatalog.Resolve(new IOException("locked")).ErrorCode, "IOException");
+            AssertEqual("ERR-APP-002", ErrorCatalog.Resolve(new FormatException("bad format")).ErrorCode, "FormatException");
+            AssertEqual("ERR-APP-002", ErrorCatalog.Resolve(new OverflowException("overflow")).ErrorCode, "OverflowException");
+            AssertEqual("ERR-GEN-999", ErrorCatalog.Resolve(null).ErrorCode, "Null exception fallback");
+            AssertEqual("ERR-IO-001", ErrorCatalog.Resolve(new Exception("wrap", new FileNotFoundException())).ErrorCode, "Unwraps inner exception");
+        }
+
+        private static void TestErrorCatalogFormatMessage()
+        {
+            var info = ErrorCatalog.ResolveSqlErrorNumber(547);
+            string formatted = ErrorCatalog.FormatUserMessage(info);
+            AssertTrue(formatted.Contains("رقم الخطأ: ERR-SQL-002"), "Formatted message must contain error code");
+            AssertTrue(ErrorCatalog.FormatUserMessage(null).Contains("ERR-GEN-999"), "Null info formats safely with ERR-GEN-999");
         }
 
         #endregion
