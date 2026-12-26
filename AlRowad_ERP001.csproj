@@ -306,6 +306,7 @@
     <Compile Include="Data\SystemSettingsRepository.cs" />
     <Compile Include="Data\PermissionRepository.cs" />
     <Compile Include="Models\UserModel.cs" />
+    <Compile Include="Models\PermissionModel.cs" />
     <Compile Include="Models\SystemSettingModel.cs" />
     <Compile Include="Core\Security\ScreenPermissionAttribute.cs" />
     <Compile Include="Core\Security\ScreenPermissionDiscovery.cs" />
@@ -314,6 +315,12 @@
     </Compile>
     <Compile Include="UI\Settings\Frm_Users.Designer.cs">
       <DependentUpon>Frm_Users.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Settings\Frm_Permissions.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Settings\Frm_Permissions.Designer.cs">
+      <DependentUpon>Frm_Permissions.cs</DependentUpon>
     </Compile>
     <Compile Include="UI\Settings\Frm_ModuleSettings.cs">
       <SubType>Form</SubType>
@@ -665,6 +672,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Settings\Frm_ModuleSettings.resx">
       <DependentUpon>Frm_ModuleSettings.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\Settings\Frm_Permissions.resx">
+      <DependentUpon>Frm_Permissions.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Settings\Frm_ChangePassword.resx">
       <DependentUpon>Frm_ChangePassword.cs</DependentUpon>

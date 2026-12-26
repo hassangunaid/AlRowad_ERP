@@ -9,6 +9,8 @@
 
   <ItemGroup>
     <!-- ربط مباشر بملفات المحركات الأساسية الصافية دون تكرار الكود -->
+    <Compile Include="..\Core\Entities\UserEntity.cs" Link="Linked\UserEntity.cs" />
+    <Compile Include="..\Core\Security\UserSession.cs" Link="Linked\UserSession.cs" />
     <Compile Include="..\Core\Security\PasswordHasher.cs" Link="Linked\PasswordHasher.cs" />
     <Compile Include="..\Core\Security\ScreenPermissionAttribute.cs" Link="Linked\ScreenPermissionAttribute.cs" />
     <Compile Include="..\Core\CurrencyTafqeetHelper.cs" Link="Linked\CurrencyTafqeetHelper.cs" />

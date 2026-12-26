@@ -343,6 +343,8 @@ namespace AlRowad_ERP.Forms
                     UserSession.SetSession(loggedInUser);
                     SystemConstants.CurrentUser = loggedInUser;
                     await new SystemSettingsRepository().LoadIntoHelperAsync();
+                    var userGrants = await new PermissionRepository().GetUserGrantsAsync(loggedInUser.UserID);
+                    UserSession.SetPermissions(userGrants);
                     this.DialogResult = DialogResult.OK;
                     this.Close();
                 }

@@ -431,6 +431,12 @@ namespace AlRowad_ERP.UI.Base
 
         public virtual async void OnDelete()
         {
+            if (!HasScreenPermission(PermissionAction.Delete))
+            {
+                MessageBox.Show("عذراً، لا تملك صلاحية الحذف في هذه الشاشة.", "صلاحية غير متاحة", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                return;
+            }
+
             if (CurrentMode == FormMode.View || CurrentMode == FormMode.New)
             {
                 MessageBox.Show("لا يوجد سجل محدد للحذف.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -630,7 +636,55 @@ namespace AlRowad_ERP.UI.Base
                 SettingsToolBar.UpdateButtonsState(mode);
             }
 
+            ApplyPermissionRestrictionsToToolbars();
+
             LockControls(this, isFieldsReadOnly);
+        }
+
+        protected virtual bool EnforceScreenPermissions => true;
+        protected virtual string PermissionCode => this.GetType().Name;
+
+        protected bool HasScreenPermission(PermissionAction action)
+        {
+            if (!EnforceScreenPermissions)
+                return true;
+
+            if (UserSession.UserId <= 0 || UserSession.IsSuperAdmin)
+                return true;
+
+            return UserSession.HasPermission(PermissionCode, action);
+        }
+
+        private void ApplyPermissionRestrictionsToToolbars()
+        {
+            if (!EnforceScreenPermissions || UserSession.UserId <= 0 || UserSession.IsSuperAdmin)
+                return;
+
+            if (MainToolBar != null)
+            {
+                if (!UserSession.HasPermission(PermissionCode, PermissionAction.Add))
+                {
+                    MainToolBar.btn_New.Enabled = false;
+                    MainToolBar.btn_AddFrom.Enabled = false;
+                }
+                if (!UserSession.HasPermission(PermissionCode, PermissionAction.Edit))
+                {
+                    MainToolBar.btn_Edit.Enabled = false;
+                }
+                if (!UserSession.HasPermission(PermissionCode, PermissionAction.Delete))
+                {
+                    MainToolBar.btn_Delete.Enabled = false;
+                }
+                if (!UserSession.HasPermission(PermissionCode, PermissionAction.Print))
+                {
+                    MainToolBar.btn_Print.Enabled = false;
+                }
+            }
+
+            if (SettingsToolBar != null && !UserSession.HasPermission(PermissionCode, PermissionAction.Edit))
+            {
+                SettingsToolBar.btn_Edit.Enabled = false;
+            }
         }
 
         private void SetToolbarsEnabled(bool enabled)
@@ -703,6 +757,12 @@ namespace AlRowad_ERP.UI.Base
 
         public virtual void OnNew()
         {
+            if (!HasScreenPermission(PermissionAction.Add))
+            {
+                MessageBox.Show("عذراً، لا تملك صلاحية الإضافة في هذه الشاشة.", "صلاحية غير متاحة", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                return;
+            }
+
             ClearFormFields(this);
 
             if (!string.IsNullOrEmpty(PrimaryIdFieldName))
@@ -716,6 +776,12 @@ namespace AlRowad_ERP.UI.Base
 
         public virtual async void OnEdit()
         {
+            if (!HasScreenPermission(PermissionAction.Edit))
+            {
+                MessageBox.Show("عذراً، لا تملك صلاحية التعديل في هذه الشاشة.", "صلاحية غير متاحة", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                return;
+            }
+
             if (this.CurrentDocumentStatus == DocumentStatus.Posted)
             {
                 MessageBox.Show("لا يمكن تعديل مستند مرحّل محاسبياً. يرجى فك الترحيل أولاً من إدارة الترحيل.", "حظر رقابي", MessageBoxButtons.OK, MessageBoxIcon.Stop);

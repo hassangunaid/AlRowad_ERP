@@ -1,4 +1,5 @@
 using AlRowad_ERP.Core;
+using AlRowad_ERP.Core.Entities;
 using AlRowad_ERP.Core.Security;
 using AlRowad_ERP.Models;
 using AlRowad_ERP.Services;
@@ -52,6 +53,13 @@ namespace AlRowad_ERP.Tests
                 ("Settings: ApplySettings ignores invalid text and keeps fallback", TestSettingsApplyInvalidIgnored),
                 ("Settings: Round & Format honor category decimal precision", TestSettingsRoundAndFormat),
                 ("Permissions: ScreenPermissionAttribute stores module, name, and sort order", TestScreenPermissionAttribute),
+
+                // UserSession permission engine tests
+                ("UserSession: SuperAdmin always has all permissions", TestSessionSuperAdminBypass),
+                ("UserSession: Standard user checks View/Add/Edit/Delete/Print individually", TestSessionStandardUserActions),
+                ("UserSession: Permission lookup is case-insensitive", TestSessionCaseInsensitive),
+                ("UserSession: Switching user clears previous user permissions", TestSessionSwitchClearsOld),
+                ("UserSession: ClearSession revokes all permissions", TestSessionClearRevokesAll),
             };
 
             foreach (var (name, body) in tests)
@@ -324,6 +332,76 @@ namespace AlRowad_ERP.Tests
             AssertEqual("بيانات المستخدمين", attr.DisplayName, "DisplayName");
             AssertEqual(60, attr.SortOrder, "SortOrder");
             AssertEqual("Frm_Users", attr.CustomCode, "CustomCode");
+        }
+
+        #endregion
+
+        #region UserSession Permission Engine Tests
+
+        private static void TestSessionSuperAdminBypass()
+        {
+            UserSession.SetSession(new UserEntity { UserID = 1, Username = "admin", FullName = "Admin", IsActive = true, IsSuperAdmin = true });
+            UserSession.SetPermissions(null);
+            AssertTrue(UserSession.HasPermission("AnyScreen"), "SuperAdmin can view any screen");
+            AssertTrue(UserSession.HasPermission("AnyScreen", PermissionAction.Delete), "SuperAdmin can delete on any screen");
+            UserSession.ClearSession();
+        }
+
+        private static void TestSessionStandardUserActions()
+        {
+            UserSession.SetSession(new UserEntity { UserID = 5, Username = "cashier", FullName = "Cashier", IsActive = true, IsSuperAdmin = false });
+            UserSession.SetPermissions(new[]
+            {
+                new UserPermissionGrant
+                {
+                    PermissionCode = "ReceiptVoucher",
+                    CanView = true,
+                    CanAdd = true,
+                    CanEdit = false,
+                    CanDelete = false,
+                    CanPrint = true
+                }
+            });
+
+            AssertTrue(UserSession.HasPermission("ReceiptVoucher", PermissionAction.View), "View allowed");
+            AssertTrue(UserSession.HasPermission("ReceiptVoucher", PermissionAction.Add), "Add allowed");
+            AssertFalse(UserSession.HasPermission("ReceiptVoucher", PermissionAction.Edit), "Edit denied");
+            AssertFalse(UserSession.HasPermission("ReceiptVoucher", PermissionAction.Delete), "Delete denied");
+            AssertTrue(UserSession.HasPermission("ReceiptVoucher", PermissionAction.Print), "Print allowed");
+            AssertFalse(UserSession.HasPermission("Frm_Users", PermissionAction.View), "Unlisted screen denied");
+            UserSession.ClearSession();
+        }
+
+        private static void TestSessionCaseInsensitive()
+        {
+            UserSession.SetSession(new UserEntity { UserID = 6, Username = "u", FullName = "U", IsActive = true, IsSuperAdmin = false });
+            UserSession.SetPermissions(new[]
+            {
+                new UserPermissionGrant { PermissionCode = "Paymentvoucher", CanView = true }
+            });
+            AssertTrue(UserSession.HasPermission("PaymentVoucher", PermissionAction.View), "Case-insensitive lookup");
+            UserSession.ClearSession();
+        }
+
+        private static void TestSessionSwitchClearsOld()
+        {
+            UserSession.SetSession(new UserEntity { UserID = 10, Username = "a", FullName = "A", IsActive = true, IsSuperAdmin = false });
+            UserSession.SetPermissions(new[]
+            {
+                new UserPermissionGrant { PermissionCode = "AccountsForm", CanView = true }
+            });
+            AssertTrue(UserSession.HasPermission("AccountsForm"), "User 10 has access");
+
+            UserSession.SetSession(new UserEntity { UserID = 11, Username = "b", FullName = "B", IsActive = true, IsSuperAdmin = false });
+            AssertFalse(UserSession.HasPermission("AccountsForm"), "Switching user clears old permissions");
+            UserSession.ClearSession();
+        }
+
+        private static void TestSessionClearRevokesAll()
+        {
+            UserSession.SetSession(new UserEntity { UserID = 1, Username = "admin", FullName = "Admin", IsActive = true, IsSuperAdmin = true });
+            UserSession.ClearSession();
+            AssertFalse(UserSession.HasPermission("AccountsForm"), "Cleared session has no permissions");
         }
 
         #endregion
