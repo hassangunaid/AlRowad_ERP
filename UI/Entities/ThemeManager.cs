@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Entities;
 using AlRowad_ERP.Core.Helpers;
@@ -88,9 +88,19 @@ namespace AlRowad_ERP.UI.Engines
                 ?? "Cairo";
             float fontSize = GetFontSize();
             Font font = CreateAvailableFont(fontFamily, fontSize);
-            form.Font = font;
 
-            ApplyThemeToControls(form.Controls, font, palette);
+            // منع WinForms من إعادة تحجيم مواقع وأحجام العناصر تلقائياً عند تغيير خط النموذج أثناء التشغيل
+            form.SuspendLayout();
+            try
+            {
+                form.AutoScaleMode = AutoScaleMode.None;
+                form.Font = font;
+                ApplyThemeToControls(form.Controls, font, palette);
+            }
+            finally
+            {
+                form.ResumeLayout(true);
+            }
 
             return font;
         }
@@ -154,16 +164,36 @@ namespace AlRowad_ERP.UI.Engines
                 if (string.Equals(Convert.ToString(ctrl.Tag), IgnoreTag, StringComparison.Ordinal))
                     continue;
 
+                // حماية أشرطة الأدوات الموحّدة من إعادة التلوين أو تغيير الخط الذي يكسر أبعاد الأيقونات
+                if (ctrl is AlRowad_ERP.UI.Controls.AlRowadToolBar ||
+                    ctrl is AlRowad_ERP.Controls.AlRowadSettingsToolBar)
+                {
+                    continue;
+                }
+
+                if (ctrl is ContainerControl cc && cc.AutoScaleMode != AutoScaleMode.None)
+                {
+                    cc.AutoScaleMode = AutoScaleMode.None;
+                }
+
                 TrySetControlFont(ctrl, font);
 
                 if (ctrl is Button btn)
                 {
-                    btn.BackColor = palette.Primary;
-                    btn.ForeColor = palette.TextOnPrimary;
-                    btn.FlatStyle = FlatStyle.Flat;
-                    btn.FlatAppearance.BorderColor = palette.Border;
-                    btn.FlatAppearance.BorderSize = 1;
-                    btn.FlatAppearance.MouseOverBackColor = palette.Highlight;
+                    bool hasCustomSemanticColor = !btn.UseVisualStyleBackColor
+                        && btn.BackColor != Color.Empty
+                        && btn.BackColor != Color.Transparent
+                        && btn.BackColor != SystemColors.Control;
+
+                    if (!hasCustomSemanticColor)
+                    {
+                        btn.BackColor = palette.Primary;
+                        btn.ForeColor = palette.TextOnPrimary;
+                        btn.FlatStyle = FlatStyle.Flat;
+                        btn.FlatAppearance.BorderColor = palette.Border;
+                        btn.FlatAppearance.BorderSize = 1;
+                        btn.FlatAppearance.MouseOverBackColor = palette.Highlight;
+                    }
                 }
                 else if (ctrl is TextBoxBase txt)
                 {
@@ -178,8 +208,24 @@ namespace AlRowad_ERP.UI.Engines
                     ctrl.BackColor = palette.Surface;
                     ctrl.ForeColor = palette.TextPrimary;
                 }
-                else if (ctrl is Label || ctrl is CheckBox ||
-                         ctrl is RadioButton || ctrl is LinkLabel)
+                else if (ctrl is Label lbl)
+                {
+                    bool hasCustomBackColor = lbl.BackColor != Color.Empty
+                        && lbl.BackColor != Color.Transparent
+                        && lbl.BackColor != SystemColors.Control
+                        && lbl.BackColor != palette.Background
+                        && lbl.BackColor != palette.Panel;
+
+                    if (!hasCustomBackColor)
+                    {
+                        lbl.ForeColor = palette.TextPrimary;
+                    }
+                    else if (IsDarkColor(lbl.BackColor) && IsDarkColor(lbl.ForeColor))
+                    {
+                        lbl.ForeColor = Color.White;
+                    }
+                }
+                else if (ctrl is CheckBox || ctrl is RadioButton || ctrl is LinkLabel)
                 {
                     ctrl.ForeColor = palette.TextPrimary;
                 }
@@ -223,8 +269,6 @@ namespace AlRowad_ERP.UI.Engines
                     grid.AlternatingRowsDefaultCellStyle.ForeColor = palette.TextPrimary;
                     grid.ColumnHeadersDefaultCellStyle.BackColor = palette.GridHeaderBack;
                     grid.ColumnHeadersDefaultCellStyle.ForeColor = palette.GridHeaderFore;
-                    grid.ColumnHeadersDefaultCellStyle.BackColor = palette.GridHeaderBack;
-                    grid.ColumnHeadersDefaultCellStyle.ForeColor = palette.GridHeaderFore;
                     if (font != null)
                     {
                         try
@@ -238,7 +282,6 @@ namespace AlRowad_ERP.UI.Engines
                             grid.DefaultCellStyle.Font = SystemFonts.DefaultFont;
                         }
                     }
-                    grid.EnableHeadersVisualStyles = false; grid.DefaultCellStyle.Font = font;
                     grid.EnableHeadersVisualStyles = false;
 
                     if (TryGetPositiveInt(ThemeTokens.GridRowHeight, out int rowHeight))
@@ -250,6 +293,12 @@ namespace AlRowad_ERP.UI.Engines
                     ApplyThemeToControls(ctrl.Controls, font, palette);
                 }
             }
+        }
+
+        private static bool IsDarkColor(Color color)
+        {
+            double luminance = (0.299 * color.R) + (0.587 * color.G) + (0.114 * color.B);
+            return luminance < 140.0;
         }
 
         private static string GetTokenValue(string tokenKey)

@@ -1,4 +1,4 @@
-﻿namespace AlRowad_ERP.UI.Controls
+namespace AlRowad_ERP.UI.Controls
 {
     partial class AlRowadToolBar
     {
@@ -174,6 +174,7 @@
             // 
             // AlRowadToolBar
             // 
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
             this.BackColor = System.Drawing.Color.Transparent;
             this.Controls.Add(this.tree_form);
             this.Controls.Add(this.btn_Close);

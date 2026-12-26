@@ -1,4 +1,4 @@
-﻿namespace AlRowad_ERP.Controls
+namespace AlRowad_ERP.Controls
 {
     partial class AlRowadSettingsToolBar
     {
@@ -46,10 +46,11 @@
             // btn_Close
             // 
             this.btn_Close.AccessibleName = "خروج";
+            this.btn_Close.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
             this.btn_Close.IconChar = FontAwesome.Sharp.IconChar.Minus;
             this.btn_Close.IconColor = System.Drawing.Color.Blue;
             this.btn_Close.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            this.btn_Close.Location = new System.Drawing.Point(30, 9);
+            this.btn_Close.Location = new System.Drawing.Point(16, 9);
             this.btn_Close.Name = "btn_Close";
             this.btn_Close.Size = new System.Drawing.Size(53, 48);
             this.btn_Close.TabIndex = 10;
@@ -58,10 +59,11 @@
             // btn_Cancel
             // 
             this.btn_Cancel.AccessibleName = "تراجع";
+            this.btn_Cancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.btn_Cancel.IconChar = FontAwesome.Sharp.IconChar.FileUpload;
             this.btn_Cancel.IconColor = System.Drawing.Color.Blue;
             this.btn_Cancel.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            this.btn_Cancel.Location = new System.Drawing.Point(328, 9);
+            this.btn_Cancel.Location = new System.Drawing.Point(348, 9);
             this.btn_Cancel.Name = "btn_Cancel";
             this.btn_Cancel.Size = new System.Drawing.Size(53, 48);
             this.btn_Cancel.TabIndex = 8;
@@ -70,10 +72,11 @@
             // btn_Save
             // 
             this.btn_Save.AccessibleName = "حفظ";
+            this.btn_Save.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.btn_Save.IconChar = FontAwesome.Sharp.IconChar.FloppyDisk;
             this.btn_Save.IconColor = System.Drawing.Color.Blue;
             this.btn_Save.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            this.btn_Save.Location = new System.Drawing.Point(398, 9);
+            this.btn_Save.Location = new System.Drawing.Point(418, 9);
             this.btn_Save.Name = "btn_Save";
             this.btn_Save.Size = new System.Drawing.Size(53, 48);
             this.btn_Save.TabIndex = 6;
@@ -82,10 +85,11 @@
             // btn_Edit
             // 
             this.btn_Edit.AccessibleName = "تعديل";
+            this.btn_Edit.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.btn_Edit.IconChar = FontAwesome.Sharp.IconChar.FilePen;
             this.btn_Edit.IconColor = System.Drawing.Color.Blue;
             this.btn_Edit.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            this.btn_Edit.Location = new System.Drawing.Point(470, 9);
+            this.btn_Edit.Location = new System.Drawing.Point(488, 9);
             this.btn_Edit.Name = "btn_Edit";
             this.btn_Edit.Size = new System.Drawing.Size(53, 48);
             this.btn_Edit.TabIndex = 5;
@@ -93,8 +97,7 @@
             // 
             // AlRowadSettingsToolBar
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(9F, 19F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
             this.Controls.Add(this.pnlContainer);
             this.Margin = new System.Windows.Forms.Padding(4);
             this.Name = "AlRowadSettingsToolBar";
