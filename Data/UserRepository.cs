@@ -13,7 +13,8 @@ namespace AlRowad_ERP.Data
 {
     public sealed class UserRepository
     {
-        public const int MinPasswordLength = 4;
+        // العمل محلي: يُسمح بكلمة مرور من حرف أو رقم واحد على الأقل
+        public const int MinPasswordLength = 1;
 
         /// <summary>
         /// استعلام البحث الموحّد لشاشة UniversalSearchForm (F9) دون كشف حقل Password_Hash.
@@ -117,10 +118,10 @@ namespace AlRowad_ERP.Data
                 throw new InvalidOperationException("الاسم الكامل يجب ألا يتجاوز 250 حرفاً.");
 
             if (isNew && newPassword.Length < MinPasswordLength)
-                throw new InvalidOperationException($"كلمة المرور مطلوبة ويجب ألا تقل عن {MinPasswordLength} أحرف/أرقام.");
+                throw new InvalidOperationException("كلمة المرور مطلوبة (حرف أو رقم واحد على الأقل).");
 
             if (!isNew && newPassword.Length > 0 && newPassword.Length < MinPasswordLength)
-                throw new InvalidOperationException($"كلمة المرور الجديدة يجب ألا تقل عن {MinPasswordLength} أحرف/أرقام.");
+                throw new InvalidOperationException("كلمة المرور الجديدة يجب أن تتكون من حرف أو رقم واحد على الأقل.");
 
             // التحقق من عدم تكرار اسم المستخدم داخل المعاملة
             string dupSql = $@"
@@ -266,7 +267,7 @@ namespace AlRowad_ERP.Data
                 throw new InvalidOperationException("يرجى تحديد مستخدم صالح.");
 
             if (string.IsNullOrEmpty(newPassword) || newPassword.Length < MinPasswordLength)
-                throw new InvalidOperationException($"كلمة المرور الجديدة يجب ألا تقل عن {MinPasswordLength} أحرف/أرقام.");
+                throw new InvalidOperationException("يرجى إدخال كلمة المرور الجديدة (حرف أو رقم واحد على الأقل).");
 
             await DatabaseHelper.ExecuteTransactionAsync(async trans =>
             {
