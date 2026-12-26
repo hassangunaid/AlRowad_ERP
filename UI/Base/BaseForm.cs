@@ -56,16 +56,6 @@ namespace AlRowad_ERP.UI.Base
             EnsureFormFitsWorkingArea();
         }
 
-        protected override void OnShown(EventArgs e)
-        {
-            base.OnShown(e);
-
-            if (DesignMode || LicenseManager.UsageMode == LicenseUsageMode.Designtime)
-                return;
-
-            EnsureFormFitsWorkingArea();
-        }
-
         protected virtual bool ClampToWorkingArea => true;
 
         /// <summary>
@@ -221,6 +211,7 @@ namespace AlRowad_ERP.UI.Base
             catch { }
 
             AttachGlobalGridErrorHandlers(this);
+            EnsureFormFitsWorkingArea();
 
             this.Activate();
             this.BringToFront();
