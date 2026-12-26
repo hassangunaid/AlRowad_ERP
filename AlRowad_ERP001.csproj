@@ -263,7 +263,7 @@
     <Compile Include="Services\MarketerLinePricingEngine.cs" />
     <Compile Include="Services\MarketerReportCoordinator.cs" />
     <Compile Include="Services\Reports\AccountStatementReportCoordinator.cs" />
-    <Compile Include="Services\Reports\RdlcVisualLayoutService.cs" />
+    
     <Compile Include="Services\Reports\ReportTemplateManagerService.cs" />
     <Compile Include="Services\UniversalSearchService.cs" />
     <Compile Include="UI\Controls\AlRowadAccountsGrid.cs">
@@ -334,15 +334,9 @@
     <Compile Include="UI\Reports\Frm_AccountStatementOptionsDialog.Designer.cs">
       <DependentUpon>Frm_AccountStatementOptionsDialog.cs</DependentUpon>
     </Compile>
-    <Compile Include="UI\Reports\Frm_ReportTemplatesManager.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="UI\Reports\Frm_VisualReportDesigner.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="UI\Reports\Frm_VisualReportDesigner.Designer.cs">
-      <DependentUpon>Frm_VisualReportDesigner.cs</DependentUpon>
-    </Compile>
+    
+    
+    
     <Compile Include="UI\Settings\Frm_CompanyInfo.cs">
       <SubType>Form</SubType>
     </Compile>
