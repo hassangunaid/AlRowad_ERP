@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.UI.Base;
@@ -208,6 +208,16 @@ namespace AlRowad_ERP.Forms
                 {
                     MessageBox.Show($"الشاشة المطلوبة ({formName}) غير معرّفة داخل النظام.",
                                     "تنبيه النظام", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                if (!UserSession.HasPermission(formType.Name, PermissionAction.View))
+                {
+                    MessageBox.Show(
+                        $"عذراً، لا تملك صلاحية فتح شاشة ({formType.Name}).\nيرجى التواصل مع مدير النظام لمنحك الصلاحية.",
+                        "صلاحية غير متاحة",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Stop);
                     return;
                 }
 
