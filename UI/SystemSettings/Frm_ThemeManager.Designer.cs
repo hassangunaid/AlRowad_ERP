@@ -151,8 +151,8 @@ namespace AlRowadERP.UI.Themes
             this.Name = "Frm_ThemeManager";
             this.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             this.RightToLeftLayout = true;
-            this.MinimumSize = new System.Drawing.Size(980, 680);
-            this.ClientSize = new System.Drawing.Size(1200, 780);
+            this.MinimumSize = new System.Drawing.Size(960, 560);
+            this.ClientSize = new System.Drawing.Size(1180, 680);
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
 
             this.splitMain.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -293,7 +293,7 @@ namespace AlRowadERP.UI.Themes
             // لوحة المعاينة المباشرة (معزولة عن ThemeManager عبر IgnoreTag)
             this.previewGroup.Text = "معاينة مباشرة";
             this.previewGroup.Dock = System.Windows.Forms.DockStyle.Top;
-            this.previewGroup.Height = 250;
+            this.previewGroup.Height = 215;
             this.previewGroup.Padding = new System.Windows.Forms.Padding(10);
 
             this.previewPanel.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -354,15 +354,26 @@ namespace AlRowadERP.UI.Themes
             this.previewPanel.Controls.Add(this.previewCardPanel);
             this.previewGroup.Controls.Add(this.previewPanel);
 
-            var editorContainer = new System.Windows.Forms.Panel
+            // تثبيت الجزء العلوي (اسم الثيم + المعاينة المباشرة) وإبقاء التمرير فقط لإعدادات الألوان والخطوط
+            var pinnedTopPanel = new System.Windows.Forms.Panel
+            {
+                Dock = System.Windows.Forms.DockStyle.Top,
+                AutoSize = true,
+                AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink
+            };
+            pinnedTopPanel.Controls.Add(this.previewGroup);
+            pinnedTopPanel.Controls.Add(this.editorLayout);
+
+            var appearanceScrollPanel = new System.Windows.Forms.Panel
             {
                 Dock = System.Windows.Forms.DockStyle.Fill,
-                AutoScroll = true
+                AutoScroll = true,
+                Padding = new System.Windows.Forms.Padding(0, 6, 0, 0)
             };
-            editorContainer.Controls.Add(this.appearanceGroup);
-            editorContainer.Controls.Add(this.previewGroup);
-            editorContainer.Controls.Add(this.editorLayout);
-            this.splitMain.Panel2.Controls.Add(editorContainer);
+            appearanceScrollPanel.Controls.Add(this.appearanceGroup);
+
+            this.splitMain.Panel2.Controls.Add(appearanceScrollPanel);
+            this.splitMain.Panel2.Controls.Add(pinnedTopPanel);
 
             // شريط الإجراءات السفلي
             this.actionsPanel.Dock = System.Windows.Forms.DockStyle.Bottom;
@@ -452,6 +463,7 @@ namespace AlRowadERP.UI.Themes
                 ? System.Drawing.Color.White
                 : System.Drawing.Color.Black;
             button.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            button.UseVisualStyleBackColor = false;
             button.Width = 140;
             button.Height = 32;
             button.Tag = token;

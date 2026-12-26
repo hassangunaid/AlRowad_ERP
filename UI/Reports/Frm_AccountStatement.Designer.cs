@@ -1,4 +1,4 @@
-﻿namespace AlRowad_ERP.UI.Reports
+namespace AlRowad_ERP.UI.Reports
 {
     partial class Frm_AccountStatement
     {
@@ -147,32 +147,37 @@
             dataGridViewCellStyle1.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
             dataGridViewCellStyle1.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
             this.dgvStatement.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
+            this.dgvStatement.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
+            | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
             this.dgvStatement.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             this.dgvStatement.EnableHeadersVisualStyles = false;
-            this.dgvStatement.Location = new System.Drawing.Point(13, 239);
+            this.dgvStatement.Location = new System.Drawing.Point(13, 224);
             this.dgvStatement.Name = "dgvStatement";
             this.dgvStatement.ReadOnly = true;
             this.dgvStatement.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             this.dgvStatement.RowHeadersVisible = false;
             this.dgvStatement.RowHeadersWidth = 62;
             this.dgvStatement.RowTemplate.Height = 29;
-            this.dgvStatement.Size = new System.Drawing.Size(1543, 658);
+            this.dgvStatement.Size = new System.Drawing.Size(1254, 418);
             this.dgvStatement.TabIndex = 9;
             // 
             // btnPrintOfficial
             // 
-            this.btnPrintOfficial.Location = new System.Drawing.Point(726, 939);
+            this.btnPrintOfficial.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
+            this.btnPrintOfficial.Location = new System.Drawing.Point(660, 656);
             this.btnPrintOfficial.Name = "btnPrintOfficial";
-            this.btnPrintOfficial.Size = new System.Drawing.Size(75, 51);
+            this.btnPrintOfficial.Size = new System.Drawing.Size(110, 44);
             this.btnPrintOfficial.TabIndex = 10;
             this.btnPrintOfficial.Text = "طباعة";
             this.btnPrintOfficial.UseVisualStyleBackColor = true;
             // 
             // btnPrintGrid
             // 
-            this.btnPrintGrid.Location = new System.Drawing.Point(432, 939);
+            this.btnPrintGrid.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
+            this.btnPrintGrid.Location = new System.Drawing.Point(480, 656);
             this.btnPrintGrid.Name = "btnPrintGrid";
-            this.btnPrintGrid.Size = new System.Drawing.Size(166, 51);
+            this.btnPrintGrid.Size = new System.Drawing.Size(166, 44);
             this.btnPrintGrid.TabIndex = 11;
             this.btnPrintGrid.Text = "طباعة الشبكة";
             this.btnPrintGrid.UseVisualStyleBackColor = true;
@@ -198,7 +203,7 @@
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1578, 1050);
+            this.ClientSize = new System.Drawing.Size(1280, 718);
             this.Controls.Add(this.العملة);
             this.Controls.Add(this.cmbCurrency);
             this.Controls.Add(this.btnPrintGrid);
@@ -213,9 +218,11 @@
             this.Controls.Add(this.label1);
             this.Controls.Add(this.txtAccountId);
             this.Controls.Add(this.btnLoadData);
+            this.MinimumSize = new System.Drawing.Size(960, 560);
             this.Name = "Frm_AccountStatement";
             this.RightToLeft = System.Windows.Forms.RightToLeft.No;
             this.RightToLeftLayout = false;
+            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "تقرير كشف حساب";
             ((System.ComponentModel.ISupportInitialize)(this.dgvStatement)).EndInit();
             this.ResumeLayout(false);

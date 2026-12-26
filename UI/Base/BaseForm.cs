@@ -52,6 +52,81 @@ namespace AlRowad_ERP.UI.Base
             {
                 DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "Theme_Apply");
             }
+
+            EnsureFormFitsWorkingArea();
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+
+            if (DesignMode || LicenseManager.UsageMode == LicenseUsageMode.Designtime)
+                return;
+
+            EnsureFormFitsWorkingArea();
+        }
+
+        protected virtual bool ClampToWorkingArea => true;
+
+        /// <summary>
+        /// يمنع تجاوز حدود النوافذ لمساحة العمل المتاحة (WorkingArea) حتى لا تختفي الأزرار السفلية خلف شريط المهام
+        /// أو يصعد شريط العنوان أعلى الشاشة على الشاشات الصغيرة أو عند استخدام تكبير DPI.
+        /// </summary>
+        protected void EnsureFormFitsWorkingArea()
+        {
+            if (!ClampToWorkingArea || IsDisposed || Disposing || IsMdiChild)
+                return;
+
+            if (WindowState != FormWindowState.Normal)
+                return;
+
+            Rectangle workArea = Screen.FromControl(this).WorkingArea;
+            if (workArea.Width <= 0 || workArea.Height <= 0)
+                return;
+
+            // السماح بتصغير الشاشة عند تجاوز MinimumSize لمساحة العمل الفعلية
+            if (MinimumSize.Width > workArea.Width || MinimumSize.Height > workArea.Height)
+            {
+                MinimumSize = new Size(
+                    Math.Min(MinimumSize.Width, workArea.Width),
+                    Math.Min(MinimumSize.Height, workArea.Height));
+            }
+
+            bool wasShrunk = false;
+            int targetWidth = Width;
+            int targetHeight = Height;
+
+            if (targetWidth > workArea.Width)
+            {
+                targetWidth = workArea.Width;
+                wasShrunk = true;
+            }
+            if (targetHeight > workArea.Height)
+            {
+                targetHeight = workArea.Height;
+                wasShrunk = true;
+            }
+
+            if (wasShrunk)
+            {
+                AutoScroll = true;
+                Size = new Size(targetWidth, targetHeight);
+            }
+
+            int targetLeft = Left;
+            int targetTop = Top;
+
+            if (targetLeft + Width > workArea.Right)
+                targetLeft = workArea.Right - Width;
+            if (targetTop + Height > workArea.Bottom)
+                targetTop = workArea.Bottom - Height;
+            if (targetLeft < workArea.Left)
+                targetLeft = workArea.Left;
+            if (targetTop < workArea.Top)
+                targetTop = workArea.Top;
+
+            if (targetLeft != Left || targetTop != Top)
+                Location = new Point(targetLeft, targetTop);
         }
 
         public async Task RefreshThemeAsync()
