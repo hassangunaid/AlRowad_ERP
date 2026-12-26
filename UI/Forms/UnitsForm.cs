@@ -11,8 +11,11 @@ using System.Data.SqlClient;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+using AlRowad_ERP.Core.Security;
+
 namespace AlRowad_ERP.Forms
 {
+    [ScreenPermission("إدارة النظام", "تهيئة الوحدات", SortOrder = 10)]
     public partial class UnitsForm : BaseEntryForm
     {
         private readonly UnitRepository _unitRepo;

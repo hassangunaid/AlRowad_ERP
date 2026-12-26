@@ -13,8 +13,11 @@ using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+using AlRowad_ERP.Core.Security;
+
 namespace AlRowad_ERP.Forms
 {
+    [ScreenPermission("إدارة الحسابات", "دليل الحسابات", SortOrder = 120)]
     public partial class AccountsForm : BaseEntryForm
     {
         private byte[] _currentRowVersion;

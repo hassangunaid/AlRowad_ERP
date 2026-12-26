@@ -1,4 +1,5 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
+using AlRowad_ERP.Data;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -14,8 +15,11 @@ using AlRowad_ERP.Core.Constants;
 
 
 
+using AlRowad_ERP.Core.Security;
+
 namespace AlRowad_ERP.Forms
 {
+    [ScreenPermission("إدارة النظام", "أنواع المستندات", SortOrder = 25)]
     public partial class Doc_Types : BaseEntryForm
     {
 
@@ -109,46 +113,13 @@ namespace AlRowad_ERP.Forms
 
             try
             {
-                // 2. صياغة الاستعلام مع حقول التدقيق الزمنية والمستخدم
-                string sqlQuery = (CurrentMode == FormMode.Edit)
-                    ? @"UPDATE Doc_Types 
-                        SET Doc_Name = @Doc_Name, Module_Name = @Module_Name, 
-                            Updated_By = @Updated_By, Updated_At = @Updated_At 
-                        WHERE Doc_Type_ID = @Doc_Type_ID"
-                    : @"INSERT INTO Doc_Types 
-                        (Doc_Type_ID, Doc_Name, Module_Name, Created_By, Created_At) 
-                        VALUES (@Doc_Type_ID, @Doc_Name, @Module_Name, @Created_By, @Created_At)";
-
-                // 3. تجهيز البارامترات الأساسية باستخدام List
-                var pHeader = new System.Collections.Generic.List<SqlParameter>
-                {
-                    new SqlParameter("@Doc_Type_ID", doc_Type_IDTextBox.Text.Trim()),
-                    new SqlParameter("@Doc_Name", doc_NameTextBox.Text.Trim()),
-                    new SqlParameter("@Module_Name", string.IsNullOrWhiteSpace(module_NameTextBox.Text) ? (object)DBNull.Value : module_NameTextBox.Text.Trim())
-                };
-
-                // 4. حقن بيانات المستخدم والوقت أوتوماتيكياً من الجلسة
-                if (CurrentMode == FormMode.New)
-                {
-                    pHeader.Add(new SqlParameter("@Created_By", CurrentUserId));
-                    pHeader.Add(new SqlParameter("@Created_At", DateTime.Now));
-                }
-                else if (CurrentMode == FormMode.Edit)
-                {
-                    pHeader.Add(new SqlParameter("@Updated_By", CurrentUserId));
-                    pHeader.Add(new SqlParameter("@Updated_At", DateTime.Now));
-                }
-
-                // 5. تنفيذ الاستعلام وتمرير معاملة الـ Transaction
-                DatabaseHelper.ExecuteNonQuery(sqlQuery, pHeader.ToArray(), trans);
-
-                // 6. تسجيل الحركة في الجدول الرقابي عند التعديل (Audit Trail)
-                if (CurrentMode == FormMode.Edit)
-                {
-                    string oldValues = "تم الحفظ المسبق"; // مستقبلاً يمكن جلب JSON من הذاكرة المؤقتة
-                    string newValues = $"الاسم: {doc_NameTextBox.Text.Trim()} | الموديول: {module_NameTextBox.Text.Trim()}";
-                    DatabaseHelper.LogAuditTransaction(trans, "Doc_Types", doc_Type_IDTextBox.Text.Trim(), "UPDATE", oldValues, newValues, "تعديل أنواع المستندات", CurrentUserId);
-                }
+                DocTypeRepository.SaveDocType(
+                    doc_Type_IDTextBox.Text.Trim(),
+                    doc_NameTextBox.Text.Trim(),
+                    module_NameTextBox.Text.Trim(),
+                    CurrentMode == FormMode.Edit,
+                    CurrentUserId,
+                    trans);
 
                 // إرجاع نجاح للـ BaseEntryForm ليقوم بعمل Commit
                 return true;

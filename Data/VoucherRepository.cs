@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Models;
 using AlRowad_ERP.UI.Base;
@@ -486,5 +486,79 @@ namespace AlRowad_ERP.Data
 
             return list;
         }
+
+        #region استعلامات مساعدة مشتركة لسندات القبض والصرف
+        public static Task<DataTable> GetDocTypeLookupAsync(int docTypeId)
+        {
+            return DatabaseHelper.GetTableAsync(
+                "SELECT Doc_Type_ID, Doc_Name FROM Doc_Types WHERE Doc_Type_ID = @DocTypeID",
+                new[] { new SqlParameter("@DocTypeID", docTypeId) });
+        }
+
+        public static Task<DataTable> GetAllCurrenciesLookupAsync()
+        {
+            return DatabaseHelper.GetTableAsync("SELECT Cur_ID, Cur_Name FROM Currencies");
+        }
+
+        public static Task<DataTable> GetCashOrBankAccountsAsync(bool isBank)
+        {
+            string filterPrefix = isBank ? "110102%" : "110101%";
+            return DatabaseHelper.GetTableAsync(
+                "SELECT Acc_ID, Acc_Name FROM Accounts WHERE Acc_ID LIKE @Prefix",
+                new[] { new SqlParameter("@Prefix", filterPrefix) });
+        }
+
+        public static Task<DataTable> GetAccountAllowedCurrenciesAsync(string accId, int? historicalCurId = null)
+        {
+            string curQuery = @"
+                SELECT C.Cur_ID, C.Cur_Name, CAST(ISNULL(AAC.Is_Default, 0) AS BIT) AS Is_Default
+                FROM Currencies C
+                INNER JOIN Account_Allowed_Currencies AAC ON C.Cur_ID = AAC.Cur_ID
+                WHERE AAC.Acc_ID = @AccID
+                  AND (@HistoricalCurID IS NOT NULL OR C.Is_Active = 1)
+                UNION
+                SELECT C.Cur_ID, C.Cur_Name, CAST(0 AS BIT) AS Is_Default
+                FROM Currencies C
+                WHERE @HistoricalCurID IS NOT NULL
+                  AND C.Cur_ID = @HistoricalCurID
+                  AND NOT EXISTS (
+                      SELECT 1 FROM Account_Allowed_Currencies AAC
+                      WHERE AAC.Acc_ID = @AccID AND AAC.Cur_ID = C.Cur_ID
+                  )";
+
+            SqlParameter[] pars = {
+                new SqlParameter("@AccID", accId),
+                new SqlParameter("@HistoricalCurID", SqlDbType.Int)
+                {
+                    Value = historicalCurId.HasValue ? (object)historicalCurId.Value : DBNull.Value
+                }
+            };
+
+            return DatabaseHelper.GetTableAsync(curQuery, pars);
+        }
+
+        public static Task<DataTable> GetAccountLookupByIdAsync(string accId)
+        {
+            return DatabaseHelper.GetTableAsync(
+                "SELECT Acc_ID, Acc_Name FROM Accounts WHERE Acc_ID = @AccID",
+                new[] { new SqlParameter("@AccID", accId) });
+        }
+
+        public static Task<DataTable> GetAccountCurrenciesDetailAsync(string accId)
+        {
+            string curQuery = @"SELECT C.Cur_ID, C.Cur_Name, AAC.Is_Default, AAC.Is_Active AS Account_Cur_Active
+                                FROM Currencies C
+                                INNER JOIN Account_Allowed_Currencies AAC ON C.Cur_ID = AAC.Cur_ID
+                                WHERE AAC.Acc_ID = @AccID AND C.Is_Active = 1";
+            return DatabaseHelper.GetTableAsync(curQuery, new[] { new SqlParameter("@AccID", accId) });
+        }
+
+        public static string GetVoucherAccountSearchQuery(bool isCustomersOnly)
+        {
+            return isCustomersOnly
+                ? "SELECT Acc_ID, Acc_Name FROM Accounts WHERE Acc_Type = 2"
+                : "SELECT Acc_ID, Acc_Name FROM Accounts WHERE Acc_Type = 1";
+        }
+        #endregion
     }
 }

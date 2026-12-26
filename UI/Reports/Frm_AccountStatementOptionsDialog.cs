@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data.Reports;
 using AlRowad_ERP.HelpForms;
@@ -158,6 +158,9 @@ namespace AlRowad_ERP.UI.Reports
 
             chkShowAudit.CheckedChanged -= AdvancedFilter_Changed;
             chkShowAudit.CheckedChanged += AdvancedFilter_Changed;
+
+            cmbDecimalPlaces.SelectedIndexChanged -= AdvancedFilter_Changed;
+            cmbDecimalPlaces.SelectedIndexChanged += AdvancedFilter_Changed;
         }
 
         protected override async void OnLoad(EventArgs e)
@@ -229,6 +232,21 @@ namespace AlRowad_ERP.UI.Reports
             };
             cmbDocType.DisplayMember = "Value";
             cmbDocType.ValueMember = "Key";
+
+            cmbDecimalPlaces.DataSource = new List<KeyValuePair<int, string>>
+            {
+                new KeyValuePair<int, string>(-1, $"حسب إعدادات النظام ({SystemSettingsHelper.AccountingDecimals} خانات)"),
+                new KeyValuePair<int, string>(0, "0 (بدون كسور)"),
+                new KeyValuePair<int, string>(1, "1 خانة عشرية"),
+                new KeyValuePair<int, string>(2, "2 خانتان عشريتان"),
+                new KeyValuePair<int, string>(3, "3 خانات عشرية"),
+                new KeyValuePair<int, string>(4, "4 خانات عشرية"),
+                new KeyValuePair<int, string>(5, "5 خانات عشرية"),
+                new KeyValuePair<int, string>(6, "6 خانات عشرية")
+            };
+            cmbDecimalPlaces.DisplayMember = "Value";
+            cmbDecimalPlaces.ValueMember = "Key";
+            cmbDecimalPlaces.SelectedValue = -1;
         }
 
         private async Task LoadLookupsAsync()
@@ -399,6 +417,9 @@ namespace AlRowad_ERP.UI.Reports
             numAmountFrom.Value = ClampNumericValue(numAmountFrom, opt.AmountFrom ?? 0m);
             numAmountTo.Value = ClampNumericValue(numAmountTo, opt.AmountTo ?? 0m);
             chkShowAudit.Checked = opt.ShowAuditInfo;
+            cmbDecimalPlaces.SelectedValue = opt.DecimalPlaces.HasValue
+                ? SystemSettingsHelper.ClampDecimals(opt.DecimalPlaces.Value)
+                : -1;
 
             UpdateAdvancedTabBadge();
         }
@@ -413,6 +434,12 @@ namespace AlRowad_ERP.UI.Reports
 
             DateTime fromDate = dtpFrom.DateValue.Date;
             DateTime toDate = chkDaily.Checked ? fromDate : dtpTo.DateValue.Date;
+
+            int? decimalOverride = null;
+            if (cmbDecimalPlaces.SelectedValue is int dp && dp >= SystemSettingsHelper.MinDecimals && dp <= SystemSettingsHelper.MaxDecimals)
+            {
+                decimalOverride = dp;
+            }
 
             return new AccountStatementOptionsDto
             {
@@ -440,7 +467,8 @@ namespace AlRowad_ERP.UI.Reports
                 SearchText = txtSearch.Text.Trim(),
                 AmountFrom = numAmountFrom.Value > 0m ? numAmountFrom.Value : (decimal?)null,
                 AmountTo = numAmountTo.Value > 0m ? numAmountTo.Value : (decimal?)null,
-                ShowAuditInfo = chkShowAudit.Checked
+                ShowAuditInfo = chkShowAudit.Checked,
+                DecimalPlaces = decimalOverride
             };
         }
 
@@ -466,8 +494,9 @@ namespace AlRowad_ERP.UI.Reports
             bool hasSearch = !string.IsNullOrWhiteSpace(txtSearch.Text);
             bool hasAmount = numAmountFrom.Value > 0m || numAmountTo.Value > 0m;
             bool hasAudit = chkShowAudit.Checked;
+            bool hasDecimalOverride = cmbDecimalPlaces.SelectedValue is int dp && dp >= 0;
 
-            bool anyActive = hasDocFilter || hasSearch || hasAmount || hasAudit;
+            bool anyActive = hasDocFilter || hasSearch || hasAmount || hasAudit || hasDecimalOverride;
             tpAdvanced.Text = anyActive ? "خيارات أخرى (● مفعّلة)" : "خيارات أخرى";
         }
 
@@ -562,6 +591,7 @@ namespace AlRowad_ERP.UI.Reports
             numAmountFrom.Value = 0m;
             numAmountTo.Value = 0m;
             chkShowAudit.Checked = false;
+            cmbDecimalPlaces.SelectedValue = -1;
             UpdateAdvancedTabBadge();
         }
 

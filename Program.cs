@@ -145,9 +145,11 @@ namespace AlRowad_ERP.Core
         {
             if (ex == null) return;
 
+            FriendlyErrorInfo info = ErrorCatalog.Resolve(ex, threadType);
+
             try
             {
-                DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, threadType);
+                DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, $"{threadType} [{info.ErrorCode}]");
             }
             catch
             {
@@ -155,7 +157,7 @@ namespace AlRowad_ERP.Core
             }
 
             MessageBox.Show(
-                SystemConstants.Messages.UnexpectedSystemError,
+                ErrorCatalog.FormatUserMessage(info),
                 SystemConstants.Messages.SystemProtectionTitle,
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);

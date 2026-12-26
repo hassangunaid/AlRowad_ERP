@@ -13,8 +13,11 @@ using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+using AlRowad_ERP.Core.Security;
+
 namespace AlRowad_ERP.UI.Reports
 {
+    [ScreenPermission("نظام إدارة الوكلاء", "تقارير الحمولات", SortOrder = 460)]
     public partial class Frm_MarketerOperationsReport : BaseForm
     {
         private readonly ReportMarketerRepository _repo;

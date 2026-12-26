@@ -12,8 +12,11 @@ using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+using AlRowad_ERP.Core.Security;
+
 namespace AlRowad_ERP.UI.Forms.Accounts
 {
+    [ScreenPermission("إدارة الحسابات", "الأرصدة الافتتاحية", SortOrder = 110)]
     public partial class Frm_OpeningBalances : BaseEntryForm
     {
         private const string DefaultOpeningDescription = "قيد الافتتاح والأرصدة المرحلة للفترة المالية والعملات المتعددة";

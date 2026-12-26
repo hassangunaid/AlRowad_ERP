@@ -59,6 +59,13 @@ namespace AlRowad_ERP.Data
                     END
                     ELSE
                     BEGIN
+                        UPDATE {SystemConstants.Tables.Permissions}
+                        SET Module_Name = @ModuleName,
+                            Display_Name = @DisplayName,
+                            Sort_Order = @SortOrder
+                        WHERE Permission_Code = @Code
+                          AND Display_Name = Permission_Code
+                          AND @DisplayName <> Permission_Code;
                         SELECT 0;
                     END;";
 

@@ -12,8 +12,11 @@ using System.Data.SqlClient;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+using AlRowad_ERP.Core.Security;
+
 namespace AlRowad_ERP.Forms
 {
+    [ScreenPermission("نظام إدارة الوكلاء", "بيانات السائقين", SortOrder = 420)]
     public partial class DriverForm : BaseEntryForm
     {
         private readonly DriverRepository _driverRepo;

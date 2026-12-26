@@ -1,4 +1,4 @@
-using AlRowad_ERP.Core.Constants;
+﻿using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Entities;
 using AlRowad_ERP.Data;
 using AlRowad_ERP.UI.Base;
@@ -11,8 +11,11 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+using AlRowad_ERP.Core.Security;
+
 namespace AlRowadERP.UI.Themes
 {
+    [ScreenPermission("إدارة النظام", "إدارة الشاشات والثيمات", SortOrder = 30)]
     public partial class Frm_ThemeManager : BaseForm
     {
         private int _selectedThemeId;

@@ -16,8 +16,11 @@ using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+using AlRowad_ERP.Core.Security;
+
 namespace AlRowad_ERP.Forms
 {
+    [ScreenPermission("نظام إدارة الوكلاء", "فاتورة المزارع/الشراء", SortOrder = 450)]
     public partial class FarmerInvoiceForm : BaseMasterDetailForm
     {
         private readonly FarmerInvoiceRepository _invoiceRepo;

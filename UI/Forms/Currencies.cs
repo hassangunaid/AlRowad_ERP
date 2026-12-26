@@ -11,8 +11,11 @@ using System.Data.SqlClient;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+using AlRowad_ERP.Core.Security;
+
 namespace AlRowad_ERP.Forms
 {
+    [ScreenPermission("إدارة النظام", "تهيئة العملات", SortOrder = 20)]
     public partial class Currencies : BaseEntryForm
     {
         private readonly CurrencyRepository _currencyRepo;

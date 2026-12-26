@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data.Reports;
 using AlRowad_ERP.Forms;
@@ -62,11 +62,16 @@ namespace AlRowad_ERP.Services.Reports
                 string officialTitle = BuildReportTitle(options, isLandscape);
                 string accountLabel = ResolveHeaderAccountLabel(options, rows);
 
+                string numberFormat = options.DecimalPlaces.HasValue
+                    ? SystemSettingsHelper.GetFormatString(options.DecimalPlaces.Value)
+                    : SystemSettingsHelper.GetFormatString(NumericCategory.AccountingAmount);
+
                 var extraParams = new Dictionary<string, string>
                 {
                     ["FromDate"] = options.FromDate.ToString("yyyy/MM/dd"),
                     ["ToDate"] = options.ToDate.ToString("yyyy/MM/dd"),
-                    ["AccountName"] = accountLabel
+                    ["AccountName"] = accountLabel,
+                    ["NumberFormat"] = numberFormat
                 };
 
                 await Frm_ReportViewer.OpenDynamicMasterReportWindowAsync(

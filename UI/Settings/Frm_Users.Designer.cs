@@ -112,6 +112,7 @@ namespace AlRowad_ERP.UI.Settings
             this.dgvUsers.AllowUserToAddRows = false;
             this.dgvUsers.AllowUserToDeleteRows = false;
             this.dgvUsers.AllowUserToResizeRows = false;
+            this.dgvUsers.AutoGenerateColumns = false;
             altRowStyle.BackColor = System.Drawing.Color.FromArgb(247, 250, 253);
             this.dgvUsers.AlternatingRowsDefaultCellStyle = altRowStyle;
             this.dgvUsers.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
@@ -217,7 +218,7 @@ namespace AlRowad_ERP.UI.Settings
             this.grpDetails.ForeColor = System.Drawing.Color.FromArgb(30, 50, 80);
             this.grpDetails.Location = new System.Drawing.Point(598, 112);
             this.grpDetails.Name = "grpDetails";
-            this.grpDetails.Size = new System.Drawing.Size(410, 472);
+            this.grpDetails.Size = new System.Drawing.Size(410, 496);
             this.grpDetails.TabIndex = 3;
             this.grpDetails.TabStop = false;
             this.grpDetails.Text = "بيانات الحساب";
@@ -297,7 +298,7 @@ namespace AlRowad_ERP.UI.Settings
             // lblConfirmPassword
             // 
             this.lblConfirmPassword.AutoSize = true;
-            this.lblConfirmPassword.Location = new System.Drawing.Point(16, 180);
+            this.lblConfirmPassword.Location = new System.Drawing.Point(16, 182);
             this.lblConfirmPassword.Name = "lblConfirmPassword";
             this.lblConfirmPassword.Size = new System.Drawing.Size(113, 20);
             this.lblConfirmPassword.TabIndex = 8;
@@ -305,7 +306,7 @@ namespace AlRowad_ERP.UI.Settings
             // 
             // txtConfirmPassword
             // 
-            this.txtConfirmPassword.Location = new System.Drawing.Point(138, 176);
+            this.txtConfirmPassword.Location = new System.Drawing.Point(138, 178);
             this.txtConfirmPassword.MaxLength = 128;
             this.txtConfirmPassword.Name = "txtConfirmPassword";
             this.txtConfirmPassword.Size = new System.Drawing.Size(252, 26);
@@ -315,7 +316,7 @@ namespace AlRowad_ERP.UI.Settings
             // chkShowPassword
             // 
             this.chkShowPassword.AutoSize = true;
-            this.chkShowPassword.Location = new System.Drawing.Point(138, 210);
+            this.chkShowPassword.Location = new System.Drawing.Point(138, 212);
             this.chkShowPassword.Name = "chkShowPassword";
             this.chkShowPassword.Size = new System.Drawing.Size(126, 24);
             this.chkShowPassword.TabIndex = 10;
@@ -325,11 +326,11 @@ namespace AlRowad_ERP.UI.Settings
             // 
             // lblPasswordHint
             // 
-            this.lblPasswordHint.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblPasswordHint.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.lblPasswordHint.ForeColor = System.Drawing.Color.FromArgb(95, 106, 119);
-            this.lblPasswordHint.Location = new System.Drawing.Point(16, 238);
+            this.lblPasswordHint.Location = new System.Drawing.Point(16, 242);
             this.lblPasswordHint.Name = "lblPasswordHint";
-            this.lblPasswordHint.Size = new System.Drawing.Size(374, 34);
+            this.lblPasswordHint.Size = new System.Drawing.Size(374, 42);
             this.lblPasswordHint.TabIndex = 11;
             this.lblPasswordHint.Text = "عند التعديل: اترك كلمة المرور كما هي للإبقاء على الحالية، أو غيّرها (حرف أو رقم واحد على الأقل).";
             // 
@@ -338,7 +339,7 @@ namespace AlRowad_ERP.UI.Settings
             this.chkIsActive.AutoSize = true;
             this.chkIsActive.Checked = true;
             this.chkIsActive.CheckState = System.Windows.Forms.CheckState.Checked;
-            this.chkIsActive.Location = new System.Drawing.Point(138, 276);
+            this.chkIsActive.Location = new System.Drawing.Point(138, 290);
             this.chkIsActive.Name = "chkIsActive";
             this.chkIsActive.Size = new System.Drawing.Size(222, 24);
             this.chkIsActive.TabIndex = 12;
@@ -348,7 +349,7 @@ namespace AlRowad_ERP.UI.Settings
             // chkIsSuperAdmin
             // 
             this.chkIsSuperAdmin.AutoSize = true;
-            this.chkIsSuperAdmin.Location = new System.Drawing.Point(138, 306);
+            this.chkIsSuperAdmin.Location = new System.Drawing.Point(138, 320);
             this.chkIsSuperAdmin.Name = "chkIsSuperAdmin";
             this.chkIsSuperAdmin.Size = new System.Drawing.Size(222, 24);
             this.chkIsSuperAdmin.TabIndex = 13;
@@ -358,7 +359,7 @@ namespace AlRowad_ERP.UI.Settings
             // lblEncryptionTitle
             // 
             this.lblEncryptionTitle.AutoSize = true;
-            this.lblEncryptionTitle.Location = new System.Drawing.Point(16, 346);
+            this.lblEncryptionTitle.Location = new System.Drawing.Point(16, 360);
             this.lblEncryptionTitle.Name = "lblEncryptionTitle";
             this.lblEncryptionTitle.Size = new System.Drawing.Size(87, 20);
             this.lblEncryptionTitle.TabIndex = 14;
@@ -370,7 +371,7 @@ namespace AlRowad_ERP.UI.Settings
             this.lblEncryptionBadge.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.lblEncryptionBadge.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.lblEncryptionBadge.ForeColor = System.Drawing.Color.FromArgb(55, 65, 81);
-            this.lblEncryptionBadge.Location = new System.Drawing.Point(116, 340);
+            this.lblEncryptionBadge.Location = new System.Drawing.Point(116, 354);
             this.lblEncryptionBadge.Name = "lblEncryptionBadge";
             this.lblEncryptionBadge.Size = new System.Drawing.Size(274, 30);
             this.lblEncryptionBadge.TabIndex = 15;
@@ -384,7 +385,7 @@ namespace AlRowad_ERP.UI.Settings
             this.btnChangePassword.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnChangePassword.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btnChangePassword.ForeColor = System.Drawing.Color.White;
-            this.btnChangePassword.Location = new System.Drawing.Point(16, 382);
+            this.btnChangePassword.Location = new System.Drawing.Point(16, 396);
             this.btnChangePassword.Name = "btnChangePassword";
             this.btnChangePassword.Size = new System.Drawing.Size(244, 36);
             this.btnChangePassword.TabIndex = 16;
@@ -399,7 +400,7 @@ namespace AlRowad_ERP.UI.Settings
             this.btnRefresh.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnRefresh.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btnRefresh.ForeColor = System.Drawing.Color.White;
-            this.btnRefresh.Location = new System.Drawing.Point(270, 382);
+            this.btnRefresh.Location = new System.Drawing.Point(270, 396);
             this.btnRefresh.Name = "btnRefresh";
             this.btnRefresh.Size = new System.Drawing.Size(120, 36);
             this.btnRefresh.TabIndex = 17;
@@ -413,7 +414,7 @@ namespace AlRowad_ERP.UI.Settings
             | System.Windows.Forms.AnchorStyles.Right)));
             this.lblAuditInfo.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.lblAuditInfo.ForeColor = System.Drawing.Color.FromArgb(90, 102, 115);
-            this.lblAuditInfo.Location = new System.Drawing.Point(16, 424);
+            this.lblAuditInfo.Location = new System.Drawing.Point(16, 440);
             this.lblAuditInfo.Name = "lblAuditInfo";
             this.lblAuditInfo.Size = new System.Drawing.Size(374, 40);
             this.lblAuditInfo.TabIndex = 18;
@@ -423,13 +424,13 @@ namespace AlRowad_ERP.UI.Settings
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 20F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.FromArgb(245, 247, 250);
-            this.ClientSize = new System.Drawing.Size(1024, 600);
+            this.ClientSize = new System.Drawing.Size(1024, 624);
             this.Controls.Add(this.grpDetails);
             this.Controls.Add(this.grpList);
             this.Controls.Add(this.lblRoleBanner);
             this.Controls.Add(this.alRowadToolBar1);
             this.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.MinimumSize = new System.Drawing.Size(960, 560);
+            this.MinimumSize = new System.Drawing.Size(960, 584);
             this.Name = "Frm_Users";
             this.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             this.RightToLeftLayout = true;

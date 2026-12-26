@@ -6,11 +6,15 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
+using AlRowad_ERP.Data;
 using AlRowad_ERP.Infrastructure.Services;
 using AlRowad_ERP.UI.Base;
 
+using AlRowad_ERP.Core.Security;
+
 namespace AlRowad_ERP.UI.Forms.Settings
 {
+    [ScreenPermission("إدارة النظام", "النسخ الاحتياطي", SortOrder = 50)]
     public partial class FrmBackupSettings : BaseEntryForm
     {
         private int _currentSettingId = 0;
@@ -96,46 +100,18 @@ namespace AlRowad_ERP.UI.Forms.Settings
                 }
             }
 
-            string query = _currentSettingId == 0
-                ? $@"INSERT INTO System_Backup_Settings 
-                    (Backup_Path, Auto_Backup_Enabled, Backup_Interval_Hours, Max_Backup_Files, Cloud_Backup_Enabled, Cloud_Backup_Path, {SystemConstants.AuditFields.CreatedBy}) 
-                    VALUES (@Path, @Enabled, @Interval, @MaxFiles, @CloudEnabled, @CloudPath, @UserId);
-                    SELECT SCOPE_IDENTITY();"
-                : @"UPDATE System_Backup_Settings 
-                    SET Backup_Path = @Path, 
-                        Auto_Backup_Enabled = @Enabled, 
-                        Backup_Interval_Hours = @Interval, 
-                        Max_Backup_Files = @MaxFiles, 
-                        Cloud_Backup_Enabled = @CloudEnabled,
-                        Cloud_Backup_Path = @CloudPath,
-                        Modified_At = GETDATE(), 
-                        Modified_By = @UserId 
-                    WHERE Setting_Id = @Id;";
-
-            using (var cmd = new SqlCommand(query, transaction.Connection, transaction))
+            var dto = new BackupSettingsDto
             {
-                cmd.Parameters.Add("@Path", SqlDbType.NVarChar, 500).Value = txt_BackupPath.Text.Trim();
-                cmd.Parameters.Add("@Enabled", SqlDbType.Bit).Value = chkAutoBackup.Checked;
-                cmd.Parameters.Add("@Interval", SqlDbType.Int).Value = (int)numIntervalHours.Value;
-                cmd.Parameters.Add("@MaxFiles", SqlDbType.Int).Value = (int)numMaxFiles.Value;
-                cmd.Parameters.Add("@CloudEnabled", SqlDbType.Bit).Value = chkCloudBackup.Checked;
-                cmd.Parameters.Add("@CloudPath", SqlDbType.NVarChar, 500).Value = (object)txt_CloudPath.Text.Trim() ?? DBNull.Value;
-                cmd.Parameters.Add("@UserId", SqlDbType.Int).Value = this.CurrentUserId;
+                SettingId = _currentSettingId,
+                BackupPath = txt_BackupPath.Text.Trim(),
+                AutoBackupEnabled = chkAutoBackup.Checked,
+                BackupIntervalHours = (int)numIntervalHours.Value,
+                MaxBackupFiles = (int)numMaxFiles.Value,
+                CloudBackupEnabled = chkCloudBackup.Checked,
+                CloudBackupPath = txt_CloudPath.Text.Trim()
+            };
 
-                if (_currentSettingId > 0)
-                {
-                    cmd.Parameters.Add("@Id", SqlDbType.Int).Value = _currentSettingId;
-                    await cmd.ExecuteNonQueryAsync();
-                }
-                else
-                {
-                    object newId = await cmd.ExecuteScalarAsync();
-                    if (newId != null && newId != DBNull.Value)
-                    {
-                        _currentSettingId = Convert.ToInt32(newId);
-                    }
-                }
-            }
+            _currentSettingId = await BackupSettingsRepository.SaveSettingsAsync(dto, this.CurrentUserId, transaction);
 
             return true;
         }
@@ -166,24 +142,20 @@ namespace AlRowad_ERP.UI.Forms.Settings
         {
             try
             {
-                string query = $"SELECT TOP 1 * FROM System_Backup_Settings WHERE {SystemConstants.AuditFields.IsDeleted} = 0";
-                DataTable dt = await DatabaseHelper.GetTableAsync(query);
+                BackupSettingsDto settings = await BackupSettingsRepository.GetActiveSettingsAsync();
 
-                if (dt != null && dt.Rows.Count > 0)
+                if (settings != null)
                 {
-                    DataRow row = dt.Rows[0];
-                    _currentSettingId = Convert.ToInt32(row["Setting_Id"]);
-                    txt_BackupPath.Text = row["Backup_Path"].ToString();
-                    chkAutoBackup.Checked = Convert.ToBoolean(row["Auto_Backup_Enabled"]);
-                    numIntervalHours.Value = Convert.ToInt32(row["Backup_Interval_Hours"]);
-                    numMaxFiles.Value = Convert.ToInt32(row["Max_Backup_Files"]);
+                    _currentSettingId = settings.SettingId;
+                    txt_BackupPath.Text = settings.BackupPath;
+                    chkAutoBackup.Checked = settings.AutoBackupEnabled;
+                    numIntervalHours.Value = settings.BackupIntervalHours;
+                    numMaxFiles.Value = settings.MaxBackupFiles;
+                    chkCloudBackup.Checked = settings.CloudBackupEnabled;
+                    txt_CloudPath.Text = settings.CloudBackupPath;
 
-                    chkCloudBackup.Checked = row.Table.Columns.Contains("Cloud_Backup_Enabled") && row["Cloud_Backup_Enabled"] != DBNull.Value && Convert.ToBoolean(row["Cloud_Backup_Enabled"]);
-                    txt_CloudPath.Text = row.Table.Columns.Contains("Cloud_Backup_Path") ? row["Cloud_Backup_Path"]?.ToString() : "";
-
-                    var lastDate = row["Last_Backup_Date"];
-                    lblLastBackup.Text = lastDate != DBNull.Value
-                        ? $"آخر عملية نسخ: {Convert.ToDateTime(lastDate):yyyy-MM-dd HH:mm}"
+                    lblLastBackup.Text = settings.LastBackupDate.HasValue
+                        ? $"آخر عملية نسخ: {settings.LastBackupDate.Value:yyyy-MM-dd HH:mm}"
                         : "آخر عملية نسخ: لم تتم بعد";
 
                     ChangeFormMode(FormMode.RecordSelected);
@@ -287,9 +259,7 @@ namespace AlRowad_ERP.UI.Forms.Settings
                 {
                     if (_currentSettingId > 0)
                     {
-                        string updateQuery = "UPDATE System_Backup_Settings SET Last_Backup_Date = GETDATE() WHERE Setting_Id = @Id";
-                        SqlParameter[] parameters = { new SqlParameter("@Id", _currentSettingId) };
-                        await DatabaseHelper.ExecuteNonQueryAsync(updateQuery, parameters);
+                        await BackupSettingsRepository.UpdateLastBackupDateAsync(_currentSettingId);
                     }
 
                     lblLastBackup.Text = $"آخر عملية نسخ: {DateTime.Now:yyyy-MM-dd HH:mm}";

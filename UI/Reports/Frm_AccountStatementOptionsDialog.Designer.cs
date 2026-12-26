@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Controls;
+using AlRowad_ERP.Controls;
 using AlRowad_ERP.UI.Controls;
 
 namespace AlRowad_ERP.UI.Reports
@@ -80,6 +80,8 @@ namespace AlRowad_ERP.UI.Reports
 
             this.grpAuditOptions = new System.Windows.Forms.GroupBox();
             this.chkShowAudit = new System.Windows.Forms.CheckBox();
+            this.lblDecimalPlaces = new System.Windows.Forms.Label();
+            this.cmbDecimalPlaces = new System.Windows.Forms.ComboBox();
 
             this.pnlFooter = new System.Windows.Forms.Panel();
             this.lblStatusHint = new System.Windows.Forms.Label();
@@ -646,27 +648,46 @@ namespace AlRowad_ERP.UI.Reports
             this.btnClearAdvancedFilters.UseVisualStyleBackColor = true;
 
             // =================================================================
-            // 5. تبويب «خيارات أخرى»: الرقابة والتدقيق
+            // 5. تبويب «خيارات أخرى»: الرقابة والتدقيق والخانات العشرية
             // =================================================================
+            this.grpAuditOptions.Controls.Add(this.cmbDecimalPlaces);
+            this.grpAuditOptions.Controls.Add(this.lblDecimalPlaces);
             this.grpAuditOptions.Controls.Add(this.chkShowAudit);
             this.grpAuditOptions.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
             this.grpAuditOptions.ForeColor = System.Drawing.Color.DarkBlue;
             this.grpAuditOptions.Location = new System.Drawing.Point(14, 202);
             this.grpAuditOptions.Name = "grpAuditOptions";
-            this.grpAuditOptions.Size = new System.Drawing.Size(814, 92);
+            this.grpAuditOptions.Size = new System.Drawing.Size(814, 120);
             this.grpAuditOptions.TabIndex = 1;
             this.grpAuditOptions.TabStop = false;
-            this.grpAuditOptions.Text = "خيارات الرقابة والتدقيق";
+            this.grpAuditOptions.Text = "خيارات الرقابة والتدقيق والخانات العشرية";
 
             this.chkShowAudit.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Regular);
             this.chkShowAudit.ForeColor = System.Drawing.Color.Black;
-            this.chkShowAudit.Location = new System.Drawing.Point(198, 38);
+            this.chkShowAudit.Location = new System.Drawing.Point(198, 32);
             this.chkShowAudit.Name = "chkShowAudit";
             this.chkShowAudit.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             this.chkShowAudit.Size = new System.Drawing.Size(602, 26);
             this.chkShowAudit.TabIndex = 0;
             this.chkShowAudit.Text = "إظهار بيانات الرقابة (المستخدم المنشئ، تاريخ الإنشاء/التعديل، رقم القيد المرجعي)";
             this.chkShowAudit.UseVisualStyleBackColor = true;
+
+            this.lblDecimalPlaces.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Regular);
+            this.lblDecimalPlaces.ForeColor = System.Drawing.Color.Black;
+            this.lblDecimalPlaces.Location = new System.Drawing.Point(568, 72);
+            this.lblDecimalPlaces.Name = "lblDecimalPlaces";
+            this.lblDecimalPlaces.Size = new System.Drawing.Size(230, 26);
+            this.lblDecimalPlaces.TabIndex = 1;
+            this.lblDecimalPlaces.Text = "عدد الخانات بعد الفاصلة العشرية:";
+            this.lblDecimalPlaces.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+
+            this.cmbDecimalPlaces.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbDecimalPlaces.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Regular);
+            this.cmbDecimalPlaces.FormattingEnabled = true;
+            this.cmbDecimalPlaces.Location = new System.Drawing.Point(290, 70);
+            this.cmbDecimalPlaces.Name = "cmbDecimalPlaces";
+            this.cmbDecimalPlaces.Size = new System.Drawing.Size(270, 29);
+            this.cmbDecimalPlaces.TabIndex = 2;
 
             // =================================================================
             // 6. pnlFooter
@@ -822,6 +843,8 @@ namespace AlRowad_ERP.UI.Reports
 
         private System.Windows.Forms.GroupBox grpAuditOptions;
         private System.Windows.Forms.CheckBox chkShowAudit;
+        private System.Windows.Forms.Label lblDecimalPlaces;
+        private System.Windows.Forms.ComboBox cmbDecimalPlaces;
 
         private System.Windows.Forms.Panel pnlFooter;
         private System.Windows.Forms.Label lblStatusHint;

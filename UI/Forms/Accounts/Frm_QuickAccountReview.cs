@@ -16,8 +16,11 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+using AlRowad_ERP.Core.Security;
+
 namespace AlRowad_ERP.Forms
 {
+    [ScreenPermission("إدارة الحسابات", "شاشة التدخل السريع", SortOrder = 160)]
     public partial class Frm_QuickAccountReview : BaseForm
     {
         // تثبيت حساب طرف القيد الآخر طوال جلسة نفس المستخدم بمجرد اختياره للمرة الأولى

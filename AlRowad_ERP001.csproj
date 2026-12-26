@@ -301,9 +301,12 @@
     <Compile Include="Core\Constants\SystemConstants.cs" />
     <Compile Include="Core\Entities\UserEntity.cs" />
     <Compile Include="Core\Helpers\GlobalExceptionHandler.cs" />
+    <Compile Include="Core\Helpers\ErrorCatalog.cs" />
     <Compile Include="Data\AuthRepository.cs" />
     <Compile Include="Data\UserRepository.cs" />
     <Compile Include="Data\SystemSettingsRepository.cs" />
+    <Compile Include="Data\DocTypeRepository.cs" />
+    <Compile Include="Data\BackupSettingsRepository.cs" />
     <Compile Include="Data\PermissionRepository.cs" />
     <Compile Include="Models\UserModel.cs" />
     <Compile Include="Models\PermissionModel.cs" />

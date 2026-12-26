@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 
 namespace AlRowad_ERP.Models
 {
@@ -20,6 +21,7 @@ namespace AlRowad_ERP.Models
         public DateTime? CreatedAt { get; set; }
         public string UpdatedByName { get; set; } = string.Empty;
         public DateTime? UpdatedAt { get; set; }
+        [Browsable(false)]
         public byte[] RowVersion { get; set; }
     }
 

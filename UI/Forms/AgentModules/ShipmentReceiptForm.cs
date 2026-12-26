@@ -16,8 +16,11 @@ using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+using AlRowad_ERP.Core.Security;
+
 namespace AlRowad_ERP.Forms
 {
+    [ScreenPermission("نظام إدارة الوكلاء", "بيانات الحمولة", SortOrder = 430)]
     public partial class ShipmentReceiptForm : BaseMasterDetailForm
     {
         private readonly ShipmentReceiptRepository _shipmentRepo;

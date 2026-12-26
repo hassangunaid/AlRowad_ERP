@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -37,13 +37,14 @@ namespace AlRowad_ERP.Core.Helpers
         /// </summary>
         private static void HandleException(Exception ex, string threadType)
         {
-            // 1. تسجيل الخطأ بصمت في قاعدة البيانات (Audit & Logging)
-            LogErrorToDatabase(ex, threadType);
+            FriendlyErrorInfo info = ErrorCatalog.Resolve(ex, threadType);
 
-            // 2. إظهار رسالة هادئة واحترافية للمحاسب تحمي تجربة المستخدم (UX)
+            // 1. تسجيل الخطأ مع رمزه الموحّد بصمت في قاعدة البيانات (Audit & Logging)
+            LogErrorToDatabase(ex, $"{threadType} [{info.ErrorCode}]");
+
+            // 2. إظهار رسالة مبسّطة وواضحة مع رقم الخطأ لدعم المستخدم
             MessageBox.Show(
-                "عذراً، حدث انقطاع في الاتصال أو خطأ فني غير متوقع. تم تسجيل المشكلة آلياً وجاري العمل على حلها.\n\n" +
-                "بياناتك الموجودة على الشاشة آمنة. يرجى إعادة المحاولة.",
+                ErrorCatalog.FormatUserMessage(info),
                 "نظام الرواد ERP - حماية النظام",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);

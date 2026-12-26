@@ -15,8 +15,11 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+using AlRowad_ERP.Core.Security;
+
 namespace AlRowad_ERP.Forms
 {
+    [ScreenPermission("نظام إدارة الوكلاء", "إعدادات نظام الوكلاء", SortOrder = 410)]
     public partial class AgencySettingsForm : BaseEntryForm
     {
         private readonly AgencySettingsRepository _agencyRepo;

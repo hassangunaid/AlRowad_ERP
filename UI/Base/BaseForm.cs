@@ -1,9 +1,11 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.ComponentModel; // مطلوب لـ LicenseManager
 using AlRowad_ERP.Core;
+using AlRowad_ERP.Core.Constants;
+using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.UI.Engines;
 using AlRowad_ERP.UI.Infrastructure;
 
@@ -143,8 +145,51 @@ namespace AlRowad_ERP.UI.Base
             }
             catch { }
 
+            AttachGlobalGridErrorHandlers(this);
+
             this.Activate();
             this.BringToFront();
+        }
+
+        private bool _gridErrorNoticeShown = false;
+
+        private void AttachGlobalGridErrorHandlers(Control root)
+        {
+            if (root == null) return;
+
+            foreach (Control ctrl in root.Controls)
+            {
+                if (ctrl is DataGridView dgv)
+                {
+                    dgv.DataError -= GlobalDataGridView_DataError;
+                    dgv.DataError += GlobalDataGridView_DataError;
+                }
+
+                if (ctrl.HasChildren)
+                {
+                    AttachGlobalGridErrorHandlers(ctrl);
+                }
+            }
+        }
+
+        private void GlobalDataGridView_DataError(object sender, DataGridViewDataErrorEventArgs e)
+        {
+            e.ThrowException = false;
+            var info = ErrorCatalog.Resolve(e.Exception, "DataGridView.DataError");
+            DatabaseHelper.LogSystemError(
+                $"[{info.ErrorCode}] Grid={((Control)sender)?.Name} Row={e.RowIndex} Col={e.ColumnIndex} | {e.Exception?.Message}",
+                e.Exception?.StackTrace,
+                "DataGridView.DataError");
+
+            if (!_gridErrorNoticeShown && !this.IsDisposed)
+            {
+                _gridErrorNoticeShown = true;
+                MessageBox.Show(
+                    ErrorCatalog.FormatUserMessage(info),
+                    SystemConstants.Messages.SystemProtectionTitle,
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
         }
         protected void ClearFormFields(Control container = null)
         {
