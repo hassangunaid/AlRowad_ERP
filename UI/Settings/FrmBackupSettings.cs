@@ -58,18 +58,42 @@ namespace AlRowad_ERP.UI.Forms.Settings
 
         protected override async Task<bool> ExecuteSaveToDatabaseAsync(SqlTransaction transaction)
         {
-            if (string.IsNullOrWhiteSpace(txt_BackupPath.Text))
+            var localValidation = BackupEngine.ValidateDirectoryPath(txt_BackupPath.Text, createIfMissing: true);
+            if (!localValidation.IsValid)
             {
-                MessageBox.Show("يجب تحديد مسار محلي صالح للنسخ الاحتياطي.", "التحقق من البيانات", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(
+                    "تعذر التحقق من المسار المحلي للنسخ الاحتياطي:\n\n" + localValidation.ErrorMessage,
+                    "فحص مسار النسخ المحلي",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
                 txt_BackupPath.Focus();
                 return false;
             }
+            txt_BackupPath.Text = localValidation.NormalizedPath;
 
-            if (chkCloudBackup.Checked && string.IsNullOrWhiteSpace(txt_CloudPath.Text))
+            if (chkCloudBackup.Checked)
             {
-                MessageBox.Show("لقد قمت بتفعيل النسخ السحابي/الشبكي، يرجى تحديد مسار مجلد درايف أو المجلد المشترك.", "التحقق من البيانات", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txt_CloudPath.Focus();
-                return false;
+                var cloudValidation = BackupEngine.ValidateDirectoryPath(txt_CloudPath.Text, createIfMissing: true);
+                if (!cloudValidation.IsValid)
+                {
+                    var answer = MessageBox.Show(
+                        "المسار السحابي/الشبكي المحدد غير متاح حالياً:\n\n" +
+                        cloudValidation.ErrorMessage +
+                        "\n\nهل تريد حفظ الإعدادات رغم عدم جاهزية هذا المسار حالياً؟\n(اضغط لا لاختيار مسار آخر صالح الآن)",
+                        "فحص المسار السحابي",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Warning);
+
+                    if (answer != DialogResult.Yes)
+                    {
+                        txt_CloudPath.Focus();
+                        return false;
+                    }
+                }
+                else
+                {
+                    txt_CloudPath.Text = cloudValidation.NormalizedPath;
+                }
             }
 
             string query = _currentSettingId == 0
@@ -168,7 +192,7 @@ namespace AlRowad_ERP.UI.Forms.Settings
                 {
                     _currentSettingId = 0;
                     txt_BackupPath.Text = @"D:\AlRowad_Backups";
-                    txt_CloudPath.Text = @"G:\My Drive\AlRowad_Backups";
+                    txt_CloudPath.Text = string.Empty;
                     chkAutoBackup.Checked = true;
                     chkCloudBackup.Checked = false;
                     numIntervalHours.Value = 24;
@@ -197,7 +221,17 @@ namespace AlRowad_ERP.UI.Forms.Settings
                 fbd.Description = "اختر المجلد المحلي على القرص لحفظ النسخ الاحتياطية";
                 if (fbd.ShowDialog() == DialogResult.OK)
                 {
-                    txt_BackupPath.Text = fbd.SelectedPath;
+                    var check = BackupEngine.ValidateDirectoryPath(fbd.SelectedPath, createIfMissing: false);
+                    if (!check.IsValid)
+                    {
+                        MessageBox.Show(
+                            "المسار المختار غير جاهز للكتابة:\n\n" + check.ErrorMessage,
+                            "فحص المسار المحلي",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+                        return;
+                    }
+                    txt_BackupPath.Text = check.NormalizedPath;
                 }
             }
         }
@@ -209,16 +243,31 @@ namespace AlRowad_ERP.UI.Forms.Settings
                 fbd.Description = "اختر مجلد مزامنة Google Drive / OneDrive أو المسار الشبكي المشترك";
                 if (fbd.ShowDialog() == DialogResult.OK)
                 {
-                    txt_CloudPath.Text = fbd.SelectedPath;
+                    var check = BackupEngine.ValidateDirectoryPath(fbd.SelectedPath, createIfMissing: false);
+                    if (!check.IsValid)
+                    {
+                        MessageBox.Show(
+                            "المسار السحابي المختار غير جاهز للكتابة:\n\n" + check.ErrorMessage,
+                            "فحص المسار السحابي",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+                        return;
+                    }
+                    txt_CloudPath.Text = check.NormalizedPath;
                 }
             }
         }
 
         private async void BtnBackupNow_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(txt_BackupPath.Text))
+            var localValidation = BackupEngine.ValidateDirectoryPath(txt_BackupPath.Text, createIfMissing: true);
+            if (!localValidation.IsValid)
             {
-                MessageBox.Show("يرجى تحديد المسار المحلي للنسخ أولاً.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(
+                    "لا يمكن بدء النسخ الاحتياطي لأن المسار المحلي غير متاح:\n\n" + localValidation.ErrorMessage,
+                    "فحص المسار المحلي",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
                 return;
             }
 
@@ -227,21 +276,48 @@ namespace AlRowad_ERP.UI.Forms.Settings
                 ShowLoading();
                 btnBackupNow.Enabled = false;
 
-                bool completed = await BackupEngine.ExecuteBackupAsync(
+                BackupExecutionResult result = await BackupEngine.ExecuteBackupAsync(
                     DatabaseHelper.GetCurrentConnectionString(),
-                    txt_BackupPath.Text.Trim(),
+                    localValidation.NormalizedPath,
                     (int)numMaxFiles.Value,
                     chkCloudBackup.Checked,
                     txt_CloudPath.Text.Trim());
 
-                if (completed)
+                if (result.LocalBackupSucceeded)
                 {
-                    string updateQuery = "UPDATE System_Backup_Settings SET Last_Backup_Date = GETDATE() WHERE Setting_Id = @Id";
-                    SqlParameter[] parameters = { new SqlParameter("@Id", _currentSettingId) };
-                    await DatabaseHelper.ExecuteNonQueryAsync(updateQuery, parameters);
+                    if (_currentSettingId > 0)
+                    {
+                        string updateQuery = "UPDATE System_Backup_Settings SET Last_Backup_Date = GETDATE() WHERE Setting_Id = @Id";
+                        SqlParameter[] parameters = { new SqlParameter("@Id", _currentSettingId) };
+                        await DatabaseHelper.ExecuteNonQueryAsync(updateQuery, parameters);
+                    }
 
                     lblLastBackup.Text = $"آخر عملية نسخ: {DateTime.Now:yyyy-MM-dd HH:mm}";
-                    MessageBox.Show("اكتملت عملية النسخ الاحتياطي والمزامنة السحابية بنجاح.", "إشعار نظام", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                    if (!result.CloudSyncRequested)
+                    {
+                        MessageBox.Show(
+                            $"تم أخذ النسخة الاحتياطية المحلية والتحقق من سلامتها بنجاح:\n{result.LocalBackupPath}\n\n(المزامنة السحابية غير مفعّلة حالياً.)",
+                            "نجاح النسخ الاحتياطي",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
+                    }
+                    else if (result.CloudSyncSucceeded)
+                    {
+                        MessageBox.Show(
+                            $"اكتملت عملية النسخ الاحتياطي المحلي والمزامنة السحابية بنجاح.\n\nالنسخة المحلية:\n{result.LocalBackupPath}\n\nالنسخة السحابية:\n{result.CloudBackupPath}",
+                            "نجاح النسخ الاحتياطي والمزامنة",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
+                    }
+                    else
+                    {
+                        MessageBox.Show(
+                            $"تم حفظ النسخة الاحتياطية المحلية والتحقق من سلامتها بنجاح:\n{result.LocalBackupPath}\n\n⚠️ لكن تعذرت المزامنة إلى المسار السحابي/الشبكي!\n\nالسبب:\n{result.CloudSyncMessage}",
+                            "اكتمل محلياً — فشلت المزامنة السحابية",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+                    }
                 }
             }
             catch (Exception ex)

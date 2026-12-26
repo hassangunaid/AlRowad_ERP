@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core.Entities;
+using AlRowad_ERP.Core.Entities;
 using AlRowad_ERP.UI.Base;
 
 namespace AlRowad_ERP.Core.Constants
@@ -63,6 +63,7 @@ namespace AlRowad_ERP.Core.Constants
             public const string Cash_Voucher_Details = "Cash_Voucher_Details";
             public const string Currency_Rates_History = "Currency_Rates_History";
             public const string Customers = "Customers";
+            public const string Users = "Users";
 
         }
 

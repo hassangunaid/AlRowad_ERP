@@ -374,6 +374,11 @@
     <Compile Include="Core\Entities\UserEntity.cs" />
     <Compile Include="Core\Helpers\GlobalExceptionHandler.cs" />
     <Compile Include="Data\AuthRepository.cs" />
+    <Compile Include="Data\UserRepository.cs" />
+    <Compile Include="Models\UserModel.cs" />
+    <Compile Include="UI\Settings\Frm_Users.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Data\ThemeRepository.cs" />
     <Compile Include="Data\FinancialPeriodRepository.cs" />
     <Compile Include="UI\Base\BaseEntryForm.cs">

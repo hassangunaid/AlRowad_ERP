@@ -306,7 +306,10 @@ namespace AlRowad_ERP.UI.Base
                 if (!isAuditMetaField)
                 {
                     if (c is TextBox txt)
-                        parts.Add($"{GetDbColumnName(txt)}: {txt.Text?.Trim()}");
+                    {
+                        if (!txt.UseSystemPasswordChar && txt.PasswordChar == '\0')
+                            parts.Add($"{GetDbColumnName(txt)}: {txt.Text?.Trim()}");
+                    }
                     else if (c is ComboBox cmb)
                         parts.Add($"{GetDbColumnName(cmb)}: {cmb.Text?.Trim()}");
                     else if (c is CheckBox chk)

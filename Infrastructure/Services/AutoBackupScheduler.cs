@@ -73,14 +73,14 @@ namespace AlRowad_ERP.Infrastructure.Services
                     // التحقق مما إذا استحق موعد النسخ الدوري
                     if (!lastBackup.HasValue || (DateTime.Now - lastBackup.Value).TotalHours >= intervalHours)
                     {
-                        bool success = await BackupEngine.ExecuteBackupAsync(
+                        BackupExecutionResult result = await BackupEngine.ExecuteBackupAsync(
                             DatabaseHelper.GetCurrentConnectionString(),
                             localPath,
                             maxFiles,
                             isCloudEnabled,
                             cloudPath).ConfigureAwait(false);
 
-                        if (success)
+                        if (result.LocalBackupSucceeded)
                         {
                             string updateSql = "UPDATE System_Backup_Settings SET Last_Backup_Date = GETDATE() WHERE Setting_Id = @Id";
                             SqlParameter[] p = { new SqlParameter("@Id", settingId) };
