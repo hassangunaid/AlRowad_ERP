@@ -379,6 +379,15 @@
     <Compile Include="UI\Settings\Frm_Users.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="UI\Settings\Frm_Users.Designer.cs">
+      <DependentUpon>Frm_Users.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Settings\Frm_ChangePassword.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Settings\Frm_ChangePassword.Designer.cs">
+      <DependentUpon>Frm_ChangePassword.cs</DependentUpon>
+    </Compile>
     <Compile Include="Data\ThemeRepository.cs" />
     <Compile Include="Data\FinancialPeriodRepository.cs" />
     <Compile Include="UI\Base\BaseEntryForm.cs">
@@ -711,6 +720,12 @@
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Settings\FrmBackupSettings.resx">
       <DependentUpon>FrmBackupSettings.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\Settings\Frm_Users.resx">
+      <DependentUpon>Frm_Users.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\Settings\Frm_ChangePassword.resx">
+      <DependentUpon>Frm_ChangePassword.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="UI\SystemSettings\Frm_ThemeManager.resx">
       <DependentUpon>Frm_ThemeManager.cs</DependentUpon>
