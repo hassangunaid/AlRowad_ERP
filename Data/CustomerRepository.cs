@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Models;
 using AlRowad_ERP.Models;
@@ -29,6 +29,25 @@ namespace AlRowad_ERP.Data
                 ORDER BY {SystemConstants.Columns.Acc_ID}";
 
             return await DatabaseHelper.GetTableAsync(query);
+        }
+
+        public static async Task<List<AccountLookupDto>> GetMainAccountLookupsAsync()
+        {
+            DataTable dt = await GetMainAccountsAsync();
+            var list = new List<AccountLookupDto>();
+            if (dt == null || dt.Rows.Count == 0)
+                return list;
+
+            foreach (DataRow row in dt.Rows)
+            {
+                list.Add(new AccountLookupDto
+                {
+                    Acc_ID = row["Acc_ID"] != DBNull.Value ? row["Acc_ID"].ToString().Trim() : string.Empty,
+                    Acc_Full_Name = row["Acc_Full_Name"] != DBNull.Value ? row["Acc_Full_Name"].ToString() : string.Empty
+                });
+            }
+
+            return list;
         }
 
         public static string GetNextCustomerId()
@@ -100,6 +119,35 @@ namespace AlRowad_ERP.Data
             {
                 new SqlParameter("@Code", customerCode?.Trim() ?? string.Empty)
             });
+        }
+
+        public static async Task<CustomerDetailsDto> GetCustomerDetailsDtoAsync(string customerCode)
+        {
+            DataTable dt = await GetCustomerDetailsAsync(customerCode);
+            if (dt == null || dt.Rows.Count == 0)
+                return null;
+
+            DataRow row = dt.Rows[0];
+            string accId = row["Acc_ID"] != DBNull.Value ? row["Acc_ID"].ToString().Trim() : string.Empty;
+            return new CustomerDetailsDto
+            {
+                CustId = row["Cust_ID"] != DBNull.Value ? row["Cust_ID"].ToString().Trim() : string.Empty,
+                CustName = row["Cust_Name"] != DBNull.Value ? row["Cust_Name"].ToString() : string.Empty,
+                CustPhone = row["Cust_Phone"] != DBNull.Value ? row["Cust_Phone"].ToString() : string.Empty,
+                CustAddress = row["Cust_Address"] != DBNull.Value ? row["Cust_Address"].ToString() : string.Empty,
+                AccId = accId,
+                AccountParentId = dt.Columns.Contains("Account_Parent_ID") && row["Account_Parent_ID"] != DBNull.Value
+                    ? row["Account_Parent_ID"].ToString().Trim()
+                    : (accId.Length >= 6 ? accId.Substring(0, 6) : string.Empty),
+                IsAuctionBuyer = dt.Columns.Contains("Is_Auction_Buyer") && row["Is_Auction_Buyer"] != DBNull.Value && Convert.ToBoolean(row["Is_Auction_Buyer"]),
+                RowVersion = dt.Columns.Contains("RowVersion") && row["RowVersion"] != DBNull.Value ? (byte[])row["RowVersion"] : null,
+                CreatedBy = dt.Columns.Contains(SystemConstants.AuditFields.CreatedBy) && row[SystemConstants.AuditFields.CreatedBy] != DBNull.Value ? (int?)Convert.ToInt32(row[SystemConstants.AuditFields.CreatedBy]) : null,
+                CreatedByName = dt.Columns.Contains("CreatedByName") && row["CreatedByName"] != DBNull.Value ? row["CreatedByName"].ToString() : string.Empty,
+                CreatedAt = dt.Columns.Contains(SystemConstants.AuditFields.CreatedAt) && row[SystemConstants.AuditFields.CreatedAt] != DBNull.Value ? (DateTime?)Convert.ToDateTime(row[SystemConstants.AuditFields.CreatedAt]) : null,
+                UpdatedBy = dt.Columns.Contains(SystemConstants.AuditFields.UpdatedBy) && row[SystemConstants.AuditFields.UpdatedBy] != DBNull.Value ? (int?)Convert.ToInt32(row[SystemConstants.AuditFields.UpdatedBy]) : null,
+                UpdatedByName = dt.Columns.Contains("UpdatedByName") && row["UpdatedByName"] != DBNull.Value ? row["UpdatedByName"].ToString() : string.Empty,
+                UpdatedAt = dt.Columns.Contains(SystemConstants.AuditFields.UpdatedAt) && row[SystemConstants.AuditFields.UpdatedAt] != DBNull.Value ? (DateTime?)Convert.ToDateTime(row[SystemConstants.AuditFields.UpdatedAt]) : null
+            };
         }
 
         public static async Task<(bool Exists, byte[] RowVersion, string AccId)> GetCustomerConcurrencyStateAsync(string customerId)

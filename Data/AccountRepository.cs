@@ -28,6 +28,26 @@ namespace AlRowad_ERP.Data
                 $"SELECT {SystemConstants.Columns.Acc_ID}, {SystemConstants.Columns.Acc_Name}, Parent_ID FROM {SystemConstants.Tables.Accounts} ORDER BY {SystemConstants.Columns.Acc_ID}");
         }
 
+        public static async Task<List<AccountTreeNodeDto>> GetAccountsTreeNodesAsync()
+        {
+            DataTable dt = await GetAccountsTreeAsync();
+            var list = new List<AccountTreeNodeDto>();
+            if (dt == null || dt.Rows.Count == 0)
+                return list;
+
+            foreach (DataRow row in dt.Rows)
+            {
+                list.Add(new AccountTreeNodeDto
+                {
+                    AccId = row[SystemConstants.Columns.Acc_ID] != DBNull.Value ? row[SystemConstants.Columns.Acc_ID].ToString().Trim() : string.Empty,
+                    AccName = row[SystemConstants.Columns.Acc_Name] != DBNull.Value ? row[SystemConstants.Columns.Acc_Name].ToString().Trim() : string.Empty,
+                    ParentId = row["Parent_ID"] != DBNull.Value ? row["Parent_ID"].ToString().Trim() : string.Empty
+                });
+            }
+
+            return list;
+        }
+
         public static string GetAccountSearchQuery()
         {
             return $@"
@@ -66,6 +86,34 @@ namespace AlRowad_ERP.Data
                 WHERE a.{SystemConstants.Columns.Acc_ID} = @Acc_ID";
 
             return await DatabaseHelper.GetTableAsync(query, new[] { new SqlParameter("@Acc_ID", accId?.Trim() ?? string.Empty) });
+        }
+
+        public static async Task<AccountDetailsDto> GetAccountDetailsDtoAsync(string accId)
+        {
+            DataTable dt = await GetAccountDetailsAsync(accId);
+            if (dt == null || dt.Rows.Count == 0)
+                return null;
+
+            DataRow row = dt.Rows[0];
+            return new AccountDetailsDto
+            {
+                AccId = row["Acc_ID"] != DBNull.Value ? row["Acc_ID"].ToString().Trim() : string.Empty,
+                AccName = row["Acc_Name"] != DBNull.Value ? row["Acc_Name"].ToString() : string.Empty,
+                AccNameEn = dt.Columns.Contains("Acc_Name_En") && row["Acc_Name_En"] != DBNull.Value ? row["Acc_Name_En"].ToString() : string.Empty,
+                ParentId = dt.Columns.Contains("Parent_ID") && row["Parent_ID"] != DBNull.Value ? row["Parent_ID"].ToString().Trim() : string.Empty,
+                AccountLevel = dt.Columns.Contains("Account_Level") && row["Account_Level"] != DBNull.Value ? Convert.ToInt32(row["Account_Level"]) : 1,
+                AccType = dt.Columns.Contains("Acc_Type") && row["Acc_Type"] != DBNull.Value ? (int?)Convert.ToInt32(row["Acc_Type"]) : null,
+                AccNature = dt.Columns.Contains("Acc_Nature") && row["Acc_Nature"] != DBNull.Value ? (int?)Convert.ToInt32(row["Acc_Nature"]) : null,
+                ReportType = dt.Columns.Contains("Report_Type") && row["Report_Type"] != DBNull.Value ? (int?)Convert.ToInt32(row["Report_Type"]) : null,
+                IsStopped = dt.Columns.Contains("Is_Stopped") && row["Is_Stopped"] != DBNull.Value && Convert.ToBoolean(row["Is_Stopped"]),
+                RowVersion = dt.Columns.Contains("RowVersion") && row["RowVersion"] != DBNull.Value ? (byte[])row["RowVersion"] : null,
+                CreatedBy = dt.Columns.Contains("Created_By") && row["Created_By"] != DBNull.Value ? (int?)Convert.ToInt32(row["Created_By"]) : null,
+                CreatedByName = dt.Columns.Contains("CreatedByName") && row["CreatedByName"] != DBNull.Value ? row["CreatedByName"].ToString() : string.Empty,
+                CreatedAt = dt.Columns.Contains("Created_At") && row["Created_At"] != DBNull.Value ? (DateTime?)Convert.ToDateTime(row["Created_At"]) : null,
+                UpdatedBy = dt.Columns.Contains("Updated_By") && row["Updated_By"] != DBNull.Value ? (int?)Convert.ToInt32(row["Updated_By"]) : null,
+                UpdatedByName = dt.Columns.Contains("UpdatedByName") && row["UpdatedByName"] != DBNull.Value ? row["UpdatedByName"].ToString() : string.Empty,
+                UpdatedAt = dt.Columns.Contains("Updated_At") && row["Updated_At"] != DBNull.Value ? (DateTime?)Convert.ToDateTime(row["Updated_At"]) : null
+            };
         }
 
         public static async Task<(bool Exists, byte[] RowVersion, int AccountLevel, string ParentId)> GetAccountConcurrencyStateAsync(string accId)
@@ -275,6 +323,25 @@ namespace AlRowad_ERP.Data
             return await DatabaseHelper.GetTableAsync($"SELECT {safeId}, {safeName} FROM {safeTable} ORDER BY {safeId}");
         }
 
+        public static async Task<List<IntNameLookupDto>> GetDropdownLookupsAsync(string tableName, string idCol, string nameCol)
+        {
+            DataTable dt = await GetDropdownDataAsync(tableName, idCol, nameCol);
+            var list = new List<IntNameLookupDto>();
+            if (dt == null || dt.Rows.Count == 0)
+                return list;
+
+            foreach (DataRow row in dt.Rows)
+            {
+                list.Add(new IntNameLookupDto
+                {
+                    Id = row[idCol] != DBNull.Value ? Convert.ToInt32(row[idCol]) : 0,
+                    Name = row[nameCol] != DBNull.Value ? row[nameCol].ToString() : string.Empty
+                });
+            }
+
+            return list;
+        }
+
         private static string BuildAccountCurrenciesQuery(int level)
         {
             if (level == 4)
@@ -334,6 +401,29 @@ namespace AlRowad_ERP.Data
                 : new[] { new SqlParameter("@Acc_ID", accId?.Trim() ?? "0"), new SqlParameter("@ParentID", parentId?.Trim() ?? "0") };
 
             return await DatabaseHelper.GetTableAsync(query, p);
+        }
+
+        public static async Task<List<AccountCurrencyOptionDto>> GetAccountCurrencyOptionsAsync(string accId, string parentId, int level)
+        {
+            DataTable dt = await GetAccountCurrenciesAsync(accId, parentId, level);
+            var list = new List<AccountCurrencyOptionDto>();
+            if (dt == null || dt.Rows.Count == 0)
+                return list;
+
+            foreach (DataRow row in dt.Rows)
+            {
+                list.Add(new AccountCurrencyOptionDto
+                {
+                    CurId = row["Cur_ID"] != DBNull.Value ? Convert.ToInt32(row["Cur_ID"]) : 0,
+                    CurName = row["Cur_Name"] != DBNull.Value ? row["Cur_Name"].ToString() : string.Empty,
+                    GlobalActive = dt.Columns.Contains("Global_Active") && row["Global_Active"] != DBNull.Value && Convert.ToBoolean(row["Global_Active"]),
+                    IsActive = row["Is_Active"] != DBNull.Value && Convert.ToBoolean(row["Is_Active"]),
+                    IsFrozen = row["Is_Frozen"] != DBNull.Value && Convert.ToBoolean(row["Is_Frozen"]),
+                    IsDefault = row["Is_Default"] != DBNull.Value && Convert.ToBoolean(row["Is_Default"])
+                });
+            }
+
+            return list;
         }
 
         public static int CheckParentCurrenciesCount(string parentId)

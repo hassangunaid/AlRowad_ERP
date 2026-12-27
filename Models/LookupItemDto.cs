@@ -21,4 +21,22 @@ namespace AlRowad_ERP.Models
         public int Unit_ID { get; set; }
         public string Unit_Name { get; set; } = string.Empty;
     }
+
+    public class CodeNameLookupDto
+    {
+        public string Code { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+    }
+
+    public class IntNameLookupDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+    }
+
+    public class AccountLookupDto
+    {
+        public string Acc_ID { get; set; } = string.Empty;
+        public string Acc_Full_Name { get; set; } = string.Empty;
+    }
 }

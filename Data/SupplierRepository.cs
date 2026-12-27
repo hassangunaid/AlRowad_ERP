@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Models;
 using System;
@@ -26,6 +26,25 @@ namespace AlRowad_ERP.Data
                 ORDER BY {SystemConstants.Columns.Acc_ID}";
 
             return await DatabaseHelper.GetTableAsync(query);
+        }
+
+        public async Task<List<AccountLookupDto>> GetMainAccountLookupsAsync()
+        {
+            DataTable dt = await GetMainAccountsAsync();
+            var list = new List<AccountLookupDto>();
+            if (dt == null || dt.Rows.Count == 0)
+                return list;
+
+            foreach (DataRow row in dt.Rows)
+            {
+                list.Add(new AccountLookupDto
+                {
+                    Acc_ID = row["Acc_ID"] != DBNull.Value ? row["Acc_ID"].ToString().Trim() : string.Empty,
+                    Acc_Full_Name = row["Acc_Full_Name"] != DBNull.Value ? row["Acc_Full_Name"].ToString() : string.Empty
+                });
+            }
+
+            return list;
         }
 
         public string GetNextSupplierId()
@@ -104,6 +123,35 @@ namespace AlRowad_ERP.Data
                   AND ISNULL(s.{SystemConstants.Columns.Is_Deleted}, 0) = 0";
 
             return await DatabaseHelper.GetTableAsync(query, new[] { new SqlParameter("@Code", supplierId?.Trim() ?? string.Empty) });
+        }
+
+        public async Task<SupplierDetailsDto> GetSupplierDetailsDtoAsync(string supplierId)
+        {
+            DataTable dt = await GetSupplierDataAsync(supplierId);
+            if (dt == null || dt.Rows.Count == 0)
+                return null;
+
+            DataRow row = dt.Rows[0];
+            string accId = row[SystemConstants.Columns.Acc_ID] != DBNull.Value ? row[SystemConstants.Columns.Acc_ID].ToString().Trim() : string.Empty;
+            return new SupplierDetailsDto
+            {
+                SuppId = row[SystemConstants.Columns.Supp_ID] != DBNull.Value ? row[SystemConstants.Columns.Supp_ID].ToString().Trim() : string.Empty,
+                SuppName = row[SystemConstants.Columns.Supp_Name] != DBNull.Value ? row[SystemConstants.Columns.Supp_Name].ToString() : string.Empty,
+                SuppPhone = row[SystemConstants.Columns.Supp_Phone] != DBNull.Value ? row[SystemConstants.Columns.Supp_Phone].ToString() : string.Empty,
+                SuppAddress = row[SystemConstants.Columns.Supp_Address] != DBNull.Value ? row[SystemConstants.Columns.Supp_Address].ToString() : string.Empty,
+                AccId = accId,
+                AccountParentId = dt.Columns.Contains("Account_Parent_ID") && row["Account_Parent_ID"] != DBNull.Value
+                    ? row["Account_Parent_ID"].ToString().Trim()
+                    : (accId.Length >= 6 ? accId.Substring(0, 6) : string.Empty),
+                IsFarmer = dt.Columns.Contains(SystemConstants.Columns.Is_Farmer) && row[SystemConstants.Columns.Is_Farmer] != DBNull.Value && Convert.ToBoolean(row[SystemConstants.Columns.Is_Farmer]),
+                RowVersion = dt.Columns.Contains("RowVersion") && row["RowVersion"] != DBNull.Value ? (byte[])row["RowVersion"] : null,
+                CreatedBy = dt.Columns.Contains(SystemConstants.AuditFields.CreatedBy) && row[SystemConstants.AuditFields.CreatedBy] != DBNull.Value ? (int?)Convert.ToInt32(row[SystemConstants.AuditFields.CreatedBy]) : null,
+                CreatedByName = dt.Columns.Contains("CreatedByName") && row["CreatedByName"] != DBNull.Value ? row["CreatedByName"].ToString() : string.Empty,
+                CreatedAt = dt.Columns.Contains(SystemConstants.AuditFields.CreatedAt) && row[SystemConstants.AuditFields.CreatedAt] != DBNull.Value ? (DateTime?)Convert.ToDateTime(row[SystemConstants.AuditFields.CreatedAt]) : null,
+                UpdatedBy = dt.Columns.Contains(SystemConstants.AuditFields.UpdatedBy) && row[SystemConstants.AuditFields.UpdatedBy] != DBNull.Value ? (int?)Convert.ToInt32(row[SystemConstants.AuditFields.UpdatedBy]) : null,
+                UpdatedByName = dt.Columns.Contains("UpdatedByName") && row["UpdatedByName"] != DBNull.Value ? row["UpdatedByName"].ToString() : string.Empty,
+                UpdatedAt = dt.Columns.Contains(SystemConstants.AuditFields.UpdatedAt) && row[SystemConstants.AuditFields.UpdatedAt] != DBNull.Value ? (DateTime?)Convert.ToDateTime(row[SystemConstants.AuditFields.UpdatedAt]) : null
+            };
         }
 
         public async Task<DataTable> GetSupplierCurrenciesAsync(string accountId)

@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Models;
 using System;
@@ -45,6 +45,115 @@ namespace AlRowad_ERP.Data
                 ORDER BY {SystemConstants.Columns.Agency_ID} ASC";
 
             return await DatabaseHelper.GetTableAsync(query);
+        }
+
+        public async Task<int> GetFirstAgencyIdAsync()
+        {
+            DataTable dt = await GetAllAgenciesAsync();
+            if (dt == null || dt.Rows.Count == 0)
+                return 0;
+
+            return dt.Rows[0][SystemConstants.Columns.Agency_ID] != DBNull.Value
+                ? Convert.ToInt32(dt.Rows[0][SystemConstants.Columns.Agency_ID])
+                : 0;
+        }
+
+        public async Task<AgencySettingsDetailsDto> GetAgencyDetailsDtoAsync(int agencyId, SqlTransaction trans = null)
+        {
+            DataTable dt = await GetAgencyByIdAsync(agencyId, trans);
+            if (dt == null || dt.Rows.Count == 0)
+                return null;
+
+            DataRow row = dt.Rows[0];
+            string GetStr(params string[] cols)
+            {
+                foreach (string c in cols)
+                {
+                    if (!string.IsNullOrWhiteSpace(c) && dt.Columns.Contains(c) && row[c] != DBNull.Value)
+                        return row[c].ToString().Trim();
+                }
+                return string.Empty;
+            }
+            decimal GetDec(string col) => dt.Columns.Contains(col) && row[col] != DBNull.Value ? Convert.ToDecimal(row[col]) : 0m;
+            int? GetIntN(string col) => dt.Columns.Contains(col) && row[col] != DBNull.Value ? (int?)Convert.ToInt32(row[col]) : null;
+            DateTime? GetDateN(string col) => dt.Columns.Contains(col) && row[col] != DBNull.Value ? (DateTime?)Convert.ToDateTime(row[col]) : null;
+            string allowStr = GetStr(SystemConstants.Columns.Allow_Override_In_Invoice, "Allow_Override_In_Invoice");
+
+            return new AgencySettingsDetailsDto
+            {
+                AgencyId = GetIntN(SystemConstants.Columns.Agency_ID) ?? 0,
+                RowVersion = dt.Columns.Contains("RowVersion") && row["RowVersion"] != DBNull.Value ? (byte[])row["RowVersion"] : null,
+                AgencyName = GetStr(SystemConstants.Columns.Agency_Name, "Agency_Name"),
+                EngAgencyName = GetStr(SystemConstants.Columns.Eng_Agency_Name, "Eng_Agency_Name"),
+                Phone1 = GetStr(SystemConstants.Columns.Agency_Phone1, "Agency_Phone1"),
+                Phone2 = GetStr(SystemConstants.Columns.Agency_Phone2, "Agency_Phone2"),
+                Address = GetStr(SystemConstants.Columns.Agency_Address, "Agency_Address"),
+                EngAddress = GetStr(SystemConstants.Columns.Eng_Agency_Address, "Eng_Agency_Address"),
+                Notes = GetStr(SystemConstants.Columns.Agency_Notes, "Agency_Notes"),
+                EngNotes = GetStr(SystemConstants.Columns.Eng_Agency_Notes, "Eng_Agency_Notes"),
+
+                FarmerCommission = GetDec(SystemConstants.Columns.Farmer_Commission_Percent),
+                FarmerCommissionType = NormalizeType(GetStr("Farmer_Commission_Type"), "PERCENT"),
+                AccFarmerId = GetStr(SystemConstants.Columns.Acc_Farmer_Commission),
+                FarmerAccName = GetStr("FarmerAccName"),
+
+                BuyerFee = GetDec(SystemConstants.Columns.Buyer_Fee_Per_Package),
+                BuyerFeeType = NormalizeType(GetStr("Buyer_Fee_Type"), "FIXED"),
+                AccBuyerId = GetStr(SystemConstants.Columns.Acc_Buyer_Fee),
+                BuyerAccName = GetStr("BuyerAccName"),
+
+                OfficeFee = GetDec(SystemConstants.Columns.Office_Service_Fee),
+                OfficeFeeType = NormalizeType(GetStr("Office_Service_Fee_Type"), "FIXED"),
+                AccOfficeId = GetStr(SystemConstants.Columns.Acc_Additional_Discount),
+                OfficeAccName = GetStr("OfficeAccName"),
+
+                AllowOverrideInInvoice = bool.TryParse(allowStr, out bool bVal) ? bVal : (allowStr == "1"),
+
+                MarketerAgencyDiscount = GetDec("Marketer_Agency_Discount"),
+                MarketerAgencyDiscountType = NormalizeType(GetStr("Marketer_Agency_Discount_Type"), "PERCENT"),
+                MarketerAgencyDiscountAccId = GetStr("Marketer_Agency_Discount_Acc_ID"),
+                MarketerAgencyDiscAccName = GetStr("MarketerAgencyDiscAccName"),
+
+                MarketerOfficeServiceDiscount = GetDec("Marketer_Office_Service_Discount"),
+                MarketerOfficeServiceDiscountType = NormalizeType(GetStr("Marketer_Office_Service_Discount_Type"), "FIXED"),
+                MarketerOfficeDiscountAccId = GetStr("Marketer_Office_Discount_Acc_ID"),
+                MarketerOfficeDiscAccName = GetStr("MarketerOfficeDiscAccName"),
+
+                MarketerOtherDiscount = GetDec("Marketer_Other_Discount"),
+                MarketerOtherDiscountType = NormalizeType(GetStr("Marketer_Other_Discount_Type"), "FIXED"),
+                MarketerOtherDiscountAccId = GetStr("Marketer_Other_Discount_Acc_ID"),
+                MarketerOtherDiscAccName = GetStr("MarketerOtherDiscAccName"),
+
+                MarketerBuyerCommission = GetDec("Marketer_Buyer_Commission"),
+                MarketerBuyerCommissionType = NormalizeType(GetStr("Marketer_Buyer_Commission_Type"), "FIXED"),
+                MarketerBuyerCommissionAccId = GetStr("Marketer_Buyer_Commission_Acc_ID"),
+                MarketerBuyerCommAccName = GetStr("MarketerBuyerCommAccName"),
+
+                MarketerTradingAccId = GetStr("Marketer_Trading_Acc_ID"),
+                MarketerTradingAccName = GetStr("MarketerTradingAccName"),
+
+                MarketerExtraDiscount1 = GetDec("Marketer_Extra_Discount_1"),
+                MarketerExtraDiscount1Type = NormalizeType(GetStr("Marketer_Extra_Discount_1_Type"), "FIXED"),
+                MarketerExtraDiscount1AccId = GetStr("Marketer_Extra_Discount_1_Acc_ID"),
+                MarketerExtraDisc1AccName = GetStr("MarketerExtraDisc1AccName"),
+
+                MarketerExtraDiscount2 = GetDec("Marketer_Extra_Discount_2"),
+                MarketerExtraDiscount2Type = NormalizeType(GetStr("Marketer_Extra_Discount_2_Type"), "FIXED"),
+                MarketerExtraDiscount2AccId = GetStr("Marketer_Extra_Discount_2_Acc_ID"),
+                MarketerExtraDisc2AccName = GetStr("MarketerExtraDisc2AccName"),
+
+                ZakatPercent = GetDec("Zakat_Percent"),
+                ZakatType = NormalizeType(GetStr("Zakat_Type"), "PERCENT"),
+                ZakatAccId = GetStr("Zakat_Acc_ID"),
+                ZakatAccName = GetStr("ZakatAccName"),
+
+                CreatedBy = GetIntN(SystemConstants.Columns.Created_By),
+                CreatedByName = GetStr("CreatedByName"),
+                CreatedAt = GetDateN(SystemConstants.Columns.Created_At),
+                UpdatedBy = GetIntN(SystemConstants.Columns.Updated_By),
+                UpdatedByName = GetStr("UpdatedByName"),
+                UpdatedAt = GetDateN(SystemConstants.Columns.Updated_At)
+            };
         }
 
         public async Task<int> GetNextAgencyIdAsync()

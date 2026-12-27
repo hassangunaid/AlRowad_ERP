@@ -1,5 +1,6 @@
 using AlRowad_ERP.Core;
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Threading.Tasks;
@@ -28,6 +29,21 @@ namespace AlRowad_ERP.Data
             string safeColumn = DatabaseHelper.QuoteIdentifier(idColumnName);
             string query = $"SELECT * FROM {safeTable} WHERE {safeColumn} = @ID";
             return await DatabaseHelper.GetTableAsync(query, new[] { new SqlParameter("@ID", recordId) });
+        }
+
+        public static async Task<Dictionary<string, object>> LoadRecordDictionaryByIdAsync(string tableName, string idColumnName, string recordId)
+        {
+            DataTable dt = await LoadRecordByIdAsync(tableName, idColumnName, recordId);
+            if (dt == null || dt.Rows.Count == 0)
+                return null;
+
+            DataRow row = dt.Rows[0];
+            var dict = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+            foreach (DataColumn col in dt.Columns)
+            {
+                dict[col.ColumnName] = row[col] == DBNull.Value ? null : row[col];
+            }
+            return dict;
         }
 
         public static async Task<bool> IsRecordUsedInTableAsync(string tableName, string columnName, object idValue)

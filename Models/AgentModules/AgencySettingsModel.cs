@@ -1,4 +1,6 @@
-﻿namespace AlRowad_ERP.Models
+using System;
+
+namespace AlRowad_ERP.Models
 {
     public class AgencySettingsSaveModel
     {
@@ -62,5 +64,26 @@
         public decimal MarketerExtraDiscount2 { get; set; }
         public string MarketerExtraDiscount2Type { get; set; } = "FIXED";
         public string MarketerExtraDiscount2AccId { get; set; }
+    }
+
+    public class AgencySettingsDetailsDto : AgencySettingsSaveModel
+    {
+        public string FarmerAccName { get; set; } = string.Empty;
+        public string BuyerAccName { get; set; } = string.Empty;
+        public string OfficeAccName { get; set; } = string.Empty;
+        public string MarketerTradingAccName { get; set; } = string.Empty;
+        public string MarketerAgencyDiscAccName { get; set; } = string.Empty;
+        public string MarketerOfficeDiscAccName { get; set; } = string.Empty;
+        public string MarketerOtherDiscAccName { get; set; } = string.Empty;
+        public string MarketerBuyerCommAccName { get; set; } = string.Empty;
+        public string MarketerExtraDisc1AccName { get; set; } = string.Empty;
+        public string MarketerExtraDisc2AccName { get; set; } = string.Empty;
+        public string ZakatAccName { get; set; } = string.Empty;
+        public int? CreatedBy { get; set; }
+        public string CreatedByName { get; set; } = string.Empty;
+        public DateTime? CreatedAt { get; set; }
+        public int? UpdatedBy { get; set; }
+        public string UpdatedByName { get; set; } = string.Empty;
+        public DateTime? UpdatedAt { get; set; }
     }
 }
