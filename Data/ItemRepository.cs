@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Models;
 using System;
@@ -71,6 +71,29 @@ namespace AlRowad_ERP.Data
             return await DatabaseHelper.GetTableAsync(query, new[] { new SqlParameter("@ID", SqlDbType.Int) { Value = itemId } });
         }
 
+        public async Task<ItemDetailsDto> GetItemDetailsDtoAsync(int itemId)
+        {
+            DataTable dt = await GetItemByIdAsync(itemId);
+            if (dt == null || dt.Rows.Count == 0)
+                return null;
+
+            DataRow row = dt.Rows[0];
+            return new ItemDetailsDto
+            {
+                ItemId = row[SystemConstants.Columns.Item_ID] != DBNull.Value ? Convert.ToInt32(row[SystemConstants.Columns.Item_ID]) : 0,
+                ItemName = row[SystemConstants.Columns.Item_Name] != DBNull.Value ? row[SystemConstants.Columns.Item_Name].ToString() : string.Empty,
+                BaseUnitId = dt.Columns.Contains(SystemConstants.Columns.Base_Unit_ID) && row[SystemConstants.Columns.Base_Unit_ID] != DBNull.Value ? (int?)Convert.ToInt32(row[SystemConstants.Columns.Base_Unit_ID]) : null,
+                DefaultPrice = dt.Columns.Contains(SystemConstants.Columns.Default_Price) && row[SystemConstants.Columns.Default_Price] != DBNull.Value ? Convert.ToDecimal(row[SystemConstants.Columns.Default_Price]) : 0m,
+                RowVersion = dt.Columns.Contains("RowVersion") && row["RowVersion"] != DBNull.Value ? (byte[])row["RowVersion"] : null,
+                CreatedBy = dt.Columns.Contains(SystemConstants.Columns.Created_By) && row[SystemConstants.Columns.Created_By] != DBNull.Value ? (int?)Convert.ToInt32(row[SystemConstants.Columns.Created_By]) : null,
+                CreatedByName = dt.Columns.Contains("CreatedByName") && row["CreatedByName"] != DBNull.Value ? row["CreatedByName"].ToString() : string.Empty,
+                CreatedAt = dt.Columns.Contains(SystemConstants.Columns.Created_At) && row[SystemConstants.Columns.Created_At] != DBNull.Value ? (DateTime?)Convert.ToDateTime(row[SystemConstants.Columns.Created_At]) : null,
+                UpdatedBy = dt.Columns.Contains(SystemConstants.Columns.Updated_By) && row[SystemConstants.Columns.Updated_By] != DBNull.Value ? (int?)Convert.ToInt32(row[SystemConstants.Columns.Updated_By]) : null,
+                UpdatedByName = dt.Columns.Contains("UpdatedByName") && row["UpdatedByName"] != DBNull.Value ? row["UpdatedByName"].ToString() : string.Empty,
+                UpdatedAt = dt.Columns.Contains(SystemConstants.Columns.Updated_At) && row[SystemConstants.Columns.Updated_At] != DBNull.Value ? (DateTime?)Convert.ToDateTime(row[SystemConstants.Columns.Updated_At]) : null
+            };
+        }
+
         public async Task<DataTable> GetUnitsForDropdownAsync()
         {
             string query = $@"
@@ -80,6 +103,25 @@ namespace AlRowad_ERP.Data
                 ORDER BY {SystemConstants.Columns.Unit_ID}";
 
             return await DatabaseHelper.GetTableAsync(query, null);
+        }
+
+        public async Task<List<UnitLookupDto>> GetUnitLookupsForDropdownAsync()
+        {
+            DataTable dt = await GetUnitsForDropdownAsync();
+            var list = new List<UnitLookupDto>();
+            if (dt == null || dt.Rows.Count == 0)
+                return list;
+
+            foreach (DataRow row in dt.Rows)
+            {
+                list.Add(new UnitLookupDto
+                {
+                    Unit_ID = row[SystemConstants.Columns.Unit_ID] != DBNull.Value ? Convert.ToInt32(row[SystemConstants.Columns.Unit_ID]) : 0,
+                    Unit_Name = row[SystemConstants.Columns.Unit_Name] != DBNull.Value ? row[SystemConstants.Columns.Unit_Name].ToString() : string.Empty
+                });
+            }
+
+            return list;
         }
 
         public async Task<DataTable> GetUnitByNameAsync(string unitName)
@@ -96,6 +138,22 @@ namespace AlRowad_ERP.Data
             {
                 new SqlParameter("@UnitName", SqlDbType.NVarChar, 100) { Value = unitName.Trim() }
             });
+        }
+
+        public async Task<UnitLookupDto> GetUnitLookupByNameAsync(string unitName)
+        {
+            if (string.IsNullOrWhiteSpace(unitName)) return null;
+
+            DataTable dt = await GetUnitByNameAsync(unitName);
+            if (dt == null || dt.Rows.Count == 0)
+                return null;
+
+            DataRow row = dt.Rows[0];
+            return new UnitLookupDto
+            {
+                Unit_ID = row[SystemConstants.Columns.Unit_ID] != DBNull.Value ? Convert.ToInt32(row[SystemConstants.Columns.Unit_ID]) : 0,
+                Unit_Name = row[SystemConstants.Columns.Unit_Name] != DBNull.Value ? row[SystemConstants.Columns.Unit_Name].ToString() : string.Empty
+            };
         }
 
         public async Task<(bool Exists, byte[] RowVersion)> GetItemConcurrencyStateAsync(int itemId)
@@ -505,6 +563,31 @@ namespace AlRowad_ERP.Data
                 ORDER BY IU.Conversion_Factor ASC, U.{SystemConstants.Columns.Unit_Name} ASC";
 
             return await DatabaseHelper.GetTableAsync(query, new[] { new SqlParameter("@ItemId", SqlDbType.Int) { Value = itemId } });
+        }
+
+        public async Task<List<ItemUnitModel>> GetItemUnitModelsByItemIdAsync(int itemId)
+        {
+            DataTable dt = await GetItemUnitsByItemIdAsync(itemId);
+            var list = new List<ItemUnitModel>();
+            if (dt == null || dt.Rows.Count == 0)
+                return list;
+
+            foreach (DataRow dr in dt.Rows)
+            {
+                list.Add(new ItemUnitModel
+                {
+                    UnitId = dr["Unit_ID"] != DBNull.Value ? Convert.ToInt32(dr["Unit_ID"]) : 0,
+                    UnitName = dr["Unit_Name"] != DBNull.Value ? dr["Unit_Name"].ToString() : string.Empty,
+                    ConversionFactor = dr["Conversion_Factor"] != DBNull.Value ? Convert.ToDecimal(dr["Conversion_Factor"]) : 1m,
+                    Barcode = dr["Barcode"] != DBNull.Value ? dr["Barcode"].ToString() : string.Empty,
+                    SalesPrice = dr["Sales_Price"] != DBNull.Value ? Convert.ToDecimal(dr["Sales_Price"]) : 0m,
+                    IsDefaultSale = dr["Is_Default_Sale"] != DBNull.Value && Convert.ToBoolean(dr["Is_Default_Sale"]),
+                    IsDefaultPurchase = dr["Is_Default_Purchase"] != DBNull.Value && Convert.ToBoolean(dr["Is_Default_Purchase"]),
+                    IsActive = dr["Is_Active"] == DBNull.Value || Convert.ToBoolean(dr["Is_Active"])
+                });
+            }
+
+            return list;
         }
 
         public async Task<bool> SaveItemUnitsAsync(int itemId, DataTable unitsTable, SqlTransaction transaction)

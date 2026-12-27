@@ -2,7 +2,6 @@ using AlRowad_ERP.Controls;
 using AlRowad_ERP.HelpForms;
 using System;
 using System.Collections.Generic;
-using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
 using System.Threading.Tasks;
@@ -182,31 +181,37 @@ namespace AlRowad_ERP.UI.Base
             return name;
         }
 
-        protected virtual void AutoBindRecord(DataRow row)
+        protected virtual void AutoBindRecord(Dictionary<string, object> record)
         {
-            foreach (DataColumn column in row.Table.Columns)
+            if (record == null) return;
+
+            foreach (var kvp in record)
             {
-                if (_boundControlsCache.TryGetValue(column.ColumnName, out Control ctrl) && row[column] != DBNull.Value)
+                if (_boundControlsCache.TryGetValue(kvp.Key, out Control ctrl) && kvp.Value != null && !Convert.IsDBNull(kvp.Value))
                 {
-                    if (ctrl is TextBox txt) txt.Text = row[column].ToString();
-                    else if (ctrl is CheckBox chk) chk.Checked = Convert.ToBoolean(row[column]);
-                    else if (ctrl is ComboBox cmb) cmb.SelectedValue = row[column];
-                    else if (ctrl is DateTimePicker dtp) dtp.Value = Convert.ToDateTime(row[column]);
+                    if (ctrl is TextBox txt) txt.Text = kvp.Value.ToString();
+                    else if (ctrl is CheckBox chk) chk.Checked = Convert.ToBoolean(kvp.Value);
+                    else if (ctrl is ComboBox cmb) cmb.SelectedValue = kvp.Value;
+                    else if (ctrl is DateTimePicker dtp) dtp.Value = Convert.ToDateTime(kvp.Value);
                 }
             }
 
             if (_boundControlsCache.TryGetValue(SystemConstants.AuditFields.CreatedBy, out Control createdByCtrl))
-                createdByCtrl.Text = FormatUserInfo(row[SystemConstants.AuditFields.CreatedBy], row.Table.Columns.Contains("CreatedByName") ? row["CreatedByName"] : null);
+            {
+                record.TryGetValue(SystemConstants.AuditFields.CreatedBy, out object createdByObj);
+                record.TryGetValue("CreatedByName", out object createdByNameObj);
+                createdByCtrl.Text = FormatUserInfo(createdByObj, createdByNameObj);
+            }
         }
 
         protected virtual string FormatUserInfo(object userIdObj, object userNameObj)
         {
-            if (userIdObj == null || userIdObj == DBNull.Value || Convert.ToInt32(userIdObj) == 0) return "";
-            string name = (userNameObj != null && userNameObj != DBNull.Value) ? userNameObj.ToString() : "مجهول";
+            if (userIdObj == null || Convert.IsDBNull(userIdObj) || Convert.ToInt32(userIdObj) == 0) return "";
+            string name = (userNameObj != null && !Convert.IsDBNull(userNameObj)) ? userNameObj.ToString() : "مجهول";
             return $"{name} || {userIdObj}";
         }
 
-        protected virtual async Task<DataTable> LoadMainRecordDataAsync(string recordId)
+        protected virtual async Task<Dictionary<string, object>> LoadMainRecordDataAsync(string recordId)
         {
             if (string.IsNullOrWhiteSpace(MainTableName) || string.IsNullOrWhiteSpace(PrimaryIdFieldName)) return null;
 
@@ -214,7 +219,7 @@ namespace AlRowad_ERP.UI.Base
             if (controls.Length == 0) return null;
 
             string dbColumnName = GetDbColumnName(controls[0]);
-            return await AlRowad_ERP.Data.SystemRepository.LoadRecordByIdAsync(MainTableName, dbColumnName, recordId);
+            return await AlRowad_ERP.Data.SystemRepository.LoadRecordDictionaryByIdAsync(MainTableName, dbColumnName, recordId);
         }
         #endregion
 

@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
@@ -8,7 +8,6 @@ using AlRowad_ERP.UI.Base;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
 using System.Linq;
@@ -114,24 +113,23 @@ namespace AlRowad_ERP.Forms
         {
             if (cmb == null) return;
 
-            DataTable dt = new DataTable();
-            dt.Columns.Add("Code", typeof(string));
-            dt.Columns.Add("Name", typeof(string));
-            dt.Rows.Add("PERCENT", "نسبة مئوية (%)");
-            dt.Rows.Add("FIXED", "مبلغ ثابت");
+            var items = new List<CodeNameLookupDto>
+            {
+                new CodeNameLookupDto { Code = "PERCENT", Name = "نسبة مئوية (%)" },
+                new CodeNameLookupDto { Code = "FIXED", Name = "مبلغ ثابت" }
+            };
 
-            cmb.DataSource = dt;
-            cmb.DisplayMember = "Name";
-            cmb.ValueMember = "Code";
+            cmb.DataSource = items;
+            cmb.DisplayMember = nameof(CodeNameLookupDto.Name);
+            cmb.ValueMember = nameof(CodeNameLookupDto.Code);
             cmb.DropDownStyle = ComboBoxStyle.DropDownList;
             cmb.SelectedValue = defaultCode;
         }
 
-        private void SetComboTypeValue(ComboBox cmb, DataRow row, string colName, string defaultCode)
+        private static void SetComboTypeValue(ComboBox cmb, string rawType, string defaultCode)
         {
             if (cmb == null) return;
-            string val = GetSafeValue(row, colName);
-            cmb.SelectedValue = AgencySettingsRepository.NormalizeType(val, defaultCode);
+            cmb.SelectedValue = AgencySettingsRepository.NormalizeType(rawType, defaultCode);
         }
 
         private static string GetComboTypeValue(ComboBox cmb, string fallback)
@@ -307,11 +305,10 @@ namespace AlRowad_ERP.Forms
 
         private async Task InitializeSingleAgencyRecordAsync()
         {
-            DataTable dtAll = await _agencyRepo.GetAllAgenciesAsync();
-            if (dtAll != null && dtAll.Rows.Count > 0)
+            int firstAgencyId = await _agencyRepo.GetFirstAgencyIdAsync();
+            if (firstAgencyId > 0)
             {
                 _hasSingleRecord = true;
-                int firstAgencyId = Convert.ToInt32(dtAll.Rows[0][SystemConstants.Columns.Agency_ID]);
                 await LoadSingleAgencyAsync(firstAgencyId);
             }
             else
@@ -383,18 +380,15 @@ namespace AlRowad_ERP.Forms
             _isLoadingData = true;
             try
             {
-                DataTable dt = await _agencyRepo.GetAgencyByIdAsync(agencyId);
-                if (dt != null && dt.Rows.Count > 0)
+                AgencySettingsDetailsDto dto = await _agencyRepo.GetAgencyDetailsDtoAsync(agencyId);
+                if (dto != null)
                 {
-                    DataRow row = dt.Rows[0];
                     _hasSingleRecord = true;
-                    _loadedAgencyId = Convert.ToInt32(row[SystemConstants.Columns.Agency_ID]);
-                    _currentRowVersion = (dt.Columns.Contains("RowVersion") && row["RowVersion"] != DBNull.Value)
-                        ? (byte[])row["RowVersion"]
-                        : null;
+                    _loadedAgencyId = dto.AgencyId;
+                    _currentRowVersion = dto.RowVersion;
                     _frozenAccountFields.Clear();
 
-                    PopulateAllFieldsFromRow(row);
+                    PopulateAllFieldsFromDto(dto);
 
                     _originalAuditSummary = AgencySettingsRepository.BuildAgencyAuditSummary(BuildModelFromForm());
                     _lastSavedAuditSummary = string.Empty;
@@ -414,125 +408,101 @@ namespace AlRowad_ERP.Forms
             }
         }
 
-        private static string GetSafeValue(DataRow row, params string[] columnNames)
+        private void PopulateAllFieldsFromDto(AgencySettingsDetailsDto dto)
         {
-            if (row == null) return string.Empty;
-
-            foreach (string col in columnNames)
-            {
-                if (!string.IsNullOrWhiteSpace(col) &&
-                    row.Table.Columns.Contains(col) &&
-                    row[col] != DBNull.Value)
-                {
-                    return row[col].ToString().Trim();
-                }
-            }
-            return string.Empty;
-        }
-
-        private static string GetSafeDecimalText(DataRow row, string columnName, string format = "F2")
-        {
-            if (row == null || !row.Table.Columns.Contains(columnName) || row[columnName] == DBNull.Value)
-                return 0m.ToString(format);
-            return Convert.ToDecimal(row[columnName]).ToString(format);
-        }
-
-        private void PopulateAllFieldsFromRow(DataRow row)
-        {
-            if (row == null) return;
+            if (dto == null) return;
 
             // البيانات الأساسية
-            txt_Agency_ID.Text = GetSafeValue(row, SystemConstants.Columns.Agency_ID, "Agency_ID");
-            txt_Agency_Name.Text = GetSafeValue(row, SystemConstants.Columns.Agency_Name, "Agency_Name");
-            Eng_Agency_Name.Text = GetSafeValue(row, SystemConstants.Columns.Eng_Agency_Name, "Eng_Agency_Name");
-            txt_Phone1.Text = GetSafeValue(row, SystemConstants.Columns.Agency_Phone1, "Agency_Phone1");
-            txt_Phone2.Text = GetSafeValue(row, SystemConstants.Columns.Agency_Phone2, "Agency_Phone2");
-            txt_Address.Text = GetSafeValue(row, SystemConstants.Columns.Agency_Address, "Agency_Address");
-            Eng_txt_Address.Text = GetSafeValue(row, SystemConstants.Columns.Eng_Agency_Address, "Eng_Agency_Address");
-            txt_Notes.Text = GetSafeValue(row, SystemConstants.Columns.Agency_Notes, "Agency_Notes");
-            Eng_txt_Notes.Text = GetSafeValue(row, SystemConstants.Columns.Eng_Agency_Notes, "Eng_Agency_Notes");
+            txt_Agency_ID.Text = dto.AgencyId.ToString();
+            txt_Agency_Name.Text = dto.AgencyName ?? string.Empty;
+            Eng_Agency_Name.Text = dto.EngAgencyName ?? string.Empty;
+            txt_Phone1.Text = dto.Phone1 ?? string.Empty;
+            txt_Phone2.Text = dto.Phone2 ?? string.Empty;
+            txt_Address.Text = dto.Address ?? string.Empty;
+            Eng_txt_Address.Text = dto.EngAddress ?? string.Empty;
+            txt_Notes.Text = dto.Notes ?? string.Empty;
+            Eng_txt_Notes.Text = dto.EngNotes ?? string.Empty;
 
             // تبويب الحراجات
-            num_FarmerComm.Text = GetSafeDecimalText(row, SystemConstants.Columns.Farmer_Commission_Percent);
-            SetComboTypeValue(cmb_Farmer_Comm_Type, row, "Farmer_Commission_Type", "PERCENT");
+            num_FarmerComm.Text = dto.FarmerCommission.ToString("F2");
+            SetComboTypeValue(cmb_Farmer_Comm_Type, dto.FarmerCommissionType, "PERCENT");
 
-            num_BuyerFee.Text = GetSafeDecimalText(row, SystemConstants.Columns.Buyer_Fee_Per_Package);
-            SetComboTypeValue(cmb_Buyer_Fee_Type, row, "Buyer_Fee_Type", "FIXED");
+            num_BuyerFee.Text = dto.BuyerFee.ToString("F2");
+            SetComboTypeValue(cmb_Buyer_Fee_Type, dto.BuyerFeeType, "FIXED");
 
-            num_OfficeFee.Text = GetSafeDecimalText(row, SystemConstants.Columns.Office_Service_Fee);
-            SetComboTypeValue(cmb_Office_Fee_Type, row, "Office_Service_Fee_Type", "FIXED");
+            num_OfficeFee.Text = dto.OfficeFee.ToString("F2");
+            SetComboTypeValue(cmb_Office_Fee_Type, dto.OfficeFeeType, "FIXED");
 
-            string allowStr = GetSafeValue(row, SystemConstants.Columns.Allow_Override_In_Invoice, "Allow_Override_In_Invoice");
-            chk_AllowOverride.Checked = bool.TryParse(allowStr, out bool bVal) ? bVal : (allowStr == "1");
+            chk_AllowOverride.Checked = dto.AllowOverrideInInvoice;
 
-            txt_AccFarmerID.Text = GetSafeValue(row, SystemConstants.Columns.Acc_Farmer_Commission);
-            txt_AccFarmerName.Text = GetSafeValue(row, "FarmerAccName");
+            txt_AccFarmerID.Text = dto.AccFarmerId ?? string.Empty;
+            txt_AccFarmerName.Text = dto.FarmerAccName ?? string.Empty;
 
-            txt_AccBuyerID.Text = GetSafeValue(row, SystemConstants.Columns.Acc_Buyer_Fee);
-            txt_AccBuyerName.Text = GetSafeValue(row, "BuyerAccName");
+            txt_AccBuyerID.Text = dto.AccBuyerId ?? string.Empty;
+            txt_AccBuyerName.Text = dto.BuyerAccName ?? string.Empty;
 
-            txt_AccOfficeID.Text = GetSafeValue(row, SystemConstants.Columns.Acc_Additional_Discount);
-            txt_AccOfficeName.Text = GetSafeValue(row, "OfficeAccName");
+            txt_AccOfficeID.Text = dto.AccOfficeId ?? string.Empty;
+            txt_AccOfficeName.Text = dto.OfficeAccName ?? string.Empty;
 
             // تبويب الوكيل المسوّق
-            txt_Marketer_Agency_Discount.Text = GetSafeDecimalText(row, "Marketer_Agency_Discount");
-            SetComboTypeValue(cmb_Marketer_Agency_Disc_Type, row, "Marketer_Agency_Discount_Type", "PERCENT");
+            txt_Marketer_Agency_Discount.Text = dto.MarketerAgencyDiscount.ToString("F2");
+            SetComboTypeValue(cmb_Marketer_Agency_Disc_Type, dto.MarketerAgencyDiscountType, "PERCENT");
 
-            txt_Marketer_Office_Service_Discount.Text = GetSafeDecimalText(row, "Marketer_Office_Service_Discount");
-            SetComboTypeValue(cmb_Marketer_Office_Disc_Type, row, "Marketer_Office_Service_Discount_Type", "FIXED");
+            txt_Marketer_Office_Service_Discount.Text = dto.MarketerOfficeServiceDiscount.ToString("F2");
+            SetComboTypeValue(cmb_Marketer_Office_Disc_Type, dto.MarketerOfficeServiceDiscountType, "FIXED");
 
-            txt_Marketer_Other_Discount.Text = GetSafeDecimalText(row, "Marketer_Other_Discount");
-            SetComboTypeValue(cmb_Marketer_Other_Disc_Type, row, "Marketer_Other_Discount_Type", "FIXED");
+            txt_Marketer_Other_Discount.Text = dto.MarketerOtherDiscount.ToString("F2");
+            SetComboTypeValue(cmb_Marketer_Other_Disc_Type, dto.MarketerOtherDiscountType, "FIXED");
 
-            txt_Marketer_Buyer_Commission.Text = GetSafeDecimalText(row, "Marketer_Buyer_Commission");
-            SetComboTypeValue(cmb_Marketer_Buyer_Commission_Type, row, "Marketer_Buyer_Commission_Type", "FIXED");
+            txt_Marketer_Buyer_Commission.Text = dto.MarketerBuyerCommission.ToString("F2");
+            SetComboTypeValue(cmb_Marketer_Buyer_Commission_Type, dto.MarketerBuyerCommissionType, "FIXED");
 
-            txt_Acc_Marketer_Trading_ID.Text = GetSafeValue(row, "Marketer_Trading_Acc_ID");
-            txt_Acc_Marketer_Trading_Name.Text = GetSafeValue(row, "MarketerTradingAccName");
+            txt_Acc_Marketer_Trading_ID.Text = dto.MarketerTradingAccId ?? string.Empty;
+            txt_Acc_Marketer_Trading_Name.Text = dto.MarketerTradingAccName ?? string.Empty;
 
-            txt_Acc_Marketer_Agency_Discount_ID.Text = GetSafeValue(row, "Marketer_Agency_Discount_Acc_ID");
-            txt_Acc_Marketer_Agency_Discount_Name.Text = GetSafeValue(row, "MarketerAgencyDiscAccName");
+            txt_Acc_Marketer_Agency_Discount_ID.Text = dto.MarketerAgencyDiscountAccId ?? string.Empty;
+            txt_Acc_Marketer_Agency_Discount_Name.Text = dto.MarketerAgencyDiscAccName ?? string.Empty;
 
-            txt_Acc_Marketer_Office_Discount_ID.Text = GetSafeValue(row, "Marketer_Office_Discount_Acc_ID");
-            txt_Acc_Marketer_Office_Discount_Name.Text = GetSafeValue(row, "MarketerOfficeDiscAccName");
+            txt_Acc_Marketer_Office_Discount_ID.Text = dto.MarketerOfficeDiscountAccId ?? string.Empty;
+            txt_Acc_Marketer_Office_Discount_Name.Text = dto.MarketerOfficeDiscAccName ?? string.Empty;
 
-            txt_Acc_Marketer_Other_Discount_ID.Text = GetSafeValue(row, "Marketer_Other_Discount_Acc_ID");
-            txt_Acc_Marketer_Other_Discount_Name.Text = GetSafeValue(row, "MarketerOtherDiscAccName");
+            txt_Acc_Marketer_Other_Discount_ID.Text = dto.MarketerOtherDiscountAccId ?? string.Empty;
+            txt_Acc_Marketer_Other_Discount_Name.Text = dto.MarketerOtherDiscAccName ?? string.Empty;
 
-            txt_Acc_Marketer_Buyer_Commission_ID.Text = GetSafeValue(row, "Marketer_Buyer_Commission_Acc_ID");
-            txt_Acc_Marketer_Buyer_Commission_Name.Text = GetSafeValue(row, "MarketerBuyerCommAccName");
+            txt_Acc_Marketer_Buyer_Commission_ID.Text = dto.MarketerBuyerCommissionAccId ?? string.Empty;
+            txt_Acc_Marketer_Buyer_Commission_Name.Text = dto.MarketerBuyerCommAccName ?? string.Empty;
 
             // تبويب الإعدادات العامة
-            txt_Marketer_Extra_Discount_1.Text = GetSafeDecimalText(row, "Marketer_Extra_Discount_1");
-            SetComboTypeValue(cmb_Marketer_Extra_Disc1_Type, row, "Marketer_Extra_Discount_1_Type", "FIXED");
-            txt_Acc_Marketer_Extra_Discount_1_ID.Text = GetSafeValue(row, "Marketer_Extra_Discount_1_Acc_ID");
-            txt_Acc_Marketer_Extra_Discount_1_Name.Text = GetSafeValue(row, "MarketerExtraDisc1AccName");
+            txt_Marketer_Extra_Discount_1.Text = dto.MarketerExtraDiscount1.ToString("F2");
+            SetComboTypeValue(cmb_Marketer_Extra_Disc1_Type, dto.MarketerExtraDiscount1Type, "FIXED");
+            txt_Acc_Marketer_Extra_Discount_1_ID.Text = dto.MarketerExtraDiscount1AccId ?? string.Empty;
+            txt_Acc_Marketer_Extra_Discount_1_Name.Text = dto.MarketerExtraDisc1AccName ?? string.Empty;
 
-            txt_Marketer_Extra_Discount_2.Text = GetSafeDecimalText(row, "Marketer_Extra_Discount_2");
-            SetComboTypeValue(cmb_Marketer_Extra_Disc2_Type, row, "Marketer_Extra_Discount_2_Type", "FIXED");
-            txt_Acc_Marketer_Extra_Discount_2_ID.Text = GetSafeValue(row, "Marketer_Extra_Discount_2_Acc_ID");
-            txt_Acc_Marketer_Extra_Discount_2_Name.Text = GetSafeValue(row, "MarketerExtraDisc2AccName");
+            txt_Marketer_Extra_Discount_2.Text = dto.MarketerExtraDiscount2.ToString("F2");
+            SetComboTypeValue(cmb_Marketer_Extra_Disc2_Type, dto.MarketerExtraDiscount2Type, "FIXED");
+            txt_Acc_Marketer_Extra_Discount_2_ID.Text = dto.MarketerExtraDiscount2AccId ?? string.Empty;
+            txt_Acc_Marketer_Extra_Discount_2_Name.Text = dto.MarketerExtraDisc2AccName ?? string.Empty;
 
-            num_Zakat_Percent.Text = GetSafeDecimalText(row, "Zakat_Percent");
-            SetComboTypeValue(cmb_Zakat_Type, row, "Zakat_Type", "PERCENT");
-            txt_Acc_Zakat_ID.Text = GetSafeValue(row, "Zakat_Acc_ID");
-            txt_Acc_Zakat_Name.Text = GetSafeValue(row, "ZakatAccName");
+            num_Zakat_Percent.Text = dto.ZakatPercent.ToString("F2");
+            SetComboTypeValue(cmb_Zakat_Type, dto.ZakatType, "PERCENT");
+            txt_Acc_Zakat_ID.Text = dto.ZakatAccId ?? string.Empty;
+            txt_Acc_Zakat_Name.Text = dto.ZakatAccName ?? string.Empty;
 
             // حقول الرقابة السفلية (باستخدام FormatUserInfo الموروثة من BaseEntryForm)
-            if (txt_CreatedBy != null && row.Table.Columns.Contains(SystemConstants.Columns.Created_By))
-                txt_CreatedBy.Text = FormatUserInfo(row[SystemConstants.Columns.Created_By], row.Table.Columns.Contains("CreatedByName") ? row["CreatedByName"] : null);
+            if (txt_CreatedBy != null)
+                txt_CreatedBy.Text = FormatUserInfo(dto.CreatedBy, dto.CreatedByName);
 
-            if (txt_CreatedAt != null && row.Table.Columns.Contains(SystemConstants.Columns.Created_At))
-                txt_CreatedAt.Text = row[SystemConstants.Columns.Created_At] != DBNull.Value
-                    ? Convert.ToDateTime(row[SystemConstants.Columns.Created_At]).ToString("yyyy/MM/dd  hh:mm tt")
+            if (txt_CreatedAt != null)
+                txt_CreatedAt.Text = dto.CreatedAt.HasValue
+                    ? dto.CreatedAt.Value.ToString("yyyy/MM/dd  hh:mm tt")
                     : string.Empty;
 
-            if (txt_UpdatedBy != null && row.Table.Columns.Contains(SystemConstants.Columns.Updated_By))
-                txt_UpdatedBy.Text = FormatUserInfo(row[SystemConstants.Columns.Updated_By], row.Table.Columns.Contains("UpdatedByName") ? row["UpdatedByName"] : null);
+            if (txt_UpdatedBy != null)
+                txt_UpdatedBy.Text = FormatUserInfo(dto.UpdatedBy, dto.UpdatedByName);
 
-            if (txt_UpdatedAt != null && row.Table.Columns.Contains(SystemConstants.Columns.Updated_At))
-                txt_UpdatedAt.Text = row[SystemConstants.Columns.Updated_At] != DBNull.Value
-                    ? Convert.ToDateTime(row[SystemConstants.Columns.Updated_At]).ToString("yyyy/MM/dd  hh:mm tt")
+            if (txt_UpdatedAt != null)
+                txt_UpdatedAt.Text = dto.UpdatedAt.HasValue
+                    ? dto.UpdatedAt.Value.ToString("yyyy/MM/dd  hh:mm tt")
                     : string.Empty;
         }
 

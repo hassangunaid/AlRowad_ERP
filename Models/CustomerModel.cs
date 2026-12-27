@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+using System;
+using System.Collections.Generic;
 
 namespace AlRowad_ERP.Models
 {
@@ -9,6 +10,24 @@ namespace AlRowad_ERP.Models
         public bool IsActive { get; set; }
         public bool IsDefault { get; set; }
         public bool IsFrozen { get; set; }
+    }
+
+    public class CustomerDetailsDto
+    {
+        public string CustId { get; set; } = string.Empty;
+        public string CustName { get; set; } = string.Empty;
+        public string CustPhone { get; set; } = string.Empty;
+        public string CustAddress { get; set; } = string.Empty;
+        public string AccId { get; set; } = string.Empty;
+        public string AccountParentId { get; set; } = string.Empty;
+        public bool IsAuctionBuyer { get; set; }
+        public byte[] RowVersion { get; set; }
+        public int? CreatedBy { get; set; }
+        public string CreatedByName { get; set; } = string.Empty;
+        public DateTime? CreatedAt { get; set; }
+        public int? UpdatedBy { get; set; }
+        public string UpdatedByName { get; set; } = string.Empty;
+        public DateTime? UpdatedAt { get; set; }
     }
 
     public class CustomerSaveModel

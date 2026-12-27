@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
@@ -7,7 +7,6 @@ using AlRowad_ERP.Models;
 using AlRowad_ERP.UI.Base;
 using System;
 using System.Collections.Generic;
-using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
 using System.Threading.Tasks;
@@ -411,22 +410,22 @@ namespace AlRowad_ERP.Forms
 
                 if (string.IsNullOrWhiteSpace(enteredText))
                 {
-                    idCell.Value = DBNull.Value;
+                    idCell.Value = null;
                     return;
                 }
 
                 _isValidatingUnitCell = true;
-                DataTable dtUnit = await _itemRepo.GetUnitByNameAsync(enteredText);
+                UnitLookupDto foundUnit = await _itemRepo.GetUnitLookupByNameAsync(enteredText);
 
-                if (dtUnit != null && dtUnit.Rows.Count > 0)
+                if (foundUnit != null && foundUnit.Unit_ID > 0)
                 {
-                    int foundUnitId = Convert.ToInt32(dtUnit.Rows[0][SystemConstants.Columns.Unit_ID]);
-                    string canonicalUnitName = dtUnit.Rows[0][SystemConstants.Columns.Unit_Name].ToString();
+                    int foundUnitId = foundUnit.Unit_ID;
+                    string canonicalUnitName = foundUnit.Unit_Name;
 
                     if (IsUnitDuplicateInGrid(foundUnitId, e.RowIndex))
                     {
                         MessageBox.Show("لا يمكن تكرار نفس الوحدة لنفس الصنف داخل جدول العبوات.", "منع التكرار", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        idCell.Value = DBNull.Value;
+                        idCell.Value = null;
                         nameCell.Value = string.Empty;
                         return;
                     }
@@ -441,7 +440,7 @@ namespace AlRowad_ERP.Forms
                 else
                 {
                     MessageBox.Show("هذه الوحدة غير متوفرة في دليل الوحدات (اضغط F9 للبحث).", "تحقق من الوحدة", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    idCell.Value = DBNull.Value;
+                    idCell.Value = null;
                     nameCell.Value = string.Empty;
                 }
             }
@@ -462,7 +461,7 @@ namespace AlRowad_ERP.Forms
                 return 0;
 
             var val = row.Cells["Unit_ID"]?.Value;
-            if (val != null && val != DBNull.Value && int.TryParse(val.ToString(), out int unitId) && unitId > 0)
+            if (val != null && !Convert.IsDBNull(val) && int.TryParse(val.ToString(), out int unitId) && unitId > 0)
                 return unitId;
 
             return 0;
@@ -495,11 +494,13 @@ namespace AlRowad_ERP.Forms
 
         private int GetSelectedBaseUnitId()
         {
-            if (cmb_BaseUnit != null && cmb_BaseUnit.SelectedValue != null &&
-                !(cmb_BaseUnit.SelectedValue is DataRowView) &&
-                int.TryParse(cmb_BaseUnit.SelectedValue.ToString(), out int unitId) && unitId > 0)
+            if (cmb_BaseUnit != null)
             {
-                return unitId;
+                if (cmb_BaseUnit.SelectedValue is int unitId && unitId > 0)
+                    return unitId;
+
+                if (cmb_BaseUnit.SelectedItem is UnitLookupDto dto && dto.Unit_ID > 0)
+                    return dto.Unit_ID;
             }
             return 0;
         }
@@ -562,10 +563,10 @@ namespace AlRowad_ERP.Forms
         {
             if (cmb_BaseUnit != null)
             {
-                DataTable dtUnits = await _itemRepo.GetUnitsForDropdownAsync();
-                cmb_BaseUnit.DataSource = dtUnits;
-                cmb_BaseUnit.DisplayMember = "Unit_Name";
-                cmb_BaseUnit.ValueMember = "Unit_ID";
+                List<UnitLookupDto> units = await _itemRepo.GetUnitLookupsForDropdownAsync();
+                cmb_BaseUnit.DataSource = units;
+                cmb_BaseUnit.DisplayMember = nameof(UnitLookupDto.Unit_Name);
+                cmb_BaseUnit.ValueMember = nameof(UnitLookupDto.Unit_ID);
                 cmb_BaseUnit.SelectedIndex = -1;
             }
         }
@@ -598,8 +599,8 @@ namespace AlRowad_ERP.Forms
             _isLoadingItemData = true;
             try
             {
-                DataTable dt = await _itemRepo.GetItemByIdAsync(itemId);
-                if (dt == null || dt.Rows.Count == 0)
+                ItemDetailsDto dto = await _itemRepo.GetItemDetailsDtoAsync(itemId);
+                if (dto == null)
                 {
                     MessageBox.Show(
                         "هذا الصنف لم يعد موجوداً في قاعدة البيانات (ربما تم حذفه من شاشة أخرى).\nسيتم إرجاع الشاشة لوضع العرض.",
@@ -610,52 +611,46 @@ namespace AlRowad_ERP.Forms
                     return;
                 }
 
-                DataRow row = dt.Rows[0];
-                _loadedItemId = Convert.ToInt32(row[SystemConstants.Columns.Item_ID]);
-                _currentRowVersion = (dt.Columns.Contains("RowVersion") && row["RowVersion"] != DBNull.Value)
-                    ? (byte[])row["RowVersion"]
-                    : null;
+                _loadedItemId = dto.ItemId;
+                _currentRowVersion = dto.RowVersion;
 
                 item_IDTextBox.Text = _loadedItemId.ToString();
-                item_NameTextBox.Text = row[SystemConstants.Columns.Item_Name]?.ToString() ?? string.Empty;
-                default_PriceTextBox.Text = row[SystemConstants.Columns.Default_Price] != DBNull.Value
-                    ? Convert.ToDecimal(row[SystemConstants.Columns.Default_Price]).ToString("F2")
-                    : "0.00";
+                item_NameTextBox.Text = dto.ItemName ?? string.Empty;
+                default_PriceTextBox.Text = dto.DefaultPrice.ToString("F2");
 
                 if (cmb_BaseUnit != null)
                 {
-                    if (row[SystemConstants.Columns.Base_Unit_ID] != DBNull.Value)
-                        cmb_BaseUnit.SelectedValue = row[SystemConstants.Columns.Base_Unit_ID];
+                    if (dto.BaseUnitId.HasValue)
+                        cmb_BaseUnit.SelectedValue = dto.BaseUnitId.Value;
                     else
                         cmb_BaseUnit.SelectedIndex = -1;
                 }
 
-                if (txt_CreatedBy != null) txt_CreatedBy.Text = FormatUserInfo(row[SystemConstants.Columns.Created_By], row["CreatedByName"]);
-                if (txt_CreatedAt != null) txt_CreatedAt.Text = row[SystemConstants.Columns.Created_At] != DBNull.Value ? Convert.ToDateTime(row[SystemConstants.Columns.Created_At]).ToString("yyyy/MM/dd  hh:mm tt") : string.Empty;
-                if (txt_UpdatedBy != null) txt_UpdatedBy.Text = FormatUserInfo(row[SystemConstants.Columns.Updated_By], row["UpdatedByName"]);
-                if (txt_UpdatedAt != null) txt_UpdatedAt.Text = row[SystemConstants.Columns.Updated_At] != DBNull.Value ? Convert.ToDateTime(row[SystemConstants.Columns.Updated_At]).ToString("yyyy/MM/dd  hh:mm tt") : string.Empty;
+                if (txt_CreatedBy != null) txt_CreatedBy.Text = FormatUserInfo(dto.CreatedBy, dto.CreatedByName);
+                if (txt_CreatedAt != null) txt_CreatedAt.Text = dto.CreatedAt.HasValue ? dto.CreatedAt.Value.ToString("yyyy/MM/dd  hh:mm tt") : string.Empty;
+                if (txt_UpdatedBy != null) txt_UpdatedBy.Text = FormatUserInfo(dto.UpdatedBy, dto.UpdatedByName);
+                if (txt_UpdatedAt != null) txt_UpdatedAt.Text = dto.UpdatedAt.HasValue ? dto.UpdatedAt.Value.ToString("yyyy/MM/dd  hh:mm tt") : string.Empty;
 
                 if (dgv_ItemUnits != null)
                 {
                     dgv_ItemUnits.Rows.Clear();
-                    DataTable dtUnits = await _itemRepo.GetItemUnitsByItemIdAsync(_loadedItemId);
-                    if (dtUnits != null)
+                    List<ItemUnitModel> itemUnits = await _itemRepo.GetItemUnitModelsByItemIdAsync(_loadedItemId);
+                    if (itemUnits != null)
                     {
-                        foreach (DataRow dr in dtUnits.Rows)
+                        foreach (ItemUnitModel u in itemUnits)
                         {
                             int idx = dgv_ItemUnits.Rows.Add();
                             var gRow = dgv_ItemUnits.Rows[idx];
-                            gRow.Cells["Unit_ID"].Value = dr["Unit_ID"] != DBNull.Value ? Convert.ToInt32(dr["Unit_ID"]) : 0;
-                            gRow.Cells["Unit_Name"].Value = dr["Unit_Name"] != DBNull.Value ? dr["Unit_Name"].ToString() : string.Empty;
-                            gRow.Cells["Conversion_Factor"].Value = dr["Conversion_Factor"] != DBNull.Value ? Convert.ToDecimal(dr["Conversion_Factor"]) : 1m;
-                            gRow.Cells["Barcode"].Value = dr["Barcode"] != DBNull.Value ? dr["Barcode"].ToString() : string.Empty;
-                            gRow.Cells["Sales_Price"].Value = dr["Sales_Price"] != DBNull.Value ? Convert.ToDecimal(dr["Sales_Price"]) : 0m;
-                            gRow.Cells["Is_Default_Sale"].Value = dr["Is_Default_Sale"] != DBNull.Value && Convert.ToBoolean(dr["Is_Default_Sale"]);
-                            gRow.Cells["Is_Default_Purchase"].Value = dr["Is_Default_Purchase"] != DBNull.Value && Convert.ToBoolean(dr["Is_Default_Purchase"]);
+                            gRow.Cells["Unit_ID"].Value = u.UnitId;
+                            gRow.Cells["Unit_Name"].Value = u.UnitName ?? string.Empty;
+                            gRow.Cells["Conversion_Factor"].Value = u.ConversionFactor;
+                            gRow.Cells["Barcode"].Value = u.Barcode ?? string.Empty;
+                            gRow.Cells["Sales_Price"].Value = u.SalesPrice;
+                            gRow.Cells["Is_Default_Sale"].Value = u.IsDefaultSale;
+                            gRow.Cells["Is_Default_Purchase"].Value = u.IsDefaultPurchase;
 
                             // عكس المنطق بدقة: في DB (Is_Active = 1 نشط) -> في عمود «ايقاف» بالواجهة (false غير موقوف)
-                            bool isActiveDb = dr["Is_Active"] == DBNull.Value || Convert.ToBoolean(dr["Is_Active"]);
-                            gRow.Cells["Is_Active"].Value = !isActiveDb;
+                            gRow.Cells["Is_Active"].Value = !u.IsActive;
                         }
                     }
                 }
