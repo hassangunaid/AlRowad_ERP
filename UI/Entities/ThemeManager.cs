@@ -243,7 +243,8 @@ namespace AlRowad_ERP.UI.Engines
                 else if (ctrl is Panel || ctrl is TabControl || ctrl is TabPage ||
                          ctrl is TableLayoutPanel || ctrl is FlowLayoutPanel)
                 {
-                    ctrl.BackColor = palette.Panel;
+                    if (ctrl.BackgroundImage == null)
+                        ctrl.BackColor = palette.Panel;
                     ctrl.ForeColor = palette.TextPrimary;
                 }
                 else if (ctrl is ToolStrip toolStrip)

@@ -26,14 +26,51 @@ namespace AlRowad_ERP.Forms
         private bool IsInDesignMode =>
             LicenseManager.UsageMode == LicenseUsageMode.Designtime || this.DesignMode;
 
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                // تقليل الوميض عند رسم صورة الخلفية الممدّدة مع العناصر الأبناء
+                CreateParams cp = base.CreateParams;
+                cp.ExStyle |= 0x02000000; // WS_EX_COMPOSITED
+                return cp;
+            }
+        }
+
         public MainForm()
         {
             InitializeComponent();
+
+            this.DoubleBuffered = true;
+            this.SetStyle(
+                ControlStyles.OptimizedDoubleBuffer |
+                ControlStyles.AllPaintingInWmPaint |
+                ControlStyles.UserPaint,
+                true);
+            this.UpdateStyles();
+
+            EnableDoubleBuffering(panel1);
 
             // منع تكرار ربط الحدث حتى لو أعيد توليده من المصمم
             this.Load -= MainForm_Load;
             this.Load += MainForm_Load;
         }
+
+        private static void EnableDoubleBuffering(Control control)
+        {
+            if (control == null) return;
+            try
+            {
+                typeof(Control)
+                    .GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic)
+                    ?.SetValue(control, true, null);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"DoubleBuffered skip: {ex.Message}");
+            }
+        }
+
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
@@ -67,7 +104,8 @@ namespace AlRowad_ERP.Forms
 
             try
             {
-                this.WindowState = FormWindowState.Maximized;
+                if (this.WindowState != FormWindowState.Maximized)
+                    this.WindowState = FormWindowState.Maximized;
 
                 if (Uesr_Name != null)
                 {
