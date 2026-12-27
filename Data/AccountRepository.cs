@@ -653,10 +653,14 @@ namespace AlRowad_ERP.Data
             return cleanAccId;
         }
 
+        public static string GetAccountsForSearchQuery()
+        {
+            return $"SELECT {SystemConstants.Columns.Acc_ID} AS [رقم الحساب], {SystemConstants.Columns.Acc_Name} AS [اسم الحساب] FROM {SystemConstants.Tables.Accounts} WHERE ISNULL(Is_Stopped, 0) = 0 ORDER BY {SystemConstants.Columns.Acc_ID}";
+        }
+
         public static async Task<DataTable> GetAccountsForSearchAsync()
         {
-            string query = $"SELECT {SystemConstants.Columns.Acc_ID} AS [رقم الحساب], {SystemConstants.Columns.Acc_Name} AS [اسم الحساب] FROM {SystemConstants.Tables.Accounts} WHERE ISNULL(Is_Stopped, 0) = 0";
-            return await DatabaseHelper.GetTableAsync(query);
+            return await DatabaseHelper.GetTableAsync(GetAccountsForSearchQuery());
         }
 
         public static async Task<string> GetValidatedAccountNameAsync(string accId)

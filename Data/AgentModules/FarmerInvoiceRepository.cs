@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Models;
 using System;
@@ -68,6 +68,61 @@ namespace AlRowad_ERP.Data
             {
                 new SqlParameter("@FarmerID", SqlDbType.NVarChar, 100) { Value = farmerId?.Trim() ?? string.Empty }
             });
+        }
+
+        public async Task<List<AvailableEvaluatedLineDto>> GetAvailableEvaluatedLineDtosAsync(string farmerId)
+        {
+            DataTable dt = await GetAvailableEvaluatedLinesAsync(farmerId);
+            var list = new List<AvailableEvaluatedLineDto>();
+            if (dt == null || dt.Rows.Count == 0)
+                return list;
+
+            foreach (DataRow row in dt.Rows)
+            {
+                decimal qty = dt.Columns.Contains("الكمية") && row["الكمية"] != DBNull.Value
+                    ? Convert.ToDecimal(row["الكمية"]) : 0m;
+                decimal countDisc = dt.Columns.Contains("خصم_فعلي") && row["خصم_فعلي"] != DBNull.Value
+                    ? Convert.ToDecimal(row["خصم_فعلي"])
+                    : (dt.Columns.Contains("الخصم") && row["الخصم"] != DBNull.Value ? Convert.ToDecimal(row["الخصم"]) : 0m);
+                decimal actualPrice = dt.Columns.Contains("السعر الفعلي") && row["السعر الفعلي"] != DBNull.Value
+                    ? Convert.ToDecimal(row["السعر الفعلي"]) : 0m;
+                decimal agencyDisc = dt.Columns.Contains("الوكالة") && row["الوكالة"] != DBNull.Value
+                    ? Convert.ToDecimal(row["الوكالة"]) : 0m;
+                decimal zakatAmt = dt.Columns.Contains("الزكاة") && row["الزكاة"] != DBNull.Value
+                    ? Convert.ToDecimal(row["الزكاة"])
+                    : (dt.Columns.Contains("مصاريف") && row["مصاريف"] != DBNull.Value ? Convert.ToDecimal(row["مصاريف"]) : 0m);
+                decimal netAmount = dt.Columns.Contains("الصافي") && row["الصافي"] != DBNull.Value
+                    ? Convert.ToDecimal(row["الصافي"]) : 0m;
+
+                decimal lineGross = dt.Columns.Contains("الإجمالي الفعلي") && row["الإجمالي الفعلي"] != DBNull.Value
+                    ? Convert.ToDecimal(row["الإجمالي الفعلي"]) : 0m;
+                if (lineGross <= 0m && (netAmount > 0m || agencyDisc > 0m || zakatAmt > 0m))
+                    lineGross = Math.Round(netAmount + agencyDisc + zakatAmt, 2, MidpointRounding.AwayFromZero);
+
+                list.Add(new AvailableEvaluatedLineDto
+                {
+                    Source_Shipment_Detail_ID = dt.Columns.Contains("Source_Shipment_Detail_ID") && row["Source_Shipment_Detail_ID"] != DBNull.Value
+                        ? Convert.ToInt32(row["Source_Shipment_Detail_ID"]) : 0,
+                    Shipment_Code = dt.Columns.Contains("رقم الحمولة") && row["رقم الحمولة"] != DBNull.Value ? row["رقم الحمولة"].ToString() : string.Empty,
+                    Status_Code = dt.Columns.Contains("حالة الحمولة") && row["حالة الحمولة"] != DBNull.Value ? row["حالة الحمولة"].ToString() : string.Empty,
+                    Driver_Name = dt.Columns.Contains("اسم السائق") && row["اسم السائق"] != DBNull.Value ? row["اسم السائق"].ToString() : string.Empty,
+                    Vehicle_Number = dt.Columns.Contains("رقم المركبة") && row["رقم المركبة"] != DBNull.Value ? row["رقم المركبة"].ToString() : string.Empty,
+                    Item_ID = dt.Columns.Contains("Item_ID") && row["Item_ID"] != DBNull.Value ? Convert.ToInt32(row["Item_ID"]) : 0,
+                    Item_Name = dt.Columns.Contains("الصنف") && row["الصنف"] != DBNull.Value ? row["الصنف"].ToString() : string.Empty,
+                    Unit_ID = dt.Columns.Contains("Unit_ID") && row["Unit_ID"] != DBNull.Value ? Convert.ToInt32(row["Unit_ID"]) : 0,
+                    Unit_Name = dt.Columns.Contains("الوحدة") && row["الوحدة"] != DBNull.Value ? row["الوحدة"].ToString() : string.Empty,
+                    Quantity = qty,
+                    Count_Discount = countDisc,
+                    Actual_Price = actualPrice,
+                    Line_Gross_Amount = lineGross,
+                    Agency_Discount_Amount = agencyDisc,
+                    Zakat_Amount = zakatAmt,
+                    Net_Amount = netAmount,
+                    Notes = dt.Columns.Contains("ملاحظات السطر") && row["ملاحظات السطر"] != DBNull.Value ? row["ملاحظات السطر"].ToString() : string.Empty
+                });
+            }
+
+            return list;
         }
 
         public async Task<string> GetNextInvoiceNumberAsync(SqlTransaction trans = null)

@@ -1,14 +1,14 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data.Reports;
 using AlRowad_ERP.HelpForms;
+using AlRowad_ERP.Models;
 using AlRowad_ERP.Models.Reports;
 using AlRowad_ERP.Services.Reports;
 using AlRowad_ERP.UI.Base;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Data;
 using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -262,16 +262,16 @@ namespace AlRowad_ERP.UI.Reports
         {
             _defaultPeriodStartDate = await _repo.GetCurrentPeriodStartDateAsync();
 
-            DataTable dtStatuses = await _repo.GetShipmentStatusesLookupAsync();
-            cmbStatus.DataSource = dtStatuses;
-            cmbStatus.DisplayMember = "Status_Name_Ar";
-            cmbStatus.ValueMember = "Status_Code";
+            List<ShipmentStatusLookupDto> statuses = await _repo.GetShipmentStatusLookupsAsync();
+            cmbStatus.DataSource = statuses;
+            cmbStatus.DisplayMember = nameof(ShipmentStatusLookupDto.Status_Name_Ar);
+            cmbStatus.ValueMember = nameof(ShipmentStatusLookupDto.Status_Code);
             cmbStatus.SelectedValue = string.Empty;
 
-            DataTable dtUnits = await _repo.GetUnitsLookupAsync();
-            cmbUnit.DataSource = dtUnits;
-            cmbUnit.DisplayMember = "Unit_Name";
-            cmbUnit.ValueMember = "Unit_ID";
+            List<UnitLookupDto> units = await _repo.GetUnitLookupsAsync();
+            cmbUnit.DataSource = units;
+            cmbUnit.DisplayMember = nameof(UnitLookupDto.Unit_Name);
+            cmbUnit.ValueMember = nameof(UnitLookupDto.Unit_ID);
             cmbUnit.SelectedValue = 0;
         }
 
@@ -414,16 +414,20 @@ namespace AlRowad_ERP.UI.Reports
         private MarketerReportOptionsDto ReadOptionsFromControls()
         {
             int unitId = 0;
-            if (cmbUnit.SelectedValue != null && !(cmbUnit.SelectedValue is DataRowView))
-                int.TryParse(cmbUnit.SelectedValue.ToString(), out unitId);
+            if (cmbUnit.SelectedValue is int parsedUnitId)
+                unitId = parsedUnitId;
+            else if (cmbUnit.SelectedItem is UnitLookupDto unitDto)
+                unitId = unitDto.Unit_ID;
 
             int? itemId = null;
             if (int.TryParse(txtItemId.Text.Trim(), out int parsedItem) && parsedItem > 0)
                 itemId = parsedItem;
 
-            string statusCode = (cmbStatus.SelectedValue != null && !(cmbStatus.SelectedValue is DataRowView))
-                ? cmbStatus.SelectedValue.ToString().Trim()
-                : string.Empty;
+            string statusCode = string.Empty;
+            if (cmbStatus.SelectedValue is string parsedStatus)
+                statusCode = parsedStatus.Trim();
+            else if (cmbStatus.SelectedItem is ShipmentStatusLookupDto statusDto)
+                statusCode = statusDto.Status_Code?.Trim() ?? string.Empty;
 
             DateTime from = dtpFrom.DateValue.Date;
             DateTime to = chkDaily.Checked ? from : dtpTo.DateValue.Date;

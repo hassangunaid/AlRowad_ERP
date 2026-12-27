@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
@@ -10,7 +10,6 @@ using AlRowad_ERP.UI.Base;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
 using System.Threading.Tasks;
@@ -127,12 +126,12 @@ namespace AlRowad_ERP.Forms
         {
             if (Status_Code == null) return;
 
-            DataTable dtStatuses = await _evalRepo.GetShipmentStatusesAsync();
-            if (dtStatuses != null && dtStatuses.Rows.Count > 0)
+            List<ShipmentStatusLookupDto> statuses = await _evalRepo.GetShipmentStatusLookupsAsync();
+            if (statuses != null && statuses.Count > 0)
             {
-                Status_Code.DataSource = dtStatuses;
-                Status_Code.DisplayMember = "Status_Name_Ar";
-                Status_Code.ValueMember = "Status_Code";
+                Status_Code.DataSource = statuses;
+                Status_Code.DisplayMember = nameof(ShipmentStatusLookupDto.Status_Name_Ar);
+                Status_Code.ValueMember = nameof(ShipmentStatusLookupDto.Status_Code);
                 Status_Code.DropDownStyle = ComboBoxStyle.DropDownList;
             }
         }

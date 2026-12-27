@@ -1,8 +1,7 @@
-﻿using AlRowad_ERP.Data;
+using AlRowad_ERP.Data;
 using AlRowad_ERP.Models;
 using System;
 using System.Collections.Generic;
-using System.Data;
 using System.Windows.Forms;
 
 namespace AlRowad_ERP.Forms
@@ -29,11 +28,11 @@ namespace AlRowad_ERP.Forms
                 if (dgv_AvailableLines.Columns.Contains("Col_ActualPrice"))
                     dgv_AvailableLines.Columns["Col_ActualPrice"].DefaultCellStyle.Format = "#,##0.####";
 
-                DataTable dtAvailable = await _repo.GetAvailableEvaluatedLinesAsync(_farmerId);
+                List<AvailableEvaluatedLineDto> availableLines = await _repo.GetAvailableEvaluatedLineDtosAsync(_farmerId);
 
                 dgv_AvailableLines.Rows.Clear();
 
-                if (dtAvailable == null || dtAvailable.Rows.Count == 0)
+                if (availableLines == null || availableLines.Count == 0)
                 {
                     MessageBox.Show(
                         "لا توجد حمولات مقيّمة وجاهزة للفوترة لهذا المزارع.",
@@ -43,72 +42,47 @@ namespace AlRowad_ERP.Forms
                     return;
                 }
 
-                foreach (DataRow row in dtAvailable.Rows)
+                foreach (AvailableEvaluatedLineDto line in availableLines)
                 {
                     int rowIndex = dgv_AvailableLines.Rows.Add();
                     var gridRow = dgv_AvailableLines.Rows[rowIndex];
 
                     gridRow.Cells["Col_Select"].Value = false;
-                    gridRow.Cells["Col_SourceDetailID"].Value = row["Source_Shipment_Detail_ID"];
-                    gridRow.Cells["Col_ShipmentCode"].Value = row["رقم الحمولة"]?.ToString() ?? string.Empty;
-                    gridRow.Cells["Col_Driver"].Value = row["اسم السائق"]?.ToString() ?? string.Empty;
-                    gridRow.Cells["Col_Vehicle"].Value = row["رقم المركبة"]?.ToString() ?? string.Empty;
+                    gridRow.Cells["Col_SourceDetailID"].Value = line.Source_Shipment_Detail_ID;
+                    gridRow.Cells["Col_ShipmentCode"].Value = line.Shipment_Code ?? string.Empty;
+                    gridRow.Cells["Col_Driver"].Value = line.Driver_Name ?? string.Empty;
+                    gridRow.Cells["Col_Vehicle"].Value = line.Vehicle_Number ?? string.Empty;
 
-                    gridRow.Cells["Col_ItemID"].Value = row["Item_ID"];
-                    gridRow.Cells["Col_ItemName"].Value = row["الصنف"]?.ToString() ?? string.Empty;
-                    gridRow.Cells["Col_UnitID"].Value = row["Unit_ID"];
-                    gridRow.Cells["Col_UnitName"].Value = row["الوحدة"]?.ToString() ?? string.Empty;
+                    gridRow.Cells["Col_ItemID"].Value = line.Item_ID;
+                    gridRow.Cells["Col_ItemName"].Value = line.Item_Name ?? string.Empty;
+                    gridRow.Cells["Col_UnitID"].Value = line.Unit_ID;
+                    gridRow.Cells["Col_UnitName"].Value = line.Unit_Name ?? string.Empty;
 
-                    decimal qty = row["الكمية"] != DBNull.Value ? Convert.ToDecimal(row["الكمية"]) : 0m;
-                    decimal countDisc = dtAvailable.Columns.Contains("خصم_فعلي") && row["خصم_فعلي"] != DBNull.Value
-                        ? Convert.ToDecimal(row["خصم_فعلي"])
-                        : (dtAvailable.Columns.Contains("الخصم") && row["الخصم"] != DBNull.Value ? Convert.ToDecimal(row["الخصم"]) : 0m);
-                    decimal actualPrice = row["السعر الفعلي"] != DBNull.Value ? Convert.ToDecimal(row["السعر الفعلي"]) : 0m;
-                    decimal agencyDisc = dtAvailable.Columns.Contains("الوكالة") && row["الوكالة"] != DBNull.Value
-                        ? Convert.ToDecimal(row["الوكالة"])
-                        : 0m;
-                    decimal zakatAmt = dtAvailable.Columns.Contains("الزكاة") && row["الزكاة"] != DBNull.Value
-                        ? Convert.ToDecimal(row["الزكاة"])
-                        : (dtAvailable.Columns.Contains("مصاريف") && row["مصاريف"] != DBNull.Value ? Convert.ToDecimal(row["مصاريف"]) : 0m);
-                    decimal netAmount = row["الصافي"] != DBNull.Value ? Convert.ToDecimal(row["الصافي"]) : 0m;
-
-                    decimal lineGross = dtAvailable.Columns.Contains("الإجمالي الفعلي") && row["الإجمالي الفعلي"] != DBNull.Value
-                        ? Convert.ToDecimal(row["الإجمالي الفعلي"])
-                        : 0m;
-                    if (lineGross <= 0m && (netAmount > 0m || agencyDisc > 0m || zakatAmt > 0m))
-                        lineGross = Math.Round(netAmount + agencyDisc + zakatAmt, 2, MidpointRounding.AwayFromZero);
-
-                    string notes = dtAvailable.Columns.Contains("ملاحظات السطر") && row["ملاحظات السطر"] != DBNull.Value
-                        ? row["ملاحظات السطر"].ToString()
-                        : string.Empty;
-
-                    gridRow.Cells["Col_Quantity"].Value = qty;
-                    gridRow.Cells["Col_ActualPrice"].Value = actualPrice;
-                    gridRow.Cells["Col_Discount"].Value = countDisc;
-                    gridRow.Cells["Col_Expense"].Value = zakatAmt;
-                    gridRow.Cells["Col_Net"].Value = netAmount;
+                    gridRow.Cells["Col_Quantity"].Value = line.Quantity;
+                    gridRow.Cells["Col_ActualPrice"].Value = line.Actual_Price;
+                    gridRow.Cells["Col_Discount"].Value = line.Count_Discount;
+                    gridRow.Cells["Col_Expense"].Value = line.Zakat_Amount;
+                    gridRow.Cells["Col_Net"].Value = line.Net_Amount;
 
                     gridRow.Tag = new FarmerInvoiceDetailDto
                     {
-                        Source_Shipment_Detail_ID = row["Source_Shipment_Detail_ID"] != DBNull.Value
-                            ? Convert.ToInt32(row["Source_Shipment_Detail_ID"])
-                            : 0,
-                        Item_ID = row["Item_ID"] != DBNull.Value ? Convert.ToInt32(row["Item_ID"]) : 0,
-                        Item_Name = row["الصنف"]?.ToString() ?? string.Empty,
-                        Unit_ID = row["Unit_ID"] != DBNull.Value ? Convert.ToInt32(row["Unit_ID"]) : 0,
-                        Unit_Name = row["الوحدة"]?.ToString() ?? string.Empty,
-                        Quantity = qty,
-                        Count_Discount = countDisc,
-                        Discount_Numeric = countDisc,
-                        Actual_Price = actualPrice,
-                        Line_Gross_Amount = lineGross,
-                        Agency_Discount_Amount = agencyDisc,
-                        Zakat_Amount = zakatAmt,
-                        Extra_Expense = zakatAmt,
-                        Net_Amount = netAmount,
-                        Driver_Name = row["اسم السائق"]?.ToString() ?? string.Empty,
-                        Vehicle_Number = row["رقم المركبة"]?.ToString() ?? string.Empty,
-                        Notes = notes
+                        Source_Shipment_Detail_ID = line.Source_Shipment_Detail_ID,
+                        Item_ID = line.Item_ID,
+                        Item_Name = line.Item_Name ?? string.Empty,
+                        Unit_ID = line.Unit_ID,
+                        Unit_Name = line.Unit_Name ?? string.Empty,
+                        Quantity = line.Quantity,
+                        Count_Discount = line.Count_Discount,
+                        Discount_Numeric = line.Count_Discount,
+                        Actual_Price = line.Actual_Price,
+                        Line_Gross_Amount = line.Line_Gross_Amount,
+                        Agency_Discount_Amount = line.Agency_Discount_Amount,
+                        Zakat_Amount = line.Zakat_Amount,
+                        Extra_Expense = line.Zakat_Amount,
+                        Net_Amount = line.Net_Amount,
+                        Driver_Name = line.Driver_Name ?? string.Empty,
+                        Vehicle_Number = line.Vehicle_Number ?? string.Empty,
+                        Notes = line.Notes ?? string.Empty
                     };
                 }
             }

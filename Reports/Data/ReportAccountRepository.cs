@@ -1,6 +1,7 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Data;
+using AlRowad_ERP.Models;
 using AlRowad_ERP.Models.Reports;
 using System;
 using System.Collections.Generic;
@@ -303,6 +304,25 @@ namespace AlRowad_ERP.Data.Reports
                 ORDER BY Currency_ID ASC";
 
             return await DatabaseHelper.GetTableAsync(query);
+        }
+
+        public async Task<List<CurrencyLookupDto>> GetCurrencyLookupsAsync()
+        {
+            DataTable dt = await GetCurrenciesLookupAsync();
+            var list = new List<CurrencyLookupDto>();
+            if (dt == null || dt.Rows.Count == 0)
+                return list;
+
+            foreach (DataRow row in dt.Rows)
+            {
+                list.Add(new CurrencyLookupDto
+                {
+                    Currency_ID = row["Currency_ID"] != DBNull.Value ? Convert.ToInt32(row["Currency_ID"]) : 0,
+                    Currency_Name = row["Currency_Name"] != DBNull.Value ? row["Currency_Name"].ToString() : string.Empty
+                });
+            }
+
+            return list;
         }
 
         public string GetAccountsLookupQuery()
