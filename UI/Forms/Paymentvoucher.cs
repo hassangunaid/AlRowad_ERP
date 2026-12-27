@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
@@ -538,7 +538,10 @@ namespace AlRowad_ERP.Forms
                     txt_Difference.ForeColor = difference == 0 ? Color.Green : Color.Red;
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"PaymentVoucher.CalculateGridTotals skipped: {ex.Message}");
+            }
         }
 
         private void amountTextBox_TextChanged(object sender, EventArgs e) => CalculateGridTotals();

@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
@@ -22,6 +23,7 @@ namespace AlRowad_ERP.Forms
 
         private bool _isOpeningForm = false;
         private bool _isSwitchingUser = false;
+        private Image _externalBackgroundImage;
 
         private bool IsInDesignMode =>
             LicenseManager.UsageMode == LicenseUsageMode.Designtime || this.DesignMode;
@@ -50,10 +52,70 @@ namespace AlRowad_ERP.Forms
             this.UpdateStyles();
 
             EnableDoubleBuffering(panel1);
+            TryLoadExternalBackgroundImage();
 
             // منع تكرار ربط الحدث حتى لو أعيد توليده من المصمم
             this.Load -= MainForm_Load;
             this.Load += MainForm_Load;
+        }
+
+        /// <summary>
+        /// يحاول تحميل خلفية الشاشة الرئيسية من ملف خارجي اختياري بجانب الملف التنفيذي
+        /// لتسهيل تخصيص الهوية البصرية دون إعادة بناء البرنامج، مع بقاء المورد المدمج كاحتياطي.
+        /// </summary>
+        private void TryLoadExternalBackgroundImage()
+        {
+            if (IsInDesignMode || panel1 == null) return;
+
+            try
+            {
+                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                string[] candidates =
+                {
+                    Path.Combine(baseDir, "Assets", "MainForm.jpg"),
+                    Path.Combine(baseDir, "Assets", "MainForm.png"),
+                    Path.Combine(baseDir, "PHOTO", "MainForm.jpg"),
+                    Path.Combine(baseDir, "PHOTO", "MianForm.jpg")
+                };
+
+                string foundPath = candidates.FirstOrDefault(File.Exists);
+                if (string.IsNullOrEmpty(foundPath)) return;
+
+                byte[] bytes = File.ReadAllBytes(foundPath);
+                using (var ms = new MemoryStream(bytes))
+                using (var loaded = Image.FromStream(ms))
+                {
+                    var clone = new Bitmap(loaded);
+                    var previous = _externalBackgroundImage;
+                    _externalBackgroundImage = clone;
+                    panel1.BackgroundImage = clone;
+                    panel1.BackgroundImageLayout = ImageLayout.Stretch;
+                    previous?.Dispose();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"External MainForm background skipped: {ex.Message}");
+            }
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            try
+            {
+                if (_externalBackgroundImage != null)
+                {
+                    if (panel1 != null && ReferenceEquals(panel1.BackgroundImage, _externalBackgroundImage))
+                        panel1.BackgroundImage = null;
+                    _externalBackgroundImage.Dispose();
+                    _externalBackgroundImage = null;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"MainForm background dispose skipped: {ex.Message}");
+            }
+            base.OnFormClosed(e);
         }
 
         private static void EnableDoubleBuffering(Control control)

@@ -208,7 +208,10 @@ namespace AlRowad_ERP.UI.Base
                 if (appIcon != null)
                     this.Icon = appIcon;
             }
-            catch { }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"BaseForm.OnShown icon load skipped: {ex.Message}");
+            }
 
             AttachGlobalGridErrorHandlers(this);
             EnsureFormFitsWorkingArea();
