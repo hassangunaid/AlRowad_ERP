@@ -1,5 +1,6 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
+using AlRowad_ERP.Models;
 using AlRowad_ERP.Models.Reports;
 using System;
 using System.Collections.Generic;
@@ -215,6 +216,44 @@ namespace AlRowad_ERP.Data.Reports
                 ORDER BY Unit_ID ASC";
 
             return await DatabaseHelper.GetTableAsync(query);
+        }
+
+        public async Task<List<ShipmentStatusLookupDto>> GetShipmentStatusLookupsAsync()
+        {
+            DataTable dt = await GetShipmentStatusesLookupAsync();
+            var list = new List<ShipmentStatusLookupDto>();
+            if (dt == null || dt.Rows.Count == 0)
+                return list;
+
+            foreach (DataRow row in dt.Rows)
+            {
+                list.Add(new ShipmentStatusLookupDto
+                {
+                    Status_Code = row["Status_Code"] != DBNull.Value ? row["Status_Code"].ToString() : string.Empty,
+                    Status_Name_Ar = row["Status_Name_Ar"] != DBNull.Value ? row["Status_Name_Ar"].ToString() : string.Empty
+                });
+            }
+
+            return list;
+        }
+
+        public async Task<List<UnitLookupDto>> GetUnitLookupsAsync()
+        {
+            DataTable dt = await GetUnitsLookupAsync();
+            var list = new List<UnitLookupDto>();
+            if (dt == null || dt.Rows.Count == 0)
+                return list;
+
+            foreach (DataRow row in dt.Rows)
+            {
+                list.Add(new UnitLookupDto
+                {
+                    Unit_ID = row["Unit_ID"] != DBNull.Value ? Convert.ToInt32(row["Unit_ID"]) : 0,
+                    Unit_Name = row["Unit_Name"] != DBNull.Value ? row["Unit_Name"].ToString() : string.Empty
+                });
+            }
+
+            return list;
         }
 
         public string GetFarmersSearchQuery()

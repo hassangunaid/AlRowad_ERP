@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Models;
 using System;
@@ -44,6 +44,31 @@ namespace AlRowad_ERP.Data
             {
                 new SqlParameter("@DriverID", SqlDbType.Int) { Value = driverId }
             }, trans);
+        }
+
+        public async Task<DriverDetailsDto> GetDriverDtoAsync(int driverId, SqlTransaction trans = null)
+        {
+            DataTable dt = await GetDriverAsync(driverId, trans);
+            if (dt == null || dt.Rows.Count == 0)
+                return null;
+
+            DataRow r = dt.Rows[0];
+            return new DriverDetailsDto
+            {
+                DriverId = r[SystemConstants.Columns.Driver_ID] != DBNull.Value ? Convert.ToInt32(r[SystemConstants.Columns.Driver_ID]) : 0,
+                DriverName = r[SystemConstants.Columns.Driver_Name] != DBNull.Value ? r[SystemConstants.Columns.Driver_Name].ToString() : string.Empty,
+                PhoneNumber = r[SystemConstants.Columns.Phone_Number] != DBNull.Value ? r[SystemConstants.Columns.Phone_Number].ToString() : string.Empty,
+                LicenseNumber = r[SystemConstants.Columns.License_Number] != DBNull.Value ? r[SystemConstants.Columns.License_Number].ToString() : string.Empty,
+                VehicleType = r[SystemConstants.Columns.Vehicle_Type] != DBNull.Value ? r[SystemConstants.Columns.Vehicle_Type].ToString() : string.Empty,
+                Notes = r[SystemConstants.Columns.Notes] != DBNull.Value ? r[SystemConstants.Columns.Notes].ToString() : string.Empty,
+                CreatedBy = dt.Columns.Contains(SystemConstants.Columns.Created_By) && r[SystemConstants.Columns.Created_By] != DBNull.Value ? (int?)Convert.ToInt32(r[SystemConstants.Columns.Created_By]) : null,
+                CreatedByName = dt.Columns.Contains("CreatedByName") && r["CreatedByName"] != DBNull.Value ? r["CreatedByName"].ToString() : string.Empty,
+                CreatedAt = dt.Columns.Contains(SystemConstants.Columns.Created_At) && r[SystemConstants.Columns.Created_At] != DBNull.Value ? (DateTime?)Convert.ToDateTime(r[SystemConstants.Columns.Created_At]) : null,
+                UpdatedBy = dt.Columns.Contains(SystemConstants.Columns.Updated_By) && r[SystemConstants.Columns.Updated_By] != DBNull.Value ? (int?)Convert.ToInt32(r[SystemConstants.Columns.Updated_By]) : null,
+                UpdatedByName = dt.Columns.Contains("UpdatedByName") && r["UpdatedByName"] != DBNull.Value ? r["UpdatedByName"].ToString() : string.Empty,
+                UpdatedAt = dt.Columns.Contains(SystemConstants.Columns.Updated_At) && r[SystemConstants.Columns.Updated_At] != DBNull.Value ? (DateTime?)Convert.ToDateTime(r[SystemConstants.Columns.Updated_At]) : null,
+                StateSignature = BuildStateSignatureFromRow(r)
+            };
         }
 
         public async Task<(bool Exists, string StateSignature)> GetDriverConcurrencyStateAsync(

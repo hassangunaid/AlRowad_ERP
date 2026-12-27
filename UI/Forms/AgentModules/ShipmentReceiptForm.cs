@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
@@ -10,7 +10,6 @@ using AlRowad_ERP.UI.Base;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
 using System.Threading.Tasks;
@@ -134,12 +133,12 @@ namespace AlRowad_ERP.Forms
         {
             if (Status_Code == null || _shipmentRepo == null) return;
 
-            DataTable dtStatuses = await _shipmentRepo.GetShipmentStatusesAsync();
-            if (dtStatuses != null && dtStatuses.Rows.Count > 0)
+            List<ShipmentStatusLookupDto> statuses = await _shipmentRepo.GetShipmentStatusLookupsAsync();
+            if (statuses != null && statuses.Count > 0)
             {
-                Status_Code.DataSource = dtStatuses;
-                Status_Code.DisplayMember = "Status_Name_Ar";
-                Status_Code.ValueMember = "Status_Code";
+                Status_Code.DataSource = statuses;
+                Status_Code.DisplayMember = nameof(ShipmentStatusLookupDto.Status_Name_Ar);
+                Status_Code.ValueMember = nameof(ShipmentStatusLookupDto.Status_Code);
                 Status_Code.DropDownStyle = ComboBoxStyle.DropDownList;
             }
         }
@@ -479,7 +478,7 @@ namespace AlRowad_ERP.Forms
                 if (string.IsNullOrWhiteSpace(row.Cells["Col_Farmer_Name"].Value?.ToString()))
                 {
                     _isHandlingGridCalculation = true;
-                    try { row.Cells["Col_Farmer_ID"].Value = DBNull.Value; }
+                    try { row.Cells["Col_Farmer_ID"].Value = null; }
                     finally { _isHandlingGridCalculation = false; }
                 }
                 return;
@@ -492,9 +491,9 @@ namespace AlRowad_ERP.Forms
                 try
                 {
                     if (colName == "Col_Item_Name" && string.IsNullOrWhiteSpace(row.Cells["Col_Item_Name"].Value?.ToString()))
-                        row.Cells["Col_Item_ID"].Value = DBNull.Value;
+                        row.Cells["Col_Item_ID"].Value = null;
 
-                    row.Cells["Col_Unit_ID"].Value = DBNull.Value;
+                    row.Cells["Col_Unit_ID"].Value = null;
                     if (dgv_Details.Columns.Contains("Col_Unit_Name"))
                         row.Cells["Col_Unit_Name"].Value = string.Empty;
 
@@ -526,7 +525,7 @@ namespace AlRowad_ERP.Forms
                 try
                 {
                     if (colName == "Col_Unit_Name" && string.IsNullOrWhiteSpace(row.Cells["Col_Unit_Name"].Value?.ToString()))
-                        row.Cells["Col_Unit_ID"].Value = DBNull.Value;
+                        row.Cells["Col_Unit_ID"].Value = null;
 
                     notifyUnitReprice = ClearPricingIfPriced(row);
                 }
@@ -1242,7 +1241,7 @@ namespace AlRowad_ERP.Forms
 
                         if (itemChanged)
                         {
-                            row.Cells["Col_Unit_ID"].Value = DBNull.Value;
+                            row.Cells["Col_Unit_ID"].Value = null;
                             if (dgv_Details.Columns.Contains("Col_Unit_Name"))
                                 row.Cells["Col_Unit_Name"].Value = string.Empty;
 

@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
@@ -7,7 +7,6 @@ using AlRowad_ERP.Models;
 using AlRowad_ERP.UI.Base;
 using System;
 using System.ComponentModel;
-using System.Data;
 using System.Data.SqlClient;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -97,8 +96,8 @@ namespace AlRowad_ERP.Forms
             _isBusy = true;
             try
             {
-                DataTable dt = await _driverRepo.GetDriverAsync(driverId);
-                if (dt == null || dt.Rows.Count == 0)
+                DriverDetailsDto dto = await _driverRepo.GetDriverDtoAsync(driverId);
+                if (dto == null)
                 {
                     MessageBox.Show(
                         "هذا السائق لم يعد موجوداً في قاعدة البيانات (ربما تم حذفه من شاشة أخرى).\nسيتم إرجاع الشاشة لوضع العرض.",
@@ -109,16 +108,15 @@ namespace AlRowad_ERP.Forms
                     return;
                 }
 
-                DataRow row = dt.Rows[0];
-                _loadedDriverId = Convert.ToInt32(row[SystemConstants.Columns.Driver_ID]);
-                _loadedStateSignature = DriverRepository.BuildStateSignatureFromRow(row);
+                _loadedDriverId = dto.DriverId;
+                _loadedStateSignature = dto.StateSignature;
 
                 txt_Driver_ID.Text = _loadedDriverId.ToString();
-                txt_Driver_Name.Text = row[SystemConstants.Columns.Driver_Name] != DBNull.Value ? row[SystemConstants.Columns.Driver_Name].ToString() : string.Empty;
-                txt_Phone_Number.Text = row[SystemConstants.Columns.Phone_Number] != DBNull.Value ? row[SystemConstants.Columns.Phone_Number].ToString() : string.Empty;
-                txt_License_Number.Text = row[SystemConstants.Columns.License_Number] != DBNull.Value ? row[SystemConstants.Columns.License_Number].ToString() : string.Empty;
-                txt_Vehicle_Type.Text = row[SystemConstants.Columns.Vehicle_Type] != DBNull.Value ? row[SystemConstants.Columns.Vehicle_Type].ToString() : string.Empty;
-                txt_Notes.Text = row[SystemConstants.Columns.Notes] != DBNull.Value ? row[SystemConstants.Columns.Notes].ToString() : string.Empty;
+                txt_Driver_Name.Text = dto.DriverName ?? string.Empty;
+                txt_Phone_Number.Text = dto.PhoneNumber ?? string.Empty;
+                txt_License_Number.Text = dto.LicenseNumber ?? string.Empty;
+                txt_Vehicle_Type.Text = dto.VehicleType ?? string.Empty;
+                txt_Notes.Text = dto.Notes ?? string.Empty;
 
                 _originalAuditSummary = DriverRepository.BuildDriverAuditSummary(BuildModelFromForm());
                 _lastSavedAuditSummary = string.Empty;

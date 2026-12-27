@@ -1,10 +1,8 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Data;
 using AlRowad_ERP.HelpForms;
 using System;
-using System.Data;
-using System.Data.SqlClient;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -96,22 +94,23 @@ namespace AlRowad_ERP.UI.Controls
         }
         private void OpenAccountSearchDialog(DataGridViewRow row, string initialFilter)
         {
+            if (row == null) return;
+
             try
             {
-                // استدعاء نافذة البحث الموحدة عبر دالة المستودع (Clean Architecture)
-                Task.Run(async () =>
+                string query = AccountRepository.GetAccountsForSearchQuery();
+                using (var searchForm = new UniversalSearchForm("دليل الحسابات - اختيار حساب", query))
                 {
-                    DataTable dtAccounts = await AccountRepository.GetAccountsForSearchAsync();
-
-                    this.Invoke((MethodInvoker)delegate
+                    if (searchForm.ShowDialog(this.FindForm()) == DialogResult.OK &&
+                        !string.IsNullOrWhiteSpace(searchForm.المعرف_المختار))
                     {
-                        using (var searchForm = new UniversalSearchForm("دليل الحسابات - اختيار حساب", ""))
+                        row.Cells["Col_AccountId"].Value = searchForm.المعرف_المختار;
+                        if (this.Columns.Contains("Col_AccountName"))
                         {
-                            // تمرير الجدول مباشرة لمحرك البحث أو استخدام الاستعلام المعتمد
-                            // ...
+                            row.Cells["Col_AccountName"].Value = searchForm.الاسم_المختار ?? string.Empty;
                         }
-                    });
-                });
+                    }
+                }
             }
             catch (Exception ex)
             {

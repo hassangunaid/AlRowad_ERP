@@ -2,13 +2,13 @@ using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data.Reports;
 using AlRowad_ERP.HelpForms;
+using AlRowad_ERP.Models;
 using AlRowad_ERP.Models.Reports;
 using AlRowad_ERP.Services.Reports;
 using AlRowad_ERP.UI.Base;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Data;
 using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -253,10 +253,10 @@ namespace AlRowad_ERP.UI.Reports
         {
             _defaultPeriodStartDate = await _reportRepo.GetCurrentPeriodStartDateAsync();
 
-            DataTable dtCurrencies = await _reportRepo.GetCurrenciesLookupAsync();
-            cmbCurrency.DataSource = dtCurrencies;
-            cmbCurrency.DisplayMember = "Currency_Name";
-            cmbCurrency.ValueMember = "Currency_ID";
+            List<CurrencyLookupDto> currencies = await _reportRepo.GetCurrencyLookupsAsync();
+            cmbCurrency.DataSource = currencies;
+            cmbCurrency.DisplayMember = nameof(CurrencyLookupDto.Currency_Name);
+            cmbCurrency.ValueMember = nameof(CurrencyLookupDto.Currency_ID);
             cmbCurrency.SelectedValue = 0;
         }
 
@@ -427,9 +427,13 @@ namespace AlRowad_ERP.UI.Reports
         private AccountStatementOptionsDto ReadOptionsFromControls()
         {
             int selectedCurrencyId = 0;
-            if (cmbCurrency.SelectedValue != null && !(cmbCurrency.SelectedValue is DataRowView))
+            if (cmbCurrency.SelectedValue is int parsedCurId)
             {
-                int.TryParse(cmbCurrency.SelectedValue.ToString(), out selectedCurrencyId);
+                selectedCurrencyId = parsedCurId;
+            }
+            else if (cmbCurrency.SelectedItem is CurrencyLookupDto curDto)
+            {
+                selectedCurrencyId = curDto.Currency_ID;
             }
 
             DateTime fromDate = dtpFrom.DateValue.Date;

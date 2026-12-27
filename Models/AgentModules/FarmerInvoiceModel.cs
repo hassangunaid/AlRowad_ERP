@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace AlRowad_ERP.Models
 {
@@ -54,5 +54,26 @@ namespace AlRowad_ERP.Models
         public string Driver_Name { get; set; }
         public string Vehicle_Number { get; set; }
         public string Notes { get; set; }
+    }
+
+    public class AvailableEvaluatedLineDto
+    {
+        public int Source_Shipment_Detail_ID { get; set; }
+        public string Shipment_Code { get; set; } = string.Empty;
+        public string Status_Code { get; set; } = string.Empty;
+        public string Driver_Name { get; set; } = string.Empty;
+        public string Vehicle_Number { get; set; } = string.Empty;
+        public int Item_ID { get; set; }
+        public string Item_Name { get; set; } = string.Empty;
+        public int Unit_ID { get; set; }
+        public string Unit_Name { get; set; } = string.Empty;
+        public decimal Quantity { get; set; }
+        public decimal Count_Discount { get; set; }
+        public decimal Actual_Price { get; set; }
+        public decimal Line_Gross_Amount { get; set; }
+        public decimal Agency_Discount_Amount { get; set; }
+        public decimal Zakat_Amount { get; set; }
+        public decimal Net_Amount { get; set; }
+        public string Notes { get; set; } = string.Empty;
     }
 }

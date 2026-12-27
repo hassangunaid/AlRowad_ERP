@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
@@ -6,7 +6,7 @@ using AlRowad_ERP.HelpForms;
 using AlRowad_ERP.Models;
 using AlRowad_ERP.UI.Base;
 using System;
-using System.Data;
+using System.Collections.Generic;
 using System.Data.SqlClient;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -136,8 +136,8 @@ namespace AlRowad_ERP.Forms
         private async Task LoadAllDataAsync()
         {
             if (unitsDataGridView == null) return;
-            DataTable dtUnits = await _unitRepo.GetAllActiveUnitsAsync();
-            unitsDataGridView.DataSource = dtUnits;
+            List<UnitListItemDto> units = await _unitRepo.GetAllActiveUnitDtosAsync();
+            unitsDataGridView.DataSource = units;
         }
 
         private void ResetToViewMode()
@@ -158,8 +158,8 @@ namespace AlRowad_ERP.Forms
             _isBusy = true;
             try
             {
-                DataTable dt = await _unitRepo.GetUnitByIdAsync(unitId);
-                if (dt == null || dt.Rows.Count == 0)
+                UnitDetailsDto dto = await _unitRepo.GetUnitDetailsDtoAsync(unitId);
+                if (dto == null)
                 {
                     MessageBox.Show(
                         "هذه الوحدة لم تعد موجودة في قاعدة البيانات (ربما تم حذفها من شاشة أخرى).\nسيتم تحديث القائمة وإرجاع الشاشة لوضع العرض.",
@@ -171,22 +171,17 @@ namespace AlRowad_ERP.Forms
                     return;
                 }
 
-                DataRow row = dt.Rows[0];
-                _loadedUnitId = Convert.ToInt32(row[SystemConstants.Columns.Unit_ID]);
-                _loadedStateSignature = UnitRepository.BuildStateSignatureFromRow(row);
+                _loadedUnitId = dto.UnitId;
+                _loadedStateSignature = dto.StateSignature;
 
                 unit_IDTextBox.Text = _loadedUnitId.ToString();
-                unit_NameTextBox.Text = row[SystemConstants.Columns.Unit_Name]?.ToString() ?? string.Empty;
+                unit_NameTextBox.Text = dto.UnitName ?? string.Empty;
+                conversion_FactorTextBox.Text = dto.ConversionFactor.ToString("F4");
 
-                decimal factor = row[SystemConstants.Columns.Conversion_Factor] != DBNull.Value
-                    ? Convert.ToDecimal(row[SystemConstants.Columns.Conversion_Factor])
-                    : 1.0000m;
-                conversion_FactorTextBox.Text = factor.ToString("F4");
-
-                if (txt_CreatedBy != null) txt_CreatedBy.Text = FormatUserInfo(row[SystemConstants.Columns.Created_By], row["CreatedByName"]);
-                if (txt_CreatedAt != null) txt_CreatedAt.Text = row[SystemConstants.Columns.Created_At] != DBNull.Value ? Convert.ToDateTime(row[SystemConstants.Columns.Created_At]).ToString("yyyy/MM/dd  hh:mm tt") : string.Empty;
-                if (txt_UpdatedBy != null) txt_UpdatedBy.Text = FormatUserInfo(row[SystemConstants.Columns.Updated_By], row["UpdatedByName"]);
-                if (txt_UpdatedAt != null) txt_UpdatedAt.Text = row[SystemConstants.Columns.Updated_At] != DBNull.Value ? Convert.ToDateTime(row[SystemConstants.Columns.Updated_At]).ToString("yyyy/MM/dd  hh:mm tt") : string.Empty;
+                if (txt_CreatedBy != null) txt_CreatedBy.Text = FormatUserInfo(dto.CreatedBy, dto.CreatedByName);
+                if (txt_CreatedAt != null) txt_CreatedAt.Text = dto.CreatedAt.HasValue ? dto.CreatedAt.Value.ToString("yyyy/MM/dd  hh:mm tt") : string.Empty;
+                if (txt_UpdatedBy != null) txt_UpdatedBy.Text = FormatUserInfo(dto.UpdatedBy, dto.UpdatedByName);
+                if (txt_UpdatedAt != null) txt_UpdatedAt.Text = dto.UpdatedAt.HasValue ? dto.UpdatedAt.Value.ToString("yyyy/MM/dd  hh:mm tt") : string.Empty;
 
                 _originalAuditSummary = UnitRepository.BuildUnitAuditSummary(BuildModelFromForm());
                 _lastSavedAuditSummary = string.Empty;
@@ -212,7 +207,7 @@ namespace AlRowad_ERP.Forms
             try
             {
                 object val = unitsDataGridView.Rows[e.RowIndex].Cells["Unit_ID"]?.Value;
-                if (val == null || val == DBNull.Value) return;
+                if (val == null || Convert.IsDBNull(val)) return;
 
                 int unitId = Convert.ToInt32(val);
                 await LoadSingleUnitDataAsync(unitId);

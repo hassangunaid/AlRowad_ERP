@@ -1,7 +1,8 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Models;
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Threading.Tasks;
@@ -54,6 +55,34 @@ namespace AlRowad_ERP.Data
             });
         }
 
+        public async Task<CurrencyDetailsDto> GetCurrencyDetailsDtoAsync(int curId)
+        {
+            DataTable dt = await GetCurrencyByIdAsync(curId);
+            if (dt == null || dt.Rows.Count == 0)
+                return null;
+
+            DataRow row = dt.Rows[0];
+            return new CurrencyDetailsDto
+            {
+                CurId = row["Cur_ID"] != DBNull.Value ? Convert.ToInt32(row["Cur_ID"]) : 0,
+                CurName = row["Cur_Name"] != DBNull.Value ? row["Cur_Name"].ToString() : string.Empty,
+                CurSymbol = row["Cur_Symbol"] != DBNull.Value ? row["Cur_Symbol"].ToString() : string.Empty,
+                ExchangeRate = row["Exchange_Rate"] != DBNull.Value ? Convert.ToDecimal(row["Exchange_Rate"]) : 1.0000m,
+                MinExchangeRate = row["Min_Exchange_Rate"] != DBNull.Value ? Convert.ToDecimal(row["Min_Exchange_Rate"]) : 1.0000m,
+                MaxExchangeRate = row["Max_Exchange_Rate"] != DBNull.Value ? Convert.ToDecimal(row["Max_Exchange_Rate"]) : 1.0000m,
+                IsActive = row["Is_Active"] == DBNull.Value || Convert.ToBoolean(row["Is_Active"]),
+                IsBaseCurrency = row["Is_Base_Currency"] != DBNull.Value && Convert.ToBoolean(row["Is_Base_Currency"]),
+                IsLocalCurrency = row["Is_Local_Currency"] != DBNull.Value && Convert.ToBoolean(row["Is_Local_Currency"]),
+                RowVersion = dt.Columns.Contains("RowVersion") && row["RowVersion"] != DBNull.Value ? (byte[])row["RowVersion"] : null,
+                CreatedBy = dt.Columns.Contains(SystemConstants.AuditFields.CreatedBy) && row[SystemConstants.AuditFields.CreatedBy] != DBNull.Value ? (int?)Convert.ToInt32(row[SystemConstants.AuditFields.CreatedBy]) : null,
+                CreatedByName = dt.Columns.Contains("CreatedByName") && row["CreatedByName"] != DBNull.Value ? row["CreatedByName"].ToString() : string.Empty,
+                CreatedAt = dt.Columns.Contains(SystemConstants.AuditFields.CreatedAt) && row[SystemConstants.AuditFields.CreatedAt] != DBNull.Value ? (DateTime?)Convert.ToDateTime(row[SystemConstants.AuditFields.CreatedAt]) : null,
+                UpdatedBy = dt.Columns.Contains(SystemConstants.AuditFields.UpdatedBy) && row[SystemConstants.AuditFields.UpdatedBy] != DBNull.Value ? (int?)Convert.ToInt32(row[SystemConstants.AuditFields.UpdatedBy]) : null,
+                UpdatedByName = dt.Columns.Contains("UpdatedByName") && row["UpdatedByName"] != DBNull.Value ? row["UpdatedByName"].ToString() : string.Empty,
+                UpdatedAt = dt.Columns.Contains(SystemConstants.AuditFields.UpdatedAt) && row[SystemConstants.AuditFields.UpdatedAt] != DBNull.Value ? (DateTime?)Convert.ToDateTime(row[SystemConstants.AuditFields.UpdatedAt]) : null
+            };
+        }
+
         public async Task<DataTable> GetCurrencyHistoryAsync(int curId)
         {
             string sql = $@"
@@ -74,6 +103,30 @@ namespace AlRowad_ERP.Data
             {
                 new SqlParameter("@CurID", SqlDbType.Int) { Value = curId }
             });
+        }
+
+        public async Task<List<CurrencyHistoryDto>> GetCurrencyHistoryDtosAsync(int curId)
+        {
+            DataTable dt = await GetCurrencyHistoryAsync(curId);
+            var list = new List<CurrencyHistoryDto>();
+            if (dt == null || dt.Rows.Count == 0)
+                return list;
+
+            foreach (DataRow row in dt.Rows)
+            {
+                list.Add(new CurrencyHistoryDto
+                {
+                    Cur_ID = row["Cur_ID"] != DBNull.Value ? Convert.ToInt32(row["Cur_ID"]) : 0,
+                    Cur_Name = row["Cur_Name"] != DBNull.Value ? row["Cur_Name"].ToString() : string.Empty,
+                    Exchange_Rate = row["Exchange_Rate"] != DBNull.Value ? Convert.ToDecimal(row["Exchange_Rate"]) : 0m,
+                    Min_Exchange_Rate = row["Min_Exchange_Rate"] != DBNull.Value ? Convert.ToDecimal(row["Min_Exchange_Rate"]) : 0m,
+                    Max_Exchange_Rate = row["Max_Exchange_Rate"] != DBNull.Value ? Convert.ToDecimal(row["Max_Exchange_Rate"]) : 0m,
+                    Change_Date = row["Change_Date"] != DBNull.Value ? (DateTime?)Convert.ToDateTime(row["Change_Date"]) : null,
+                    ModifiedBy = dt.Columns.Contains("ModifiedBy") && row["ModifiedBy"] != DBNull.Value ? row["ModifiedBy"].ToString() : string.Empty
+                });
+            }
+
+            return list;
         }
 
         public async Task<bool> HasOtherLocalCurrencyAsync(int? excludeCurId = null, SqlTransaction trans = null)

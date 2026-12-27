@@ -1,7 +1,8 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Models;
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Threading.Tasks;
@@ -40,6 +41,28 @@ namespace AlRowad_ERP.Data
             return await DatabaseHelper.GetTableAsync(query, null);
         }
 
+        public async Task<List<UnitListItemDto>> GetAllActiveUnitDtosAsync()
+        {
+            DataTable dt = await GetAllActiveUnitsAsync();
+            var list = new List<UnitListItemDto>();
+            if (dt == null || dt.Rows.Count == 0)
+                return list;
+
+            foreach (DataRow row in dt.Rows)
+            {
+                list.Add(new UnitListItemDto
+                {
+                    Unit_ID = row[SystemConstants.Columns.Unit_ID] != DBNull.Value ? Convert.ToInt32(row[SystemConstants.Columns.Unit_ID]) : 0,
+                    Unit_Name = row[SystemConstants.Columns.Unit_Name] != DBNull.Value ? row[SystemConstants.Columns.Unit_Name].ToString() : string.Empty,
+                    Conversion_Factor = row[SystemConstants.Columns.Conversion_Factor] != DBNull.Value ? Convert.ToDecimal(row[SystemConstants.Columns.Conversion_Factor]) : 1.0000m,
+                    CreatedInfo = dt.Columns.Contains("CreatedInfo") && row["CreatedInfo"] != DBNull.Value ? row["CreatedInfo"].ToString() : string.Empty,
+                    UpdatedInfo = dt.Columns.Contains("UpdatedInfo") && row["UpdatedInfo"] != DBNull.Value ? row["UpdatedInfo"].ToString() : string.Empty
+                });
+            }
+
+            return list;
+        }
+
         public async Task<DataTable> GetUnitByIdAsync(int unitId)
         {
             string query = $@"
@@ -56,6 +79,28 @@ namespace AlRowad_ERP.Data
             {
                 new SqlParameter("@ID", SqlDbType.Int) { Value = unitId }
             });
+        }
+
+        public async Task<UnitDetailsDto> GetUnitDetailsDtoAsync(int unitId)
+        {
+            DataTable dt = await GetUnitByIdAsync(unitId);
+            if (dt == null || dt.Rows.Count == 0)
+                return null;
+
+            DataRow row = dt.Rows[0];
+            return new UnitDetailsDto
+            {
+                UnitId = row[SystemConstants.Columns.Unit_ID] != DBNull.Value ? Convert.ToInt32(row[SystemConstants.Columns.Unit_ID]) : 0,
+                UnitName = row[SystemConstants.Columns.Unit_Name] != DBNull.Value ? row[SystemConstants.Columns.Unit_Name].ToString() : string.Empty,
+                ConversionFactor = row[SystemConstants.Columns.Conversion_Factor] != DBNull.Value ? Convert.ToDecimal(row[SystemConstants.Columns.Conversion_Factor]) : 1.0000m,
+                CreatedBy = dt.Columns.Contains(SystemConstants.Columns.Created_By) && row[SystemConstants.Columns.Created_By] != DBNull.Value ? (int?)Convert.ToInt32(row[SystemConstants.Columns.Created_By]) : null,
+                CreatedByName = dt.Columns.Contains("CreatedByName") && row["CreatedByName"] != DBNull.Value ? row["CreatedByName"].ToString() : string.Empty,
+                CreatedAt = dt.Columns.Contains(SystemConstants.Columns.Created_At) && row[SystemConstants.Columns.Created_At] != DBNull.Value ? (DateTime?)Convert.ToDateTime(row[SystemConstants.Columns.Created_At]) : null,
+                UpdatedBy = dt.Columns.Contains(SystemConstants.Columns.Updated_By) && row[SystemConstants.Columns.Updated_By] != DBNull.Value ? (int?)Convert.ToInt32(row[SystemConstants.Columns.Updated_By]) : null,
+                UpdatedByName = dt.Columns.Contains("UpdatedByName") && row["UpdatedByName"] != DBNull.Value ? row["UpdatedByName"].ToString() : string.Empty,
+                UpdatedAt = dt.Columns.Contains(SystemConstants.Columns.Updated_At) && row[SystemConstants.Columns.Updated_At] != DBNull.Value ? (DateTime?)Convert.ToDateTime(row[SystemConstants.Columns.Updated_At]) : null,
+                StateSignature = BuildStateSignatureFromRow(row)
+            };
         }
 
         /// <summary>

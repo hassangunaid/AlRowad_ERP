@@ -3,6 +3,7 @@ using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data.Reports;
 using AlRowad_ERP.HelpForms;
+using AlRowad_ERP.Models;
 using AlRowad_ERP.Models.Reports;
 using AlRowad_ERP.Reports.Form;
 using AlRowad_ERP.UI.Base;
@@ -10,7 +11,6 @@ using AlRowad_ERP.UI.Controls;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Data;
 using System.Drawing;
 using System.Drawing.Printing;
 using System.Linq;
@@ -138,10 +138,10 @@ namespace AlRowad_ERP.UI.Reports
             {
                 try
                 {
-                    DataTable dtCurrencies = await _reportRepo.GetCurrenciesLookupAsync();
-                    cmbCurrency.DataSource = dtCurrencies;
-                    cmbCurrency.DisplayMember = "Currency_Name";
-                    cmbCurrency.ValueMember = "Currency_ID";
+                    List<CurrencyLookupDto> currencies = await _reportRepo.GetCurrencyLookupsAsync();
+                    cmbCurrency.DataSource = currencies;
+                    cmbCurrency.DisplayMember = nameof(CurrencyLookupDto.Currency_Name);
+                    cmbCurrency.ValueMember = nameof(CurrencyLookupDto.Currency_ID);
                     cmbCurrency.DropDownStyle = ComboBoxStyle.DropDownList;
                     cmbCurrency.RightToLeft = RightToLeft.Yes;
                     cmbCurrency.SelectedValue = 0; // 0 = كافة العملات
@@ -327,11 +327,13 @@ namespace AlRowad_ERP.UI.Reports
 
         private int GetSelectedCurrencyId()
         {
-            if (cmbCurrency != null && cmbCurrency.SelectedValue != null &&
-                !(cmbCurrency.SelectedValue is DataRowView) &&
-                int.TryParse(cmbCurrency.SelectedValue.ToString(), out int currId) && currId > 0)
+            if (cmbCurrency != null)
             {
-                return currId;
+                if (cmbCurrency.SelectedValue is int currId && currId > 0)
+                    return currId;
+
+                if (cmbCurrency.SelectedItem is CurrencyLookupDto curDto && curDto.Currency_ID > 0)
+                    return curDto.Currency_ID;
             }
             return 0;
         }
@@ -939,7 +941,7 @@ namespace AlRowad_ERP.UI.Reports
 
         private static string FormatCellValueForPrint(object rawVal, string numFmt)
         {
-            if (rawVal == null || rawVal == DBNull.Value) return string.Empty;
+            if (rawVal == null || Convert.IsDBNull(rawVal)) return string.Empty;
             if (rawVal is DateTime dt) return dt.ToString("yyyy/MM/dd");
             if (rawVal is decimal decVal) return decVal.ToString(numFmt);
             return rawVal.ToString();

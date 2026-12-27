@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
@@ -10,7 +10,6 @@ using AlRowad_ERP.UI.Base;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
 using System.Threading.Tasks;
@@ -513,7 +512,7 @@ namespace AlRowad_ERP.Forms
                             };
 
                             if (dgv_InvoiceDetails.Columns.Contains("Col_Source_Shipment_Detail_ID"))
-                                gRow.Cells["Col_Source_Shipment_Detail_ID"].Value = isImported ? (object)item.Source_Shipment_Detail_ID.Value : DBNull.Value;
+                                gRow.Cells["Col_Source_Shipment_Detail_ID"].Value = isImported ? (object)item.Source_Shipment_Detail_ID.Value : null;
 
                             SetRowItemAndUnitDisplay(gRow, item.Item_ID, item.Item_Name, item.Unit_ID, item.Unit_Name);
 
@@ -641,7 +640,7 @@ namespace AlRowad_ERP.Forms
                     };
 
                     if (dgv_InvoiceDetails.Columns.Contains("Col_Source_Shipment_Detail_ID"))
-                        gridRow.Cells["Col_Source_Shipment_Detail_ID"].Value = isImported ? (object)line.Source_Shipment_Detail_ID.Value : DBNull.Value;
+                        gridRow.Cells["Col_Source_Shipment_Detail_ID"].Value = isImported ? (object)line.Source_Shipment_Detail_ID.Value : null;
 
                     SetRowItemAndUnitDisplay(gridRow, line.Item_ID, itemName, line.Unit_ID, unitName);
 
