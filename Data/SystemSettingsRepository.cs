@@ -1,5 +1,6 @@
 using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
+using AlRowad_ERP.Core.Security;
 using AlRowad_ERP.Models;
 using System;
 using System.Collections.Generic;
@@ -80,6 +81,8 @@ namespace AlRowad_ERP.Data
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
             if (trans == null || trans.Connection == null) throw new ArgumentNullException(nameof(trans));
+            if (UserSession.UserId > 0 && !UserSession.IsSuperAdmin)
+                throw new UnauthorizedAccessException("تعديل متغيرات الإدارات متاح لمدير النظام الكامل فقط.");
 
             string checkSql = $"SELECT CASE WHEN OBJECT_ID(N'dbo.{SystemConstants.Tables.System_Settings}', N'U') IS NULL THEN 0 ELSE 1 END;";
             object existsObj = await DatabaseHelper.ExecuteScalarAsync(checkSql, null, trans);

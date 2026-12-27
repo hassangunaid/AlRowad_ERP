@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Forms;
+using AlRowad_ERP.Forms;
 using System;
 using System.ComponentModel;
 using System.Windows.Forms;
@@ -56,7 +56,10 @@ namespace AlRowad_ERP.UI.Controls
 
         private void AlRowadToolBar_Load(object sender, EventArgs e)
         {
-            // إعدادات إضافية عند تحميل الشريط إن لزم الأمر
+#if !DEBUG
+            if (this.tree_form != null)
+                this.tree_form.Visible = false;
+#endif
         }
     }
 }

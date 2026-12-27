@@ -201,6 +201,8 @@ namespace AlRowad_ERP.Data
             if (userId <= 0) throw new InvalidOperationException("يرجى اختيار مستخدم صالح.");
             if (permissions == null) throw new ArgumentNullException(nameof(permissions));
             if (trans == null || trans.Connection == null) throw new ArgumentNullException(nameof(trans));
+            if (UserSession.UserId > 0 && !UserSession.IsSuperAdmin)
+                throw new UnauthorizedAccessException("تعديل صلاحيات المستخدمين متاح لمدير النظام الكامل فقط.");
 
             if (!await PermissionTablesExistAsync(trans))
             {
