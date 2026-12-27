@@ -29,3 +29,6 @@ Desktop.ini
 SystemLogs/
 Reports/Templates/_Backup_*/
 Reports/Templates/_UserBackups/
+
+# Release packaging output
+dist/
