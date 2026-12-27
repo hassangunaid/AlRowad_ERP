@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
@@ -481,7 +481,7 @@ namespace AlRowad_ERP.UI.Forms.Accounts
                     gridRow.Cells["Col_ForeignCredit"].Value = 0.00m;
                     gridRow.Cells["Col_Debit"].Value = 0.00m;
                     gridRow.Cells["Col_Credit"].Value = 0.00m;
-                    gridRow.Cells["Col_Memo"].Value = row["Memo"];
+                    gridRow.Cells["Col_Memo"].Value = acc.Memo ?? "رصيد افتتاحى مرحل";
 
                     ConfigureRowCurrencyLockState(gridRow);
                     existingKeys.Add(key);

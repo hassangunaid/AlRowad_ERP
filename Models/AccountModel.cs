@@ -85,5 +85,6 @@ namespace AlRowad_ERP.Models
         public string Acc_ID { get; set; } = string.Empty;
         public string Acc_Name { get; set; } = string.Empty;
         public int Default_Currency_Id { get; set; } = 1;
+        public string Memo { get; set; } = "رصيد افتتاحى مرحل";
     }
 }
