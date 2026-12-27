@@ -30,6 +30,7 @@ namespace AlRowad_ERP.Core.Security
             "MainForm",
             "LongUesr",
             "DevelopmentLauncherForm",
+            "Frm_QuickScreenNavigator",
             "Frm_ReportViewer",
             "UniversalSearchForm",
             "Frm_ChangePassword",

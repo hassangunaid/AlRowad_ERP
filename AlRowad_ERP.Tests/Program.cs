@@ -69,6 +69,12 @@ namespace AlRowad_ERP.Tests
                 ("ErrorCatalog: Maps DataGridView.DataError and Image ArgumentException to ERR-UI-001", TestErrorCatalogUiAndImage),
                 ("ErrorCatalog: Maps IO, Auth, Format, Overflow, null, and inner exceptions", TestErrorCatalogExceptions),
                 ("ErrorCatalog: FormatUserMessage includes error code label", TestErrorCatalogFormatMessage),
+
+                // QuickScreenNavigationService tests
+                ("QuickNav: Logged-out session returns empty list", TestQuickNavLoggedOutReturnsEmpty),
+                ("QuickNav: FilterByPermission blocks unauthorized and dev/internal forms", TestQuickNavPermissionAndBlockedFilter),
+                ("QuickNav: GetModuleOptions returns distinct sorted Arabic modules with All", TestQuickNavModuleOptions),
+                ("QuickNav: FilterScreens filters by module and Arabic/English search text", TestQuickNavSearchAndModuleFilter),
             };
 
             foreach (var (name, body) in tests)
@@ -465,6 +471,71 @@ namespace AlRowad_ERP.Tests
             string formatted = ErrorCatalog.FormatUserMessage(info);
             AssertTrue(formatted.Contains("رقم الخطأ: ERR-SQL-002"), "Formatted message must contain error code");
             AssertTrue(ErrorCatalog.FormatUserMessage(null).Contains("ERR-GEN-999"), "Null info formats safely with ERR-GEN-999");
+        }
+
+        #endregion
+
+        #region QuickScreenNavigationService Tests
+
+        private static void TestQuickNavLoggedOutReturnsEmpty()
+        {
+            UserSession.ClearSession();
+            var list = QuickScreenNavigationService.DiscoverAllowedOperationalScreens(typeof(Program).Assembly);
+            AssertEqual(0, list.Count, "Logged-out session must return 0 screens");
+        }
+
+        private static void TestQuickNavPermissionAndBlockedFilter()
+        {
+            var candidates = new List<QuickScreenItemDto>
+            {
+                new QuickScreenItemDto { PermissionCode = "ReceiptVoucher", ModuleName = "الحسابات", DisplayName = "سند قبض", SortOrder = 2 },
+                new QuickScreenItemDto { PermissionCode = "Frm_Users", ModuleName = "إدارة النظام", DisplayName = "بيانات المستخدمين", SortOrder = 1 },
+                new QuickScreenItemDto { PermissionCode = "DevelopmentLauncherForm", ModuleName = "التطوير", DisplayName = "Dev", SortOrder = 0 },
+                new QuickScreenItemDto { PermissionCode = "Frm_QuickScreenNavigator", ModuleName = "النظام", DisplayName = "Nav", SortOrder = 0 },
+                new QuickScreenItemDto { PermissionCode = "LongUesr", ModuleName = "النظام", DisplayName = "Login", SortOrder = 0 },
+                new QuickScreenItemDto { PermissionCode = "ReceiptVoucher", ModuleName = "الحسابات", DisplayName = "سند قبض مكرر", SortOrder = 3 },
+            };
+
+            var allowed = QuickScreenNavigationService.FilterByPermission(
+                candidates,
+                code => !string.Equals(code, "Frm_Users", StringComparison.OrdinalIgnoreCase));
+
+            AssertEqual(1, allowed.Count, "Only authorized, non-blocked, deduplicated screen should remain");
+            AssertEqual("ReceiptVoucher", allowed[0].PermissionCode, "Expected ReceiptVoucher");
+        }
+
+        private static void TestQuickNavModuleOptions()
+        {
+            var screens = new List<QuickScreenItemDto>
+            {
+                new QuickScreenItemDto { PermissionCode = "A", ModuleName = "المبيعات", DisplayName = "فواتير" },
+                new QuickScreenItemDto { PermissionCode = "B", ModuleName = "الحسابات", DisplayName = "سندات" },
+                new QuickScreenItemDto { PermissionCode = "C", ModuleName = "المبيعات", DisplayName = "عملاء" },
+            };
+
+            var modules = QuickScreenNavigationService.GetModuleOptions(screens);
+            AssertEqual(3, modules.Count, "Should contain All + 2 distinct modules");
+            AssertEqual(QuickScreenNavigationService.AllModulesOption, modules[0], "First option must be AllModulesOption");
+        }
+
+        private static void TestQuickNavSearchAndModuleFilter()
+        {
+            var screens = new List<QuickScreenItemDto>
+            {
+                new QuickScreenItemDto { PermissionCode = "ReceiptVoucher", ModuleName = "إدارة الحسابات", DisplayName = "سند قبض" },
+                new QuickScreenItemDto { PermissionCode = "PaymentVoucher", ModuleName = "إدارة الحسابات", DisplayName = "سند صرف" },
+                new QuickScreenItemDto { PermissionCode = "Customers", ModuleName = "إدارة المبيعات", DisplayName = "العملاء" },
+            };
+
+            var byModule = QuickScreenNavigationService.FilterScreens(screens, "إدارة الحسابات", "");
+            AssertEqual(2, byModule.Count, "Module filter should return 2 accounting screens");
+
+            var byArabicSearch = QuickScreenNavigationService.FilterScreens(screens, QuickScreenNavigationService.AllModulesOption, "قبض");
+            AssertEqual(1, byArabicSearch.Count, "Arabic search should return ReceiptVoucher");
+            AssertEqual("ReceiptVoucher", byArabicSearch[0].PermissionCode, "Expected ReceiptVoucher");
+
+            var byCodeSearch = QuickScreenNavigationService.FilterScreens(screens, "إدارة المبيعات", "cust");
+            AssertEqual(1, byCodeSearch.Count, "Case-insensitive code search should return Customers");
         }
 
         #endregion

@@ -756,7 +756,7 @@ namespace AlRowad_ERP.UI.Base
 
         protected virtual void OnTreeForm()
         {
-            MainToolBar?.OpenDevelopmentLauncher();
+            MainToolBar?.OpenQuickScreenNavigator();
         }
 
         private void OnTreeFormButtonClick(object sender, EventArgs e)

@@ -161,7 +161,7 @@ namespace AlRowad_ERP.UI.Controls
             // 
             // tree_form
             // 
-            this.tree_form.AccessibleName = "شجرة النظام";
+            this.tree_form.AccessibleName = "الانتقال السريع بين الشاشات";
             this.tree_form.IconChar = FontAwesome.Sharp.IconChar.Flipboard;
             this.tree_form.IconColor = System.Drawing.Color.Blue;
             this.tree_form.IconFont = FontAwesome.Sharp.IconFont.Auto;
@@ -169,7 +169,7 @@ namespace AlRowad_ERP.UI.Controls
             this.tree_form.Name = "tree_form";
             this.tree_form.Size = new System.Drawing.Size(53, 48);
             this.tree_form.TabIndex = 10;
-            this.toolTip1.SetToolTip(this.tree_form, " شجرة النظام");
+            this.toolTip1.SetToolTip(this.tree_form, "الانتقال السريع بين الشاشات");
             this.tree_form.UseVisualStyleBackColor = true;
             // 
             // AlRowadToolBar

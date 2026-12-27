@@ -17,6 +17,8 @@
     <Compile Include="..\Core\Helpers\SystemSettingsHelper.cs" Link="Linked\SystemSettingsHelper.cs" />
     <Compile Include="..\Core\Helpers\ErrorCatalog.cs" Link="Linked\ErrorCatalog.cs" />
     <Compile Include="..\Models\AgentModules\AgencyDeductionDefaultsDto.cs" Link="Linked\AgencyDeductionDefaultsDto.cs" />
+    <Compile Include="..\Models\QuickScreenItemDto.cs" Link="Linked\QuickScreenItemDto.cs" />
     <Compile Include="..\Services\MarketerLinePricingEngine.cs" Link="Linked\MarketerLinePricingEngine.cs" />
+    <Compile Include="..\Services\QuickScreenNavigationService.cs" Link="Linked\QuickScreenNavigationService.cs" />
   </ItemGroup>
 </Project>
