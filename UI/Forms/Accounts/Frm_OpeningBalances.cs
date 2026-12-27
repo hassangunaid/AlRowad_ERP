@@ -24,6 +24,7 @@ namespace AlRowad_ERP.UI.Forms.Accounts
         private bool _isInternalCalculation = false;
         private bool _isBusy = false;
         private List<CurrencyOptionDto> _allCurrenciesCache = new List<CurrencyOptionDto>();
+        private List<CurrencyOptionDto> _activeCurrenciesCache = new List<CurrencyOptionDto>();
 
         private long _existingOpeningJournalId = 0;
         private bool _wasNewOpeningBeforeSave = false;
@@ -80,11 +81,11 @@ namespace AlRowad_ERP.UI.Forms.Accounts
                 dtpDocumentDate.Enabled = false;
 
                 // تعبئة قائمة فلتر العملات بنسخة مستقلة لمنع تداخل CurrencyManager مع عمود الشبكة
-                if (cmbFilterCurrency != null && _dtActiveCurrenciesCache != null)
+                if (cmbFilterCurrency != null && _activeCurrenciesCache != null)
                 {
-                    cmbFilterCurrency.DataSource = _dtActiveCurrenciesCache.Copy();
-                    cmbFilterCurrency.DisplayMember = "Cur_Name";
-                    cmbFilterCurrency.ValueMember = "Cur_ID";
+                    cmbFilterCurrency.DataSource = new List<CurrencyOptionDto>(_activeCurrenciesCache);
+                    cmbFilterCurrency.DisplayMember = nameof(CurrencyOptionDto.Cur_Name);
+                    cmbFilterCurrency.ValueMember = nameof(CurrencyOptionDto.Cur_ID);
                     cmbFilterCurrency.SelectedIndex = -1;
                 }
 
@@ -180,7 +181,7 @@ namespace AlRowad_ERP.UI.Forms.Accounts
                             gridRow.Cells["Col_ForeignCredit"].Value = fCredit;
                             gridRow.Cells["Col_Debit"].Value = debit;
                             gridRow.Cells["Col_Credit"].Value = credit;
-                            gridRow.Cells["Col_Memo"].Value = row["Description"]?.ToString() ?? "رصيد افتتاحى مرحل";
+                            gridRow.Cells["Col_Memo"].Value = !string.IsNullOrEmpty(line.Description) ? line.Description : "رصيد افتتاحى مرحل";
 
                             _originalLinesSnapshot[BuildLineKey(accId, curId)] = (exchRate, debit, credit, fDebit, fCredit);
 
@@ -271,6 +272,7 @@ namespace AlRowad_ERP.UI.Forms.Accounts
             try
             {
                 _allCurrenciesCache = await AccountRepository.GetAllCurrencyOptionsAsync();
+                _activeCurrenciesCache = await AccountRepository.GetActiveCurrencyOptionsAsync();
 
                 // ربط العمود بكافة العملات لحماية عرض السطور التاريخية دون DataError
                 if (_allCurrenciesCache != null && _allCurrenciesCache.Count > 0)
