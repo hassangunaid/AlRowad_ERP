@@ -1,4 +1,5 @@
-﻿using AlRowad_ERP.Models.Reports;
+using AlRowad_ERP.Core;
+using AlRowad_ERP.Models.Reports;
 using Microsoft.Reporting.WinForms;
 using System;
 using System.Collections.Generic;
@@ -173,7 +174,11 @@ namespace AlRowad_ERP.Services.Reports
                     {
                         File.SetAttributes(factoryFile, FileAttributes.ReadOnly);
                     }
-                    catch { }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"[ReportTemplate] ReadOnly attribute skipped: {ex.Message}");
+                        DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "ReportTemplate.SetReadOnly");
+                    }
                 }
             }
         }
@@ -351,11 +356,26 @@ namespace AlRowad_ERP.Services.Reports
 
             if (createPreRestoreBackup && File.Exists(activePath))
             {
-                try { CreateMandatoryBackup(fileName, "PreRestore"); } catch { }
+                try
+                {
+                    CreateMandatoryBackup(fileName, "PreRestore");
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[ReportTemplate] PreRestore backup failed: {ex.Message}");
+                    DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "ReportTemplate.PreRestoreBackup");
+                }
             }
 
             File.Copy(sourceFullPath, activePath, true);
-            try { File.SetAttributes(activePath, FileAttributes.Normal); } catch { }
+            try
+            {
+                File.SetAttributes(activePath, FileAttributes.Normal);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[ReportTemplate] Normal attribute reset skipped: {ex.Message}");
+            }
             SyncToBinDebugIfDev(fileName, activePath);
         }
 
@@ -475,8 +495,10 @@ namespace AlRowad_ERP.Services.Reports
                 {
                     if (probe != null)
                     {
-                        try { probe.ReleaseSandboxAppDomain(); } catch { }
-                        try { probe.Dispose(); } catch { }
+                        try { probe.ReleaseSandboxAppDomain(); }
+                        catch (Exception ex) { Debug.WriteLine($"[ReportTemplate] ReleaseSandboxAppDomain failed: {ex.Message}"); }
+                        try { probe.Dispose(); }
+                        catch (Exception ex) { Debug.WriteLine($"[ReportTemplate] Probe Dispose failed: {ex.Message}"); }
                     }
                 }
             }
@@ -508,7 +530,8 @@ namespace AlRowad_ERP.Services.Reports
 
             string activePath = Path.Combine(GetActiveTemplatesDirectory(), fileName);
             File.Copy(tempFilePath, activePath, true);
-            try { File.SetAttributes(activePath, FileAttributes.Normal); } catch { }
+            try { File.SetAttributes(activePath, FileAttributes.Normal); }
+            catch (Exception ex) { Debug.WriteLine($"[ReportTemplate] SetAttributes(Normal) skipped: {ex.Message}"); }
             SyncToBinDebugIfDev(fileName, activePath);
 
             return validation;
@@ -657,7 +680,11 @@ namespace AlRowad_ERP.Services.Reports
                         set.Add(n.Attributes["Name"].Value);
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[ReportTemplate] XML dataset scan failed: {ex.Message}");
+                DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "ReportTemplate.XmlScan");
+            }
             return set;
         }
 
@@ -689,7 +716,11 @@ namespace AlRowad_ERP.Services.Reports
                         File.Copy(activePath, binPath, true);
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[ReportTemplate] SyncToBinDebug skipped: {ex.Message}");
+                DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "ReportTemplate.SyncToBinDebug");
+            }
         }
 
         private static bool AreFilesIdentical(string pathA, string pathB)
@@ -711,7 +742,8 @@ namespace AlRowad_ERP.Services.Reports
 
         private static void TryDeleteFile(string path)
         {
-            try { if (File.Exists(path)) File.Delete(path); } catch { }
+            try { if (File.Exists(path)) File.Delete(path); }
+            catch (Exception ex) { Debug.WriteLine($"[ReportTemplate] Temp delete skipped ({path}): {ex.Message}"); }
         }
     }
 }

@@ -346,6 +346,17 @@ namespace AlRowad_ERP.UI.Base
         #region العمليات الأساسية مع دعم التزامن (CRUD Operations - Async) - مطابقة للدستور
         public virtual async void OnSave()
         {
+            if (CurrentMode == FormMode.New && !HasScreenPermission(PermissionAction.Add))
+            {
+                MessageBox.Show("عذراً، لا تملك صلاحية الإضافة في هذه الشاشة.", "صلاحية غير متاحة", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                return;
+            }
+            if (CurrentMode == FormMode.Edit && !HasScreenPermission(PermissionAction.Edit))
+            {
+                MessageBox.Show("عذراً، لا تملك صلاحية التعديل في هذه الشاشة.", "صلاحية غير متاحة", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                return;
+            }
+
             if (!ValidateFields(this)) return;
 
             FormMode modeBeforeSave = CurrentMode;
@@ -555,7 +566,15 @@ namespace AlRowad_ERP.UI.Base
                 MainToolBar.btn_Search.Click += (s, ev) => OnSearch();
                 MainToolBar.btn_Close.Click += (s, ev) => OnClose();
                 MainToolBar.btn_AddFrom.Click += (s, ev) => OnAddFrom();
-                MainToolBar.btn_Print.Click += (s, ev) => OnPrint();
+                MainToolBar.btn_Print.Click += (s, ev) =>
+                {
+                    if (!HasScreenPermission(PermissionAction.Print))
+                    {
+                        MessageBox.Show("عذراً، لا تملك صلاحية الطباعة في هذه الشاشة.", "صلاحية غير متاحة", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                        return;
+                    }
+                    OnPrint();
+                };
             }
             if (MainToolBar != null && MainToolBar.tree_form != null)
             {
