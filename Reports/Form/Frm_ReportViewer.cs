@@ -81,7 +81,10 @@ namespace AlRowad_ERP.Reports.Form
                 {
                     _reportViewer.LocalReport.ReleaseSandboxAppDomain();
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Frm_ReportViewer.ReleaseSandboxAppDomain skipped: {ex.Message}");
+                }
 
                 _reportViewer.Dispose();
                 _reportViewer = null;
@@ -468,7 +471,10 @@ namespace AlRowad_ERP.Reports.Form
                     Marshal.FreeCoTaskMem(pv.pszVal);
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Frm_ReportViewer.SetAppUserModelId skipped: {ex.Message}");
+            }
         }
 
         private static Icon GetCachedReportIcon()

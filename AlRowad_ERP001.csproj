@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -175,6 +175,30 @@
     <Compile Include="Models\Reports\PaymentVoucherReportDto.cs" />
     <Compile Include="Models\AgentModules\FarmerInvoiceReportDto.cs" />
     <Compile Include="Models\LookupItemDto.cs" />
+    <Compile Include="UI\Forms\AgentModules\FarmerInvoiceForm.Crud.cs">
+      <DependentUpon>FarmerInvoiceForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Forms\AgentModules\FarmerInvoiceForm.SearchAndPrint.cs">
+      <DependentUpon>FarmerInvoiceForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Forms\Paymentvoucher.Crud.cs">
+      <DependentUpon>Paymentvoucher.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Forms\ReceiptVoucher.Crud.cs">
+      <DependentUpon>ReceiptVoucher.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Forms\AgentModules\ShipmentReceiptForm.Crud.cs">
+      <DependentUpon>ShipmentReceiptForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Forms\AgentModules\ShipmentReceiptForm.SearchAndPrint.cs">
+      <DependentUpon>ShipmentReceiptForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Forms\Accounts\Frm_OpeningBalances.Crud.cs">
+      <DependentUpon>Frm_OpeningBalances.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Forms\Items.Crud.cs">
+      <DependentUpon>Items.cs</DependentUpon>
+    </Compile>
     <Compile Include="Models\UnitModel.cs" />
     <Compile Include="Reports\Data\ReportAccountRepository.cs" />
     <Compile Include="Data\SupplierRepository.cs" />

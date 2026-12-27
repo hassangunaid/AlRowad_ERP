@@ -39,4 +39,13 @@ namespace AlRowad_ERP.Models
         public string Acc_ID { get; set; } = string.Empty;
         public string Acc_Full_Name { get; set; } = string.Empty;
     }
+
+    public class CurrencyOptionDto
+    {
+        public int Cur_ID { get; set; }
+        public string Cur_Name { get; set; } = string.Empty;
+        public bool Is_Default { get; set; }
+        public bool Is_Local_Currency { get; set; }
+        public decimal Exchange_Rate { get; set; } = 1.0000m;
+    }
 }

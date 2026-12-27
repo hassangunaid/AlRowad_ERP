@@ -1127,6 +1127,139 @@ namespace AlRowad_ERP.Data
             return sb.ToString();
         }
 
+        public static async Task<List<CurrencyOptionDto>> GetAllCurrencyOptionsAsync()
+        {
+            DataTable dt = await GetAllCurrenciesAsync();
+            var list = new List<CurrencyOptionDto>();
+            if (dt == null || dt.Rows.Count == 0) return list;
+
+            bool hasLocalCur = dt.Columns.Contains("Is_Local_Currency");
+            bool hasLocal = dt.Columns.Contains("Is_Local");
+            bool hasRate = dt.Columns.Contains("Exchange_Rate");
+
+            foreach (DataRow r in dt.Rows)
+            {
+                bool isLocal = false;
+                if (hasLocalCur && r["Is_Local_Currency"] != DBNull.Value) isLocal = Convert.ToBoolean(r["Is_Local_Currency"]);
+                else if (hasLocal && r["Is_Local"] != DBNull.Value) isLocal = Convert.ToBoolean(r["Is_Local"]);
+
+                decimal rate = 1.0000m;
+                if (hasRate && r["Exchange_Rate"] != DBNull.Value && Convert.ToDecimal(r["Exchange_Rate"]) > 0m)
+                    rate = Convert.ToDecimal(r["Exchange_Rate"]);
+
+                list.Add(new CurrencyOptionDto
+                {
+                    Cur_ID = r["Cur_ID"] != DBNull.Value ? Convert.ToInt32(r["Cur_ID"]) : 0,
+                    Cur_Name = r["Cur_Name"] != DBNull.Value ? r["Cur_Name"].ToString() : string.Empty,
+                    Is_Local_Currency = isLocal,
+                    Exchange_Rate = rate
+                });
+            }
+            return list;
+        }
+
+        public static async Task<List<CurrencyOptionDto>> GetAllowedCurrencyOptionsForAccountAsync(string accId, int? includeHistoricalCurId = null)
+        {
+            DataTable dt = await GetAllowedCurrenciesForAccountAsync(accId, includeHistoricalCurId);
+            var list = new List<CurrencyOptionDto>();
+            if (dt == null || dt.Rows.Count == 0) return list;
+
+            foreach (DataRow r in dt.Rows)
+            {
+                list.Add(new CurrencyOptionDto
+                {
+                    Cur_ID = r["Cur_ID"] != DBNull.Value ? Convert.ToInt32(r["Cur_ID"]) : 0,
+                    Cur_Name = r["Cur_Name"] != DBNull.Value ? r["Cur_Name"].ToString() : string.Empty
+                });
+            }
+            return list;
+        }
+
+        public static async Task<OpeningBalanceHeaderDto> GetSingleOpeningBalanceHeaderDtoAsync(DateTime periodStartDate)
+        {
+            DataTable dt = await GetSingleOpeningBalanceHeaderAsync(periodStartDate);
+            if (dt == null || dt.Rows.Count == 0) return null;
+
+            DataRow hRow = dt.Rows[0];
+            return new OpeningBalanceHeaderDto
+            {
+                Journal_ID = hRow["Journal_ID"] != DBNull.Value ? Convert.ToInt64(hRow["Journal_ID"]) : 0L,
+                Journal_Date = hRow["Journal_Date"] != DBNull.Value ? (DateTime?)Convert.ToDateTime(hRow["Journal_Date"]) : null,
+                Notes = hRow["Notes"] != DBNull.Value ? hRow["Notes"].ToString() : string.Empty
+            };
+        }
+
+        public static async Task<List<OpeningBalanceLineDto>> GetSingleOpeningBalanceDetailDtosAsync(long journalId)
+        {
+            DataTable dt = await GetSingleOpeningBalanceDetailsAsync(journalId);
+            var list = new List<OpeningBalanceLineDto>();
+            if (dt == null || dt.Rows.Count == 0) return list;
+
+            foreach (DataRow r in dt.Rows)
+            {
+                list.Add(new OpeningBalanceLineDto
+                {
+                    Account_ID = r["Account_ID"] != DBNull.Value ? r["Account_ID"].ToString().Trim() : string.Empty,
+                    Acc_Name = dt.Columns.Contains("Acc_Name") && r["Acc_Name"] != DBNull.Value ? r["Acc_Name"].ToString() : string.Empty,
+                    Currency_ID = r["Currency_ID"] != DBNull.Value ? Convert.ToInt32(r["Currency_ID"]) : 1,
+                    Exchange_Rate = r["Exchange_Rate"] != DBNull.Value ? Convert.ToDecimal(r["Exchange_Rate"]) : 1.0000m,
+                    Foreign_Debit = r["Foreign_Debit"] != DBNull.Value ? Convert.ToDecimal(r["Foreign_Debit"]) : 0m,
+                    Foreign_Credit = r["Foreign_Credit"] != DBNull.Value ? Convert.ToDecimal(r["Foreign_Credit"]) : 0m,
+                    Debit = r["Debit"] != DBNull.Value ? Convert.ToDecimal(r["Debit"]) : 0m,
+                    Credit = r["Credit"] != DBNull.Value ? Convert.ToDecimal(r["Credit"]) : 0m,
+                    Description = dt.Columns.Contains("Description") && r["Description"] != DBNull.Value ? r["Description"].ToString() : string.Empty
+                });
+            }
+            return list;
+        }
+
+        public static async Task<List<OpeningBalanceAccountOptionDto>> GetAccountsForOpeningBalanceAdvancedDtosAsync(
+            string mainFrom, string mainTo, string subFrom, string subTo, int? currencyFilterId)
+        {
+            DataTable dt = await GetAccountsForOpeningBalanceAdvancedAsync(mainFrom, mainTo, subFrom, subTo, currencyFilterId);
+            var list = new List<OpeningBalanceAccountOptionDto>();
+            if (dt == null || dt.Rows.Count == 0) return list;
+
+            foreach (DataRow r in dt.Rows)
+            {
+                list.Add(new OpeningBalanceAccountOptionDto
+                {
+                    Acc_ID = r["Acc_ID"] != DBNull.Value ? r["Acc_ID"].ToString().Trim() : string.Empty,
+                    Acc_Name = dt.Columns.Contains("Acc_Name") && r["Acc_Name"] != DBNull.Value ? r["Acc_Name"].ToString() : string.Empty,
+                    Default_Currency_Id = dt.Columns.Contains("Default_Currency_Id") && r["Default_Currency_Id"] != DBNull.Value
+                        ? Convert.ToInt32(r["Default_Currency_Id"]) : 1
+                });
+            }
+            return list;
+        }
+
+        public static DataTable BuildOpeningBalanceDataTable(IEnumerable<OpeningBalanceLineDto> lines)
+        {
+            DataTable dtLines = new DataTable();
+            dtLines.Columns.Add("Account_ID", typeof(string));
+            dtLines.Columns.Add("Currency_ID", typeof(int));
+            dtLines.Columns.Add("Exchange_Rate", typeof(decimal));
+            dtLines.Columns.Add("Foreign_Debit", typeof(decimal));
+            dtLines.Columns.Add("Foreign_Credit", typeof(decimal));
+            dtLines.Columns.Add("Debit", typeof(decimal));
+            dtLines.Columns.Add("Credit", typeof(decimal));
+            dtLines.Columns.Add("Description", typeof(string));
+
+            if (lines != null)
+            {
+                foreach (var l in lines)
+                {
+                    dtLines.Rows.Add(l.Account_ID, l.Currency_ID, l.Exchange_Rate, l.Foreign_Debit, l.Foreign_Credit, l.Debit, l.Credit, l.Description);
+                }
+            }
+            return dtLines;
+        }
+
+        public static string BuildOpeningBalanceAuditSummary(long journalId, DateTime docDate, string notes, IEnumerable<OpeningBalanceLineDto> lines)
+        {
+            return BuildOpeningBalanceAuditSummary(journalId, docDate, notes, BuildOpeningBalanceDataTable(lines));
+        }
+
         /// <summary>
         /// تنفيذ الحفظ الذري الموحد (Upsert ACID) للأرصدة الافتتاحية مع حجز OPN-YYYY وعزل Doc_Type_ID = 0 في System_Ledger
         /// </summary>

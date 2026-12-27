@@ -59,4 +59,31 @@ namespace AlRowad_ERP.Models
         public byte[] RowVersion { get; set; }
         public List<AccountCurrencyItem> Currencies { get; set; } = new List<AccountCurrencyItem>();
     }
+
+    public class OpeningBalanceHeaderDto
+    {
+        public long Journal_ID { get; set; }
+        public DateTime? Journal_Date { get; set; }
+        public string Notes { get; set; } = string.Empty;
+    }
+
+    public class OpeningBalanceLineDto
+    {
+        public string Account_ID { get; set; } = string.Empty;
+        public string Acc_Name { get; set; } = string.Empty;
+        public int Currency_ID { get; set; } = 1;
+        public decimal Exchange_Rate { get; set; } = 1.0000m;
+        public decimal Foreign_Debit { get; set; }
+        public decimal Foreign_Credit { get; set; }
+        public decimal Debit { get; set; }
+        public decimal Credit { get; set; }
+        public string Description { get; set; } = string.Empty;
+    }
+
+    public class OpeningBalanceAccountOptionDto
+    {
+        public string Acc_ID { get; set; } = string.Empty;
+        public string Acc_Name { get; set; } = string.Empty;
+        public int Default_Currency_Id { get; set; } = 1;
+    }
 }

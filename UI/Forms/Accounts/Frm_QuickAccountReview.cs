@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data.Reports;
@@ -240,7 +240,10 @@ namespace AlRowad_ERP.Forms
                 _paymentArrowIcon?.Dispose();
                 _paymentArrowIcon = null;
             }
-            catch { }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Frm_QuickAccountReview icon dispose skipped: {ex.Message}");
+            }
         }
 
         #endregion
