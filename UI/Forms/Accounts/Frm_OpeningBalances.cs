@@ -3,10 +3,10 @@ using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
 using AlRowad_ERP.HelpForms;
+using AlRowad_ERP.Models;
 using AlRowad_ERP.UI.Base;
 using System;
 using System.Collections.Generic;
-using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
 using System.Threading.Tasks;
@@ -23,8 +23,7 @@ namespace AlRowad_ERP.UI.Forms.Accounts
 
         private bool _isInternalCalculation = false;
         private bool _isBusy = false;
-        private DataTable _dtAllCurrenciesCache = new DataTable();
-        private DataTable _dtActiveCurrenciesCache = new DataTable();
+        private List<CurrencyOptionDto> _allCurrenciesCache = new List<CurrencyOptionDto>();
 
         private long _existingOpeningJournalId = 0;
         private bool _wasNewOpeningBeforeSave = false;
@@ -131,48 +130,47 @@ namespace AlRowad_ERP.UI.Forms.Accounts
                 var liveState = await AccountRepository.GetOpeningBalanceConcurrencyStateAsync(docDate);
                 _loadedStateSignature = liveState.StateSignature;
 
-                DataTable dtHeader = await AccountRepository.GetSingleOpeningBalanceHeaderAsync(docDate);
+                OpeningBalanceHeaderDto headerDto = await AccountRepository.GetSingleOpeningBalanceHeaderDtoAsync(docDate);
 
-                if (dtHeader != null && dtHeader.Rows.Count > 0)
+                if (headerDto != null)
                 {
-                    DataRow hRow = dtHeader.Rows[0];
-                    _existingOpeningJournalId = Convert.ToInt64(hRow["Journal_ID"]);
+                    _existingOpeningJournalId = headerDto.Journal_ID;
                     txtDocumentNo.Text = _existingOpeningJournalId.ToString();
-                    txtDescription.Text = hRow["Notes"]?.ToString() ?? DefaultOpeningDescription;
+                    txtDescription.Text = !string.IsNullOrEmpty(headerDto.Notes) ? headerDto.Notes : DefaultOpeningDescription;
 
-                    if (hRow["Journal_Date"] != DBNull.Value)
+                    if (headerDto.Journal_Date.HasValue)
                     {
-                        dtpDocumentDate.DateValue = Convert.ToDateTime(hRow["Journal_Date"]);
+                        dtpDocumentDate.DateValue = headerDto.Journal_Date.Value;
                     }
 
                     bool isPeriodLocked = IsPeriodClosed(dtpDocumentDate.DateValue);
                     // القيد الافتتاحي قابل للتعديل طالما الفترة مفتوحة، ومقفل بالكامل عند إقفال الفترة
                     this.CurrentDocumentStatus = isPeriodLocked ? DocumentStatus.Posted : DocumentStatus.Pending;
 
-                    DataTable dtDetails = await AccountRepository.GetSingleOpeningBalanceDetailsAsync(_existingOpeningJournalId);
+                    List<OpeningBalanceLineDto> details = await AccountRepository.GetSingleOpeningBalanceDetailDtosAsync(_existingOpeningJournalId);
                     _originalAuditSummary = AccountRepository.BuildOpeningBalanceAuditSummary(
-                        _existingOpeningJournalId, dtpDocumentDate.DateValue, txtDescription.Text, dtDetails);
+                        _existingOpeningJournalId, dtpDocumentDate.DateValue, txtDescription.Text, details);
 
                     _isInternalCalculation = true;
                     dgvOpeningDetails.Rows.Clear();
 
-                    if (dtDetails != null && dtDetails.Rows.Count > 0)
+                    if (details != null && details.Count > 0)
                     {
-                        foreach (DataRow row in dtDetails.Rows)
+                        foreach (OpeningBalanceLineDto line in details)
                         {
                             int rowIndex = dgvOpeningDetails.Rows.Add();
                             var gridRow = dgvOpeningDetails.Rows[rowIndex];
 
-                            string accId = row["Account_ID"].ToString().Trim();
-                            int curId = row["Currency_ID"] != DBNull.Value ? Convert.ToInt32(row["Currency_ID"]) : 1;
-                            decimal exchRate = ParseDecimalSafe(row["Exchange_Rate"], 1.0000m);
-                            decimal fDebit = ParseDecimalSafe(row["Foreign_Debit"], 0.00m);
-                            decimal fCredit = ParseDecimalSafe(row["Foreign_Credit"], 0.00m);
-                            decimal debit = ParseDecimalSafe(row["Debit"], 0.00m);
-                            decimal credit = ParseDecimalSafe(row["Credit"], 0.00m);
+                            string accId = line.Account_ID?.Trim() ?? string.Empty;
+                            int curId = line.Currency_ID > 0 ? line.Currency_ID : 1;
+                            decimal exchRate = line.Exchange_Rate;
+                            decimal fDebit = line.Foreign_Debit;
+                            decimal fCredit = line.Foreign_Credit;
+                            decimal debit = line.Debit;
+                            decimal credit = line.Credit;
 
                             gridRow.Cells["Col_AccountId"].Value = accId;
-                            gridRow.Cells["Col_AccountName"].Value = row["Acc_Name"];
+                            gridRow.Cells["Col_AccountName"].Value = line.Acc_Name;
 
                             // تمرير العملة التاريخية لضمان ظهورها حتى لو جُمّدت أو أُوقفت لاحقاً
                             await BindAllowedCurrenciesToRowAsync(gridRow, accId, curId, includeHistoricalCurId: curId);
@@ -245,33 +243,22 @@ namespace AlRowad_ERP.UI.Forms.Accounts
 
         private async Task<bool> BindAllowedCurrenciesToRowAsync(DataGridViewRow gridRow, string accId, object preferredCurrencyId, int? includeHistoricalCurId = null)
         {
-            DataTable dtAllowedCur = await AccountRepository.GetAllowedCurrenciesForAccountAsync(accId, includeHistoricalCurId);
+            List<CurrencyOptionDto> allowedCurrencies = await AccountRepository.GetAllowedCurrencyOptionsForAccountAsync(accId, includeHistoricalCurId);
             var comboCell = gridRow.Cells["Col_Currency"] as DataGridViewComboBoxCell;
 
-            if (comboCell != null && dtAllowedCur != null && dtAllowedCur.Rows.Count > 0)
+            if (comboCell != null && allowedCurrencies != null && allowedCurrencies.Count > 0)
             {
-                comboCell.DataSource = dtAllowedCur;
-                comboCell.DisplayMember = "Cur_Name";
-                comboCell.ValueMember = "Cur_ID";
+                comboCell.DataSource = allowedCurrencies;
+                comboCell.DisplayMember = nameof(CurrencyOptionDto.Cur_Name);
+                comboCell.ValueMember = nameof(CurrencyOptionDto.Cur_ID);
 
-                object targetCur = (preferredCurrencyId != null && preferredCurrencyId != DBNull.Value)
-                    ? preferredCurrencyId
-                    : dtAllowedCur.Rows[0]["Cur_ID"];
+                int targetCurId = (preferredCurrencyId != null && !Convert.IsDBNull(preferredCurrencyId) &&
+                                   int.TryParse(preferredCurrencyId.ToString(), out int parsedCur))
+                    ? parsedCur
+                    : allowedCurrencies[0].Cur_ID;
 
-                Type targetType = dtAllowedCur.Columns["Cur_ID"].DataType;
-                object typedTarget = Convert.ChangeType(targetCur, targetType);
-
-                bool existsInList = false;
-                foreach (DataRow r in dtAllowedCur.Rows)
-                {
-                    if (r["Cur_ID"].ToString() == typedTarget.ToString())
-                    {
-                        existsInList = true;
-                        break;
-                    }
-                }
-
-                comboCell.Value = existsInList ? typedTarget : dtAllowedCur.Rows[0]["Cur_ID"];
+                bool existsInList = allowedCurrencies.Exists(c => c.Cur_ID == targetCurId);
+                comboCell.Value = existsInList ? targetCurId : allowedCurrencies[0].Cur_ID;
                 comboCell.Tag = comboCell.Value; // حفظ آخر عملة صالحة للتراجع عند رفض التغيير
                 return true;
             }
@@ -283,15 +270,14 @@ namespace AlRowad_ERP.UI.Forms.Accounts
         {
             try
             {
-                _dtAllCurrenciesCache = await AccountRepository.GetAllCurrenciesAsync();
-                _dtActiveCurrenciesCache = await AccountRepository.GetActiveCurrenciesAsync();
+                _allCurrenciesCache = await AccountRepository.GetAllCurrencyOptionsAsync();
 
                 // ربط العمود بكافة العملات لحماية عرض السطور التاريخية دون DataError
-                if (_dtAllCurrenciesCache != null && _dtAllCurrenciesCache.Rows.Count > 0)
+                if (_allCurrenciesCache != null && _allCurrenciesCache.Count > 0)
                 {
-                    Col_Currency.DataSource = _dtAllCurrenciesCache;
-                    Col_Currency.DisplayMember = "Cur_Name";
-                    Col_Currency.ValueMember = "Cur_ID";
+                    Col_Currency.DataSource = _allCurrenciesCache;
+                    Col_Currency.DisplayMember = nameof(CurrencyOptionDto.Cur_Name);
+                    Col_Currency.ValueMember = nameof(CurrencyOptionDto.Cur_ID);
                 }
 
                 dgvOpeningDetails.DataError -= dgvOpeningDetails_DataError;
@@ -387,26 +373,15 @@ namespace AlRowad_ERP.UI.Forms.Accounts
 
         private bool IsLocalCurrency(object currencyIdObj)
         {
-            if (currencyIdObj == null || currencyIdObj == DBNull.Value) return true;
+            if (currencyIdObj == null || Convert.IsDBNull(currencyIdObj)) return true;
 
             string curIdStr = currencyIdObj.ToString().Trim();
-            if (_dtAllCurrenciesCache != null && _dtAllCurrenciesCache.Rows.Count > 0)
-            {
-                foreach (DataRow r in _dtAllCurrenciesCache.Rows)
-                {
-                    if (r["Cur_ID"].ToString().Trim() == curIdStr)
-                    {
-                        if (_dtAllCurrenciesCache.Columns.Contains("Is_Local_Currency") && r["Is_Local_Currency"] != DBNull.Value)
-                            return Convert.ToBoolean(r["Is_Local_Currency"]);
-                        if (_dtAllCurrenciesCache.Columns.Contains("Is_Local") && r["Is_Local"] != DBNull.Value)
-                            return Convert.ToBoolean(r["Is_Local"]);
-                        break;
-                    }
-                }
-            }
-
             if (int.TryParse(curIdStr, out int parsedId))
+            {
+                CurrencyOptionDto cached = _allCurrenciesCache?.Find(c => c.Cur_ID == parsedId);
+                if (cached != null) return cached.Is_Local_Currency;
                 return parsedId == CurrencyHelper.GetLocalCurrencyId();
+            }
 
             return curIdStr == "1";
         }
@@ -415,23 +390,13 @@ namespace AlRowad_ERP.UI.Forms.Accounts
         {
             if (IsLocalCurrency(currencyIdObj)) return 1.0000m;
 
-            if (currencyIdObj != null && currencyIdObj != DBNull.Value && int.TryParse(currencyIdObj.ToString(), out int curId))
+            if (currencyIdObj != null && !Convert.IsDBNull(currencyIdObj) && int.TryParse(currencyIdObj.ToString(), out int curId))
             {
                 decimal helperRate = CurrencyHelper.GetExchangeRate(curId);
                 if (helperRate > 0) return helperRate;
-            }
 
-            string curIdStr = currencyIdObj?.ToString()?.Trim() ?? string.Empty;
-            if (_dtAllCurrenciesCache != null && _dtAllCurrenciesCache.Rows.Count > 0)
-            {
-                foreach (DataRow r in _dtAllCurrenciesCache.Rows)
-                {
-                    if (r["Cur_ID"].ToString().Trim() == curIdStr && _dtAllCurrenciesCache.Columns.Contains("Exchange_Rate") && r["Exchange_Rate"] != DBNull.Value)
-                    {
-                        decimal rate = ParseDecimalSafe(r["Exchange_Rate"], 1.0000m);
-                        return rate > 0 ? rate : 1.0000m;
-                    }
-                }
+                CurrencyOptionDto cached = _allCurrenciesCache?.Find(c => c.Cur_ID == curId);
+                if (cached != null && cached.Exchange_Rate > 0) return cached.Exchange_Rate;
             }
             return 1.0000m;
         }
@@ -447,7 +412,7 @@ namespace AlRowad_ERP.UI.Forms.Accounts
                 string otherAcc = r.Cells["Col_AccountId"].Value?.ToString()?.Trim();
                 object otherCurObj = r.Cells["Col_Currency"].Value;
                 if (string.Equals(otherAcc, accId, StringComparison.OrdinalIgnoreCase) &&
-                    otherCurObj != null && otherCurObj != DBNull.Value &&
+                    otherCurObj != null && !Convert.IsDBNull(otherCurObj) &&
                     Convert.ToInt32(otherCurObj) == curId)
                 {
                     return true;
@@ -480,7 +445,7 @@ namespace AlRowad_ERP.UI.Forms.Accounts
             }
 
             var comboCell = row.Cells["Col_Currency"] as DataGridViewComboBoxCell;
-            int allowedCurrenciesCount = (comboCell?.DataSource as DataTable)?.Rows.Count ?? 1;
+            int allowedCurrenciesCount = (comboCell?.DataSource as List<CurrencyOptionDto>)?.Count ?? 1;
             row.Cells["Col_Currency"].ReadOnly = (allowedCurrenciesCount <= 1);
 
             row.Cells["Col_ExchangeRate"].ReadOnly = isLocal;
@@ -539,7 +504,7 @@ namespace AlRowad_ERP.UI.Forms.Accounts
                 if (colName == "Col_Currency")
                 {
                     var curCell = row.Cells["Col_Currency"];
-                    if (curCell.Value != null && curCell.Value != DBNull.Value && !string.IsNullOrWhiteSpace(accId))
+                    if (curCell.Value != null && !Convert.IsDBNull(curCell.Value) && !string.IsNullOrWhiteSpace(accId))
                     {
                         int newCurId = Convert.ToInt32(curCell.Value);
 
@@ -691,7 +656,7 @@ namespace AlRowad_ERP.UI.Forms.Accounts
 
         private decimal ParseDecimalSafe(object val, decimal defaultValue)
         {
-            if (val == null || val == DBNull.Value) return defaultValue;
+            if (val == null || Convert.IsDBNull(val)) return defaultValue;
             return decimal.TryParse(val.ToString(), out decimal result) ? result : defaultValue;
         }
 
@@ -886,7 +851,7 @@ namespace AlRowad_ERP.UI.Forms.Accounts
                     return false;
                 }
 
-                if (row.Cells["Col_Currency"]?.Value == null || row.Cells["Col_Currency"].Value == DBNull.Value)
+                if (row.Cells["Col_Currency"]?.Value == null || Convert.IsDBNull(row.Cells["Col_Currency"].Value))
                 {
                     MessageBox.Show($"يرجى اختيار عملة صالحة للحساب [{accName}].", "تحقق أمني", MessageBoxButtons.OK, MessageBoxIcon.Stop);
                     return false;
@@ -1000,15 +965,7 @@ namespace AlRowad_ERP.UI.Forms.Accounts
             this.Validate();
             if (dgvOpeningDetails != null) dgvOpeningDetails.EndEdit();
 
-            DataTable dtLines = new DataTable();
-            dtLines.Columns.Add("Account_ID", typeof(string));
-            dtLines.Columns.Add("Currency_ID", typeof(int));
-            dtLines.Columns.Add("Exchange_Rate", typeof(decimal));
-            dtLines.Columns.Add("Foreign_Debit", typeof(decimal));
-            dtLines.Columns.Add("Foreign_Credit", typeof(decimal));
-            dtLines.Columns.Add("Debit", typeof(decimal));
-            dtLines.Columns.Add("Credit", typeof(decimal));
-            dtLines.Columns.Add("Description", typeof(string));
+            var lines = new List<OpeningBalanceLineDto>();
 
             foreach (DataGridViewRow row in dgvOpeningDetails.Rows)
             {
@@ -1026,16 +983,17 @@ namespace AlRowad_ERP.UI.Forms.Accounts
                 bool isLocal = IsLocalCurrency(curId);
                 decimal rate = isLocal ? 1.0000m : ParseDecimalSafe(row.Cells["Col_ExchangeRate"]?.Value, 1.0000m);
 
-                dtLines.Rows.Add(
-                    row.Cells["Col_AccountId"].Value.ToString().Trim(),
-                    curId,
-                    rate,
-                    isLocal ? 0m : foreignDebit,
-                    isLocal ? 0m : foreignCredit,
-                    debit,
-                    credit,
-                    row.Cells["Col_Memo"]?.Value?.ToString()?.Trim() ?? "رصيد افتتاحى مرحل"
-                );
+                lines.Add(new OpeningBalanceLineDto
+                {
+                    Account_ID = row.Cells["Col_AccountId"].Value.ToString().Trim(),
+                    Currency_ID = curId,
+                    Exchange_Rate = rate,
+                    Foreign_Debit = isLocal ? 0m : foreignDebit,
+                    Foreign_Credit = isLocal ? 0m : foreignCredit,
+                    Debit = debit,
+                    Credit = credit,
+                    Description = row.Cells["Col_Memo"]?.Value?.ToString()?.Trim() ?? "رصيد افتتاحى مرحل"
+                });
             }
 
             string notes = string.IsNullOrWhiteSpace(txtDescription.Text)
@@ -1051,13 +1009,13 @@ namespace AlRowad_ERP.UI.Forms.Accounts
                     dtpDocumentDate.DateValue,
                     notes,
                     GetEffectiveUserId(),
-                    dtLines,
+                    AccountRepository.BuildOpeningBalanceDataTable(lines),
                     transaction);
 
                 _existingOpeningJournalId = savedId;
                 txtDocumentNo.Text = savedId.ToString();
                 _lastSavedAuditSummary = AccountRepository.BuildOpeningBalanceAuditSummary(
-                    savedId, dtpDocumentDate.DateValue, notes, dtLines);
+                    savedId, dtpDocumentDate.DateValue, notes, lines);
 
                 return true;
             }
@@ -1131,10 +1089,10 @@ namespace AlRowad_ERP.UI.Forms.Accounts
                     }
                 }
 
-                DataTable dtAccounts = await AccountRepository.GetAccountsForOpeningBalanceAdvancedAsync(
+                List<OpeningBalanceAccountOptionDto> accounts = await AccountRepository.GetAccountsForOpeningBalanceAdvancedDtosAsync(
                     mainFrom, mainTo, subFrom, subTo, currencyFilterId);
 
-                if (dtAccounts == null || dtAccounts.Rows.Count == 0)
+                if (accounts == null || accounts.Count == 0)
                 {
                     MessageBox.Show("لا توجد حسابات مطابقة لمعايير الفلترة والعملة المحددة.", "تنبيه ذكي", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
@@ -1147,7 +1105,7 @@ namespace AlRowad_ERP.UI.Forms.Accounts
                     if (existingRow.IsNewRow) continue;
                     string exAccId = existingRow.Cells["Col_AccountId"].Value?.ToString()?.Trim();
                     object exCurObj = existingRow.Cells["Col_Currency"].Value;
-                    if (!string.IsNullOrWhiteSpace(exAccId) && exCurObj != null && exCurObj != DBNull.Value)
+                    if (!string.IsNullOrWhiteSpace(exAccId) && exCurObj != null && !Convert.IsDBNull(exCurObj))
                     {
                         existingKeys.Add(BuildLineKey(exAccId, Convert.ToInt32(exCurObj)));
                     }
@@ -1156,10 +1114,10 @@ namespace AlRowad_ERP.UI.Forms.Accounts
                 _isInternalCalculation = true;
                 int newlyAddedCount = 0;
 
-                foreach (DataRow row in dtAccounts.Rows)
+                foreach (OpeningBalanceAccountOptionDto acc in accounts)
                 {
-                    string accId = row["Acc_ID"].ToString().Trim();
-                    int rowCurId = Convert.ToInt32(row["Default_Currency_Id"]);
+                    string accId = acc.Acc_ID?.Trim() ?? string.Empty;
+                    int rowCurId = acc.Default_Currency_Id;
                     string key = BuildLineKey(accId, rowCurId);
 
                     if (existingKeys.Contains(key)) continue;
@@ -1168,7 +1126,7 @@ namespace AlRowad_ERP.UI.Forms.Accounts
                     var gridRow = dgvOpeningDetails.Rows[rowIndex];
 
                     gridRow.Cells["Col_AccountId"].Value = accId;
-                    gridRow.Cells["Col_AccountName"].Value = row["Acc_Name"];
+                    gridRow.Cells["Col_AccountName"].Value = acc.Acc_Name;
 
                     bool bound = await BindAllowedCurrenciesToRowAsync(gridRow, accId, rowCurId);
                     if (!bound)

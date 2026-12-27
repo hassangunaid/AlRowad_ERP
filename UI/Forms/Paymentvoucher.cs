@@ -1,4 +1,4 @@
-using AlRowad_ERP.Core;
+﻿using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
@@ -9,7 +9,6 @@ using AlRowad_ERP.UI.Base;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
 using System.Threading.Tasks;
@@ -178,12 +177,12 @@ namespace AlRowad_ERP.Forms
         {
             if (grid_Details == null || !grid_Details.Columns.Contains("Cur_ID")) return;
 
-            DataTable dtCurrencies = await VoucherRepository.GetAllCurrenciesLookupAsync();
+            List<CurrencyOptionDto> currencies = await VoucherRepository.GetAllCurrencyOptionsAsync();
             if (grid_Details.Columns["Cur_ID"] is DataGridViewComboBoxColumn col)
             {
-                col.DataSource = dtCurrencies;
-                col.DisplayMember = "Cur_Name";
-                col.ValueMember = "Cur_ID";
+                col.DataSource = currencies;
+                col.DisplayMember = nameof(CurrencyOptionDto.Cur_Name);
+                col.ValueMember = nameof(CurrencyOptionDto.Cur_ID);
             }
         }
 
@@ -290,9 +289,9 @@ namespace AlRowad_ERP.Forms
         {
             if (box_Acc_IDComboBox == null) return;
 
-            box_Acc_IDComboBox.DataSource = await VoucherRepository.GetCashOrBankAccountsAsync(isBank);
-            box_Acc_IDComboBox.DisplayMember = "Acc_Name";
-            box_Acc_IDComboBox.ValueMember = "Acc_ID";
+            box_Acc_IDComboBox.DataSource = await VoucherRepository.GetCashOrBankAccountDtosAsync(isBank);
+            box_Acc_IDComboBox.DisplayMember = nameof(AccountTreeNodeDto.AccName);
+            box_Acc_IDComboBox.ValueMember = nameof(AccountTreeNodeDto.AccId);
             box_Acc_IDComboBox.SelectedIndex = -1;
         }
 
@@ -344,8 +343,7 @@ namespace AlRowad_ERP.Forms
         #region الفحص المشترك لعملة حساب الرأس والتفاعل اللحظي
         private bool ValidateHeaderCurrency()
         {
-            if (box_Acc_IDComboBox?.SelectedValue == null || box_Acc_IDComboBox.SelectedValue is DataRowView ||
-                cur_IDComboBox?.SelectedValue == null || cur_IDComboBox.SelectedValue is DataRowView)
+            if (!(box_Acc_IDComboBox?.SelectedValue is string) || !(cur_IDComboBox?.SelectedValue is int))
                 return true;
 
             string accId = box_Acc_IDComboBox.SelectedValue.ToString();
@@ -379,7 +377,7 @@ namespace AlRowad_ERP.Forms
 
         private async Task box_Acc_IDComboBox_SelectedIndexChangedAsync(object sender, EventArgs e)
         {
-            if (box_Acc_IDComboBox?.SelectedValue == null || box_Acc_IDComboBox.SelectedValue is DataRowView)
+            if (!(box_Acc_IDComboBox?.SelectedValue is string))
             {
                 if (cur_IDComboBox != null) cur_IDComboBox.DataSource = null;
                 return;
@@ -399,22 +397,20 @@ namespace AlRowad_ERP.Forms
 
             try
             {
-                DataTable dtAllowedCur = await VoucherRepository.GetAccountAllowedCurrenciesAsync(accId, historicalCurId);
+                List<CurrencyOptionDto> allowedCurrencies = await VoucherRepository.GetAccountAllowedCurrencyOptionsAsync(accId, historicalCurId);
 
-                if (dtAllowedCur != null && dtAllowedCur.Rows.Count > 0)
+                if (allowedCurrencies != null && allowedCurrencies.Count > 0)
                 {
                     if (_curIdChangedHandler != null) cur_IDComboBox.SelectedIndexChanged -= _curIdChangedHandler;
 
-                    cur_IDComboBox.DataSource = dtAllowedCur;
-                    cur_IDComboBox.DisplayMember = "Cur_Name";
-                    cur_IDComboBox.ValueMember = "Cur_ID";
+                    cur_IDComboBox.DataSource = allowedCurrencies;
+                    cur_IDComboBox.DisplayMember = nameof(CurrencyOptionDto.Cur_Name);
+                    cur_IDComboBox.ValueMember = nameof(CurrencyOptionDto.Cur_ID);
 
                     if (triggerUpdate)
                     {
-                        DataRow[] defaultRows = dtAllowedCur.Select("Is_Default = 1 OR Is_Default = 'True'");
-                        int defaultCurId = defaultRows.Length > 0
-                            ? Convert.ToInt32(defaultRows[0]["Cur_ID"])
-                            : Convert.ToInt32(dtAllowedCur.Rows[0]["Cur_ID"]);
+                        CurrencyOptionDto defaultCur = allowedCurrencies.Find(c => c.Is_Default) ?? allowedCurrencies[0];
+                        int defaultCurId = defaultCur.Cur_ID;
 
                         cur_IDComboBox.SelectedValue = defaultCurId;
                         if (_curIdChangedHandler != null) cur_IDComboBox.SelectedIndexChanged += _curIdChangedHandler;
@@ -438,7 +434,7 @@ namespace AlRowad_ERP.Forms
         private void TriggerCurrencyChangeUpdate()
         {
             if (CurrentMode == FormMode.View || CurrentMode == FormMode.RecordSelected) return;
-            if (cur_IDComboBox?.SelectedValue == null || cur_IDComboBox.SelectedValue is DataRowView) return;
+            if (!(cur_IDComboBox?.SelectedValue is int)) return;
 
             if (!ValidateHeaderCurrency())
             {
@@ -557,9 +553,9 @@ namespace AlRowad_ERP.Forms
             try
             {
                 isHandlingCurrencyChange = true;
-                row.Cells["Acc_ID"].Value = DBNull.Value;
-                row.Cells["Acc_Name"].Value = DBNull.Value;
-                if (row.Cells["Cur_ID"] is DataGridViewComboBoxCell comboCell) comboCell.Value = DBNull.Value;
+                row.Cells["Acc_ID"].Value = null;
+                row.Cells["Acc_Name"].Value = null;
+                if (row.Cells["Cur_ID"] is DataGridViewComboBoxCell comboCell) comboCell.Value = null;
                 row.Cells["Exchange_Rate"].Value = "0.0000";
                 row.Cells["Amount_Foreign"].Value = "0.00";
                 row.Cells["Amount_Debit"].Value = "0.00";
@@ -578,16 +574,16 @@ namespace AlRowad_ERP.Forms
 
             try
             {
-                DataTable dtAcc = await VoucherRepository.GetAccountLookupByIdAsync(accId);
+                AccountLookupDto accDto = await VoucherRepository.GetAccountLookupDtoByIdAsync(accId);
 
-                if (dtAcc != null && dtAcc.Rows.Count > 0)
+                if (accDto != null)
                 {
                     var row = grid_Details.Rows[rowIndex];
-                    string accName = dtAcc.Rows[0]["Acc_Name"]?.ToString() ?? accId;
+                    string accName = !string.IsNullOrEmpty(accDto.Acc_Full_Name) ? accDto.Acc_Full_Name : accId;
 
-                    DataTable dtAllowedCur = await VoucherRepository.GetAccountCurrenciesDetailAsync(accId);
+                    List<CurrencyOptionDto> allowedCurrencies = await VoucherRepository.GetAccountCurrenciesDetailOptionsAsync(accId);
 
-                    if (dtAllowedCur != null && dtAllowedCur.Rows.Count > 0)
+                    if (allowedCurrencies != null && allowedCurrencies.Count > 0)
                     {
                         bool defaultCurFrozen = false;
                         string frozenMsg = string.Empty;
@@ -595,19 +591,17 @@ namespace AlRowad_ERP.Forms
                         try
                         {
                             isHandlingCurrencyChange = true;
-                            row.Cells["Acc_ID"].Value = dtAcc.Rows[0]["Acc_ID"];
+                            row.Cells["Acc_ID"].Value = accDto.Acc_ID;
                             row.Cells["Acc_Name"].Value = accName;
 
                             if (row.Cells["Cur_ID"] is DataGridViewComboBoxCell comboCell)
                             {
-                                comboCell.DataSource = dtAllowedCur;
-                                comboCell.DisplayMember = "Cur_Name";
-                                comboCell.ValueMember = "Cur_ID";
+                                comboCell.DataSource = allowedCurrencies;
+                                comboCell.DisplayMember = nameof(CurrencyOptionDto.Cur_Name);
+                                comboCell.ValueMember = nameof(CurrencyOptionDto.Cur_ID);
 
-                                DataRow[] defaultRows = dtAllowedCur.Select("Is_Default = 1 OR Is_Default = 'True'");
-                                int defaultCurId = defaultRows.Length > 0
-                                    ? Convert.ToInt32(defaultRows[0]["Cur_ID"])
-                                    : Convert.ToInt32(dtAllowedCur.Rows[0]["Cur_ID"]);
+                                CurrencyOptionDto defaultCur = allowedCurrencies.Find(c => c.Is_Default) ?? allowedCurrencies[0];
+                                int defaultCurId = defaultCur.Cur_ID;
 
                                 var curStatus = CurrencyHelper.CheckCurrencyTransactionStatus(accId, defaultCurId);
                                 if (!curStatus.IsGloballyActive || curStatus.IsAccountFrozen || curStatus.IsParentFrozen)
@@ -619,7 +613,7 @@ namespace AlRowad_ERP.Forms
                                             ? $"العملة الافتراضية مجمدة من الحساب الأب للحساب [{accName}]؛ يرجى اختيار عملة نشطة أخرى."
                                             : $"العملة الافتراضية مجمدة للحساب [{accName}] حالياً؛ يرجى اختيار عملة نشطة أخرى.";
 
-                                    comboCell.Value = DBNull.Value;
+                                    comboCell.Value = null;
                                     row.Cells["Exchange_Rate"].Value = "0.0000";
                                     row.Cells["Amount_Foreign"].Value = "0.00";
                                     row.Cells["Amount_Debit"].Value = "0.00";
@@ -776,7 +770,7 @@ namespace AlRowad_ERP.Forms
                 else if (colIdx == curCol.Index)
                 {
                     if (!(row.Cells[curCol.Index] is DataGridViewComboBoxCell comboCell) ||
-                        comboCell.Value == null || comboCell.Value == DBNull.Value || row.Cells["Acc_ID"].Value == null)
+                        comboCell.Value == null || Convert.IsDBNull(comboCell.Value) || row.Cells["Acc_ID"].Value == null)
                         return;
 
                     string accId = row.Cells["Acc_ID"].Value.ToString();
@@ -796,7 +790,7 @@ namespace AlRowad_ERP.Forms
 
                         isHandlingCurrencyChange = true;
                         grid_Details.CancelEdit();
-                        comboCell.Value = DBNull.Value;
+                        comboCell.Value = null;
                         row.Cells[rateCol.Index].Value = "0.0000";
                         row.Cells[debitCol.Index].Value = "0.00";
                         row.Cells[foreignCol.Index].Value = "0.00";
@@ -816,7 +810,7 @@ namespace AlRowad_ERP.Forms
                 }
                 else if (colIdx == rateCol.Index)
                 {
-                    if (row.Cells[curCol.Index].Value == null || row.Cells[curCol.Index].Value == DBNull.Value) return;
+                    if (row.Cells[curCol.Index].Value == null || Convert.IsDBNull(row.Cells[curCol.Index].Value)) return;
 
                     int selectedCurId = Convert.ToInt32(row.Cells[curCol.Index].Value);
                     decimal.TryParse(row.Cells[rateCol.Index].Value?.ToString(), out decimal enteredRate);
@@ -949,7 +943,7 @@ namespace AlRowad_ERP.Forms
                         currCurCell.ValueMember = prevCurCell.ValueMember;
                     }
 
-                    if (prevCurCell.Value != null && prevCurCell.Value != DBNull.Value)
+                    if (prevCurCell.Value != null && !Convert.IsDBNull(prevCurCell.Value))
                     {
                         string accId = prevRow.Cells["Acc_ID"].Value.ToString().Trim();
                         int curId = Convert.ToInt32(prevCurCell.Value);
@@ -962,13 +956,13 @@ namespace AlRowad_ERP.Forms
                         }
                         else
                         {
-                            currCurCell.Value = DBNull.Value;
+                            currCurCell.Value = null;
                             currRow.Cells["Exchange_Rate"].Value = "0.0000";
                         }
                     }
                     else
                     {
-                        currCurCell.Value = DBNull.Value;
+                        currCurCell.Value = null;
                         currRow.Cells["Exchange_Rate"].Value = "0.0000";
                     }
                 }
@@ -1100,26 +1094,6 @@ namespace AlRowad_ERP.Forms
             }
         }
 
-        private DataTable PrepareJournalDataTable(CashVoucherHeader voucher)
-        {
-            DataTable dt = new DataTable();
-            dt.Columns.Add("Acc_ID", typeof(string));
-            dt.Columns.Add("Debit", typeof(decimal));
-            dt.Columns.Add("Credit", typeof(decimal));
-            dt.Columns.Add("Cur_ID", typeof(int));
-            dt.Columns.Add("Exchange_Rate", typeof(decimal));
-            dt.Columns.Add("Foreign_Debit", typeof(decimal));
-            dt.Columns.Add("Foreign_Credit", typeof(decimal));
-
-            // 🌟 سند الصرف: الصندوق/البنك دائن، وحسابات التفاصيل مدينة
-            dt.Rows.Add(voucher.BoxAccID, 0m, voucher.Amount, voucher.CurID, voucher.ExchangeRate, 0m, voucher.AmountForeign);
-
-            foreach (var det in voucher.Details)
-                dt.Rows.Add(det.AccID, det.AmountDebit, 0m, det.CurrencyID, det.ExchangeRate, det.AmountForeign, 0m);
-
-            return dt;
-        }
-
         protected override async Task<bool> ExecuteSaveToDatabaseAsync(SqlTransaction trans)
         {
             this.Validate();
@@ -1217,7 +1191,7 @@ namespace AlRowad_ERP.Forms
                         return false;
                     }
 
-                    if (row.Cells["Cur_ID"].Value == null || row.Cells["Cur_ID"].Value == DBNull.Value)
+                    if (row.Cells["Cur_ID"].Value == null || Convert.IsDBNull(row.Cells["Cur_ID"].Value))
                     {
                         MessageBox.Show($"يرجى اختيار عملة صالحة للحساب [{row.Cells["Acc_Name"].Value}] قبل الحفظ.", "منع الحفظ", MessageBoxButtons.OK, MessageBoxIcon.Stop);
                         return false;
@@ -1343,9 +1317,9 @@ namespace AlRowad_ERP.Forms
                 voucher.VoucherID = savedVoucherId;
 
                 string journalDesc = VoucherRepository.BuildJournalDescription(PaymentDocTypeTitle, voucher.Notes);
-                DataTable dtJournal = PrepareJournalDataTable(voucher);
                 var (isSuccess, entryError) = await JournalEngine.PostEntryAsync(
-                    voucher.VoucherDate, journalDesc, voucher.VoucherNo, voucher.DocTypeID, dtJournal, trans);
+                    voucher.VoucherDate, journalDesc, voucher.VoucherNo, voucher.DocTypeID,
+                    VoucherRepository.BuildVoucherJournalDataTable(voucher, isPayment: true), trans);
 
                 if (!isSuccess) throw new Exception(entryError);
 
@@ -1538,12 +1512,12 @@ namespace AlRowad_ERP.Forms
                     rowG.Cells["Acc_Name"].Value = det.AccName;
                     rowG.Cells["Amount_Debit"].Value = det.AmountDebit.ToString("F2");
 
-                    DataTable dtAllowedCur = await Task.Run(() => CurrencyHelper.GetAllowedCurrenciesForAccount(det.AccID, det.CurrencyID));
+                    List<CurrencyOptionDto> allowedCurrencies = await Task.Run(() => CurrencyHelper.GetAllowedCurrencyOptionsForAccount(det.AccID, det.CurrencyID));
                     if (rowG.Cells["Cur_ID"] is DataGridViewComboBoxCell comboCell)
                     {
-                        comboCell.DataSource = dtAllowedCur;
-                        comboCell.DisplayMember = "Cur_Name";
-                        comboCell.ValueMember = "Cur_ID";
+                        comboCell.DataSource = allowedCurrencies;
+                        comboCell.DisplayMember = nameof(CurrencyOptionDto.Cur_Name);
+                        comboCell.ValueMember = nameof(CurrencyOptionDto.Cur_ID);
                         comboCell.Value = det.CurrencyID;
                     }
 

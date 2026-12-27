@@ -1,4 +1,6 @@
+using AlRowad_ERP.Models;
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Windows.Forms;
@@ -153,6 +155,23 @@ namespace AlRowad_ERP.Core
                 }
             };
             return DatabaseHelper.ExecuteQuery(query, pars);
+        }
+
+        public static List<CurrencyOptionDto> GetAllowedCurrencyOptionsForAccount(string accId, int? includeHistoricalCurId = null)
+        {
+            DataTable dt = GetAllowedCurrenciesForAccount(accId, includeHistoricalCurId);
+            var list = new List<CurrencyOptionDto>();
+            if (dt == null || dt.Rows.Count == 0) return list;
+
+            foreach (DataRow row in dt.Rows)
+            {
+                list.Add(new CurrencyOptionDto
+                {
+                    Cur_ID = row["Cur_ID"] != DBNull.Value ? Convert.ToInt32(row["Cur_ID"]) : 0,
+                    Cur_Name = row["Cur_Name"] != DBNull.Value ? row["Cur_Name"].ToString() : string.Empty
+                });
+            }
+            return list;
         }
 
         public static void PostToLedger(string accID, decimal debit, decimal credit, int curID, decimal rate, string notes, int docTypeId, string sourceDocNo, SqlTransaction trans)

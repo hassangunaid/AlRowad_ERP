@@ -559,6 +559,116 @@ namespace AlRowad_ERP.Data
                 ? "SELECT Acc_ID, Acc_Name FROM Accounts WHERE Acc_Type = 2"
                 : "SELECT Acc_ID, Acc_Name FROM Accounts WHERE Acc_Type = 1";
         }
+
+        public static async Task<List<CurrencyOptionDto>> GetAllCurrencyOptionsAsync()
+        {
+            DataTable dt = await GetAllCurrenciesLookupAsync();
+            var list = new List<CurrencyOptionDto>();
+            if (dt == null || dt.Rows.Count == 0) return list;
+
+            foreach (DataRow row in dt.Rows)
+            {
+                list.Add(new CurrencyOptionDto
+                {
+                    Cur_ID = row["Cur_ID"] != DBNull.Value ? Convert.ToInt32(row["Cur_ID"]) : 0,
+                    Cur_Name = row["Cur_Name"] != DBNull.Value ? row["Cur_Name"].ToString() : string.Empty
+                });
+            }
+            return list;
+        }
+
+        public static async Task<List<CurrencyOptionDto>> GetAccountAllowedCurrencyOptionsAsync(string accId, int? historicalCurId = null)
+        {
+            DataTable dt = await GetAccountAllowedCurrenciesAsync(accId, historicalCurId);
+            var list = new List<CurrencyOptionDto>();
+            if (dt == null || dt.Rows.Count == 0) return list;
+
+            foreach (DataRow row in dt.Rows)
+            {
+                list.Add(new CurrencyOptionDto
+                {
+                    Cur_ID = row["Cur_ID"] != DBNull.Value ? Convert.ToInt32(row["Cur_ID"]) : 0,
+                    Cur_Name = row["Cur_Name"] != DBNull.Value ? row["Cur_Name"].ToString() : string.Empty,
+                    Is_Default = dt.Columns.Contains("Is_Default") && row["Is_Default"] != DBNull.Value && Convert.ToBoolean(row["Is_Default"])
+                });
+            }
+            return list;
+        }
+
+        public static async Task<List<CurrencyOptionDto>> GetAccountCurrenciesDetailOptionsAsync(string accId)
+        {
+            DataTable dt = await GetAccountCurrenciesDetailAsync(accId);
+            var list = new List<CurrencyOptionDto>();
+            if (dt == null || dt.Rows.Count == 0) return list;
+
+            foreach (DataRow row in dt.Rows)
+            {
+                list.Add(new CurrencyOptionDto
+                {
+                    Cur_ID = row["Cur_ID"] != DBNull.Value ? Convert.ToInt32(row["Cur_ID"]) : 0,
+                    Cur_Name = row["Cur_Name"] != DBNull.Value ? row["Cur_Name"].ToString() : string.Empty,
+                    Is_Default = dt.Columns.Contains("Is_Default") && row["Is_Default"] != DBNull.Value && Convert.ToBoolean(row["Is_Default"])
+                });
+            }
+            return list;
+        }
+
+        public static async Task<AccountLookupDto> GetAccountLookupDtoByIdAsync(string accId)
+        {
+            DataTable dt = await GetAccountLookupByIdAsync(accId);
+            if (dt == null || dt.Rows.Count == 0) return null;
+
+            DataRow row = dt.Rows[0];
+            return new AccountLookupDto
+            {
+                Acc_ID = row["Acc_ID"] != DBNull.Value ? row["Acc_ID"].ToString().Trim() : string.Empty,
+                Acc_Full_Name = row["Acc_Name"] != DBNull.Value ? row["Acc_Name"].ToString() : string.Empty
+            };
+        }
+
+        public static async Task<List<AccountTreeNodeDto>> GetCashOrBankAccountDtosAsync(bool isBank)
+        {
+            DataTable dt = await GetCashOrBankAccountsAsync(isBank);
+            var list = new List<AccountTreeNodeDto>();
+            if (dt == null || dt.Rows.Count == 0) return list;
+
+            foreach (DataRow row in dt.Rows)
+            {
+                list.Add(new AccountTreeNodeDto
+                {
+                    AccId = row["Acc_ID"] != DBNull.Value ? row["Acc_ID"].ToString().Trim() : string.Empty,
+                    AccName = row["Acc_Name"] != DBNull.Value ? row["Acc_Name"].ToString() : string.Empty
+                });
+            }
+            return list;
+        }
+
+        public static DataTable BuildVoucherJournalDataTable(CashVoucherHeader voucher, bool isPayment)
+        {
+            DataTable dt = new DataTable();
+            dt.Columns.Add("Acc_ID", typeof(string));
+            dt.Columns.Add("Debit", typeof(decimal));
+            dt.Columns.Add("Credit", typeof(decimal));
+            dt.Columns.Add("Cur_ID", typeof(int));
+            dt.Columns.Add("Exchange_Rate", typeof(decimal));
+            dt.Columns.Add("Foreign_Debit", typeof(decimal));
+            dt.Columns.Add("Foreign_Credit", typeof(decimal));
+
+            if (isPayment)
+            {
+                dt.Rows.Add(voucher.BoxAccID, 0m, voucher.Amount, voucher.CurID, voucher.ExchangeRate, 0m, voucher.AmountForeign);
+                foreach (var det in voucher.Details)
+                    dt.Rows.Add(det.AccID, det.AmountDebit, 0m, det.CurrencyID, det.ExchangeRate, det.AmountForeign, 0m);
+            }
+            else
+            {
+                dt.Rows.Add(voucher.BoxAccID, voucher.Amount, 0m, voucher.CurID, voucher.ExchangeRate, voucher.AmountForeign, 0m);
+                foreach (var det in voucher.Details)
+                    dt.Rows.Add(det.AccID, 0m, det.AmountCredit, det.CurrencyID, det.ExchangeRate, 0m, det.AmountForeign);
+            }
+
+            return dt;
+        }
         #endregion
     }
 }
