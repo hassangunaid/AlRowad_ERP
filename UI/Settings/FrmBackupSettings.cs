@@ -1,16 +1,16 @@
 using System;
-using System.Data;
+using System.Collections.Generic;
 using System.Data.SqlClient;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
+using AlRowad_ERP.Core.Helpers;
+using AlRowad_ERP.Core.Security;
 using AlRowad_ERP.Data;
 using AlRowad_ERP.Infrastructure.Services;
 using AlRowad_ERP.UI.Base;
-
-using AlRowad_ERP.Core.Security;
 
 namespace AlRowad_ERP.UI.Forms.Settings
 {
@@ -18,6 +18,9 @@ namespace AlRowad_ERP.UI.Forms.Settings
     public partial class FrmBackupSettings : BaseEntryForm
     {
         private int _currentSettingId = 0;
+        private string _selectedBackupFilePath = string.Empty;
+        private string _lastTestDatabaseName = string.Empty;
+        private List<BackupFileInfoDto> _backupFiles = new List<BackupFileInfoDto>();
 
         public FrmBackupSettings()
         {
@@ -31,6 +34,7 @@ namespace AlRowad_ERP.UI.Forms.Settings
             base.OnLoad(e);
             // الفئة الأم BaseEntryForm اكتشفت settingsToolBar وربطت أحداثه تلقائياً
             await LoadConfigurationAsync();
+            RefreshBackupFilesList();
         }
 
         #region تجاوزات BaseEntryForm السيادية وفق الدستور
@@ -132,11 +136,21 @@ namespace AlRowad_ERP.UI.Forms.Settings
 
             // زر النسخ المباشر متاح في وضع التصفح فقط
             btnBackupNow.Enabled = isReadOnly;
+
+            // أدوات تبويب فحص واختبار الاستعادة متاحة في وضع التصفح (وتحذف/تستعيد للمدير فقط)
+            bool isAdmin = UserSession.IsSuperAdmin || UserSession.UserId <= 0;
+            btnRefreshBackups.Enabled = isReadOnly;
+            btnBrowseBackupFile.Enabled = isReadOnly;
+            btnVerifyBackup.Enabled = isReadOnly && !string.IsNullOrWhiteSpace(_selectedBackupFilePath);
+            btnTestRestore.Enabled = isReadOnly && isAdmin && !string.IsNullOrWhiteSpace(_selectedBackupFilePath);
+            btnDropTestDb.Enabled = isReadOnly && isAdmin;
+            dgvBackups.Enabled = true;
+            txtRestoreLog.ReadOnly = true;
         }
 
         #endregion
 
-        #region العمليات والتحميل
+        #region العمليات والتحميل (تبويب الإعدادات)
 
         private async Task LoadConfigurationAsync()
         {
@@ -173,6 +187,8 @@ namespace AlRowad_ERP.UI.Forms.Settings
 
                     ChangeFormMode(FormMode.New);
                 }
+
+                RefreshBackupFilesList();
             }
             catch (Exception ex)
             {
@@ -263,6 +279,7 @@ namespace AlRowad_ERP.UI.Forms.Settings
                     }
 
                     lblLastBackup.Text = $"آخر عملية نسخ: {DateTime.Now:yyyy-MM-dd HH:mm}";
+                    RefreshBackupFilesList();
 
                     if (!result.CloudSyncRequested)
                     {
@@ -299,6 +316,256 @@ namespace AlRowad_ERP.UI.Forms.Settings
             {
                 HideLoading();
                 btnBackupNow.Enabled = true;
+            }
+        }
+
+        #endregion
+
+        #region تبويب فحص واختبار الاستعادة الآمن
+
+        private void RefreshBackupFilesList()
+        {
+            _backupFiles = BackupEngine.ListBackupFiles(
+                txt_BackupPath.Text.Trim(),
+                chkCloudBackup.Checked ? txt_CloudPath.Text.Trim() : string.Empty);
+
+            dgvBackups.DataSource = null;
+            dgvBackups.DataSource = _backupFiles;
+
+            if (_backupFiles.Count > 0)
+            {
+                SetSelectedBackupFile(_backupFiles[0].FullPath);
+            }
+            else if (!string.IsNullOrWhiteSpace(_selectedBackupFilePath) && File.Exists(_selectedBackupFilePath))
+            {
+                SetSelectedBackupFile(_selectedBackupFilePath);
+            }
+            else
+            {
+                SetSelectedBackupFile(string.Empty);
+            }
+
+            UpdateRestoreButtonsState();
+        }
+
+        private void SetSelectedBackupFile(string fullPath)
+        {
+            _selectedBackupFilePath = fullPath ?? string.Empty;
+            lblSelectedBackup.Text = string.IsNullOrWhiteSpace(_selectedBackupFilePath)
+                ? "الملف المختار: — (لم يتم العثور على ملفات .bak؛ استخدم «اختيار ملف .bak آخر...»)"
+                : $"الملف المختار: {_selectedBackupFilePath}";
+            UpdateRestoreButtonsState();
+        }
+
+        private void UpdateRestoreButtonsState()
+        {
+            bool browsing = CurrentMode != FormMode.Edit && CurrentMode != FormMode.New;
+            bool isAdmin = UserSession.IsSuperAdmin || UserSession.UserId <= 0;
+            bool hasFile = !string.IsNullOrWhiteSpace(_selectedBackupFilePath);
+
+            btnRefreshBackups.Enabled = browsing;
+            btnBrowseBackupFile.Enabled = browsing;
+            btnVerifyBackup.Enabled = browsing && hasFile;
+            btnTestRestore.Enabled = browsing && isAdmin && hasFile;
+            btnDropTestDb.Enabled = browsing && isAdmin;
+        }
+
+        private void SetRestoreActionsBusy(bool busy)
+        {
+            btnRefreshBackups.Enabled = !busy;
+            btnBrowseBackupFile.Enabled = !busy;
+            btnVerifyBackup.Enabled = !busy;
+            btnTestRestore.Enabled = !busy;
+            btnDropTestDb.Enabled = !busy;
+            btnBackupNow.Enabled = !busy;
+
+            if (!busy)
+                UpdateRestoreButtonsState();
+        }
+
+        private void AppendRestoreLog(string message)
+        {
+            if (txtRestoreLog == null || txtRestoreLog.IsDisposed) return;
+            string entry = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}{Environment.NewLine}{new string('-', 70)}{Environment.NewLine}";
+            txtRestoreLog.AppendText(entry);
+        }
+
+        private void DgvBackups_SelectionChanged(object sender, EventArgs e)
+        {
+            if (dgvBackups.CurrentRow?.DataBoundItem is BackupFileInfoDto info)
+            {
+                SetSelectedBackupFile(info.FullPath);
+            }
+        }
+
+        private void BtnRefreshBackups_Click(object sender, EventArgs e)
+        {
+            RefreshBackupFilesList();
+            AppendRestoreLog($"تم تحديث قائمة النسخ الاحتياطية. العدد المتاح: {_backupFiles.Count}.");
+        }
+
+        private void BtnBrowseBackupFile_Click(object sender, EventArgs e)
+        {
+            using (var ofd = new OpenFileDialog())
+            {
+                ofd.Title = "اختر ملف نسخة احتياطية (*.bak)";
+                ofd.Filter = "ملفات النسخ الاحتياطي (*.bak)|*.bak|كل الملفات (*.*)|*.*";
+                if (Directory.Exists(txt_BackupPath.Text.Trim()))
+                    ofd.InitialDirectory = txt_BackupPath.Text.Trim();
+
+                if (ofd.ShowDialog() == DialogResult.OK)
+                {
+                    SetSelectedBackupFile(ofd.FileName);
+                    AppendRestoreLog($"تم تحديد ملف خارجي: {ofd.FileName}");
+                }
+            }
+        }
+
+        private async void BtnVerifyBackup_Click(object sender, EventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(_selectedBackupFilePath))
+            {
+                MessageBox.Show("يرجى اختيار ملف نسخة احتياطية (.bak) أولاً.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                ShowLoading();
+                SetRestoreActionsBusy(true);
+
+                var result = await BackupEngine.VerifyBackupFileAsync(
+                    DatabaseHelper.GetCurrentConnectionString(),
+                    _selectedBackupFilePath);
+
+                AppendRestoreLog(result.Message);
+                MessageBox.Show(
+                    result.Message,
+                    result.IsValid ? "نجاح فحص النسخة" : "فشل فحص النسخة",
+                    MessageBoxButtons.OK,
+                    result.IsValid ? MessageBoxIcon.Information : MessageBoxIcon.Error);
+            }
+            catch (Exception ex)
+            {
+                var info = ErrorCatalog.Resolve(ex, "BackupRestore.Verify");
+                DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "BackupRestore.Verify");
+                AppendRestoreLog($"خطأ أثناء الفحص [{info.ErrorCode}]: {ex.Message}");
+                MessageBox.Show(ErrorCatalog.FormatUserMessage(info), "خطأ فحص النسخة", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                HideLoading();
+                SetRestoreActionsBusy(false);
+            }
+        }
+
+        private async void BtnTestRestore_Click(object sender, EventArgs e)
+        {
+            if (UserSession.UserId > 0 && !UserSession.IsSuperAdmin)
+            {
+                MessageBox.Show("اختبار الاستعادة متاح لمدير النظام الكامل فقط.", "صلاحية مقيّدة", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_selectedBackupFilePath))
+            {
+                MessageBox.Show("يرجى اختيار ملف نسخة احتياطية (.bak) أولاً.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            string connStr = DatabaseHelper.GetCurrentConnectionString();
+            string activeDb = new SqlConnectionStringBuilder(connStr).InitialCatalog;
+            string testDbName = BackupEngine.GetDefaultTestDatabaseName(activeDb);
+
+            var confirm = MessageBox.Show(
+                $"سيتم اختبار استعادة الملف المحدد إلى قاعدة بيانات تجريبية مستقلة:\n\n" +
+                $"• الملف: {Path.GetFileName(_selectedBackupFilePath)}\n" +
+                $"• قاعدة الاختبار: {testDbName}\n\n" +
+                $"✅ لن تتأثر قاعدة البيانات النشطة ({activeDb}) إطلاقاً.\nهل تريد المتابعة؟",
+                "تأكيد اختبار الاستعادة الآمن",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (confirm != DialogResult.Yes)
+                return;
+
+            try
+            {
+                ShowLoading();
+                SetRestoreActionsBusy(true);
+
+                var result = await BackupEngine.TestRestoreToTempDatabaseAsync(
+                    connStr,
+                    _selectedBackupFilePath,
+                    testDbName);
+
+                _lastTestDatabaseName = result.Succeeded ? result.TargetDatabaseName : _lastTestDatabaseName;
+                AppendRestoreLog(result.Message);
+
+                MessageBox.Show(
+                    result.Message,
+                    result.Succeeded ? "نجاح اختبار الاستعادة" : "فشل اختبار الاستعادة",
+                    MessageBoxButtons.OK,
+                    result.Succeeded ? MessageBoxIcon.Information : MessageBoxIcon.Error);
+            }
+            catch (Exception ex)
+            {
+                var info = ErrorCatalog.Resolve(ex, "BackupRestore.TestRestore");
+                DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "BackupRestore.TestRestore");
+                AppendRestoreLog($"خطأ أثناء اختبار الاستعادة [{info.ErrorCode}]: {ex.Message}");
+                MessageBox.Show(ErrorCatalog.FormatUserMessage(info), "خطأ اختبار الاستعادة", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                HideLoading();
+                SetRestoreActionsBusy(false);
+            }
+        }
+
+        private async void BtnDropTestDb_Click(object sender, EventArgs e)
+        {
+            if (UserSession.UserId > 0 && !UserSession.IsSuperAdmin)
+            {
+                MessageBox.Show("حذف قاعدة الاختبار متاح لمدير النظام الكامل فقط.", "صلاحية مقيّدة", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            string connStr = DatabaseHelper.GetCurrentConnectionString();
+            string activeDb = new SqlConnectionStringBuilder(connStr).InitialCatalog;
+            string targetDb = !string.IsNullOrWhiteSpace(_lastTestDatabaseName)
+                ? _lastTestDatabaseName
+                : BackupEngine.GetDefaultTestDatabaseName(activeDb);
+
+            var confirm = MessageBox.Show(
+                $"هل تريد حذف قاعدة الاختبار المؤقتة التالية فقط لتوفير المساحة؟\n\n{targetDb}\n\n" +
+                $"✅ القاعدة النشطة ({activeDb}) محمية ولا يمكن حذفها من هذه الشاشة.",
+                "تأكيد حذف قاعدة الاختبار",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning);
+
+            if (confirm != DialogResult.Yes)
+                return;
+
+            try
+            {
+                ShowLoading();
+                SetRestoreActionsBusy(true);
+
+                string msg = await BackupEngine.DropTestDatabaseAsync(connStr, targetDb);
+                AppendRestoreLog(msg);
+                MessageBox.Show(msg, "تنظيف قاعدة الاختبار", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                var info = ErrorCatalog.Resolve(ex, "BackupRestore.DropTestDb");
+                DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "BackupRestore.DropTestDb");
+                AppendRestoreLog($"خطأ أثناء الحذف [{info.ErrorCode}]: {ex.Message}");
+                MessageBox.Show(ErrorCatalog.FormatUserMessage(info), "خطأ حذف قاعدة الاختبار", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                HideLoading();
+                SetRestoreActionsBusy(false);
             }
         }
 
