@@ -1,11 +1,11 @@
-<#
+﻿<#
 .SYNOPSIS
-    توليد بصمة PBKDF2-HMAC-SHA256 لكلمة سر الشركة المصنّعة الخاصة بالاستعادة الفعلية.
+    توليد بصمة PBKDF2-HMAC-SHA256 لكلمة سر الشركة المصنّعة / وحدة الصيانة الفنية.
 .DESCRIPTION
     يشغَّل هذا السكربت محلياً لدى الشركة المصنّعة فقط.
     لا تُخزَّن كلمة السر النصية داخل الكود أو Git — تُنسخ فقط البصمة الناتجة إلى App.config / AlRowad_ERP.exe.config.
 .EXAMPLE
-    .\Scripts\Generate_VendorRestorePasswordHash.ps1
+    powershell -ExecutionPolicy Bypass -File .\Scripts\Generate_VendorRestorePasswordHash.ps1
 #>
 [CmdletBinding()]
 param(
@@ -15,11 +15,11 @@ param(
 $ErrorActionPreference = "Stop"
 
 if ($Iterations -lt 10000) {
-    throw "عدد التكرارات يجب أن لا يقل عن 10000."
+    throw "Iterations must be at least 10000."
 }
 
-$securePwd = Read-Host -Prompt "أدخل كلمة سر الشركة المصنّعة للاستعادة الفعلية" -AsSecureString
-$secureConfirm = Read-Host -Prompt "أعد إدخال كلمة السر للتأكيد" -AsSecureString
+$securePwd = Read-Host -Prompt "Enter vendor maintenance password" -AsSecureString
+$secureConfirm = Read-Host -Prompt "Confirm vendor maintenance password" -AsSecureString
 
 $bstr1 = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePwd)
 $bstr2 = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureConfirm)
@@ -29,10 +29,10 @@ try {
     $pwd2 = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr2)
 
     if ([string]::IsNullOrEmpty($pwd1)) {
-        throw "كلمة السر لا يمكن أن تكون فارغة."
+        throw "Password cannot be empty."
     }
     if ($pwd1 -cne $pwd2) {
-        throw "كلمتا السر غير متطابقتين."
+        throw "Passwords do not match."
     }
 
     $salt = New-Object byte[] 16
@@ -59,11 +59,11 @@ try {
     $result = "PBKDF2`$$Iterations`$" + [Convert]::ToBase64String($salt) + "`$" + [Convert]::ToBase64String($hash)
 
     Write-Host ""
-    Write-Host "تم توليد البصمة بنجاح! ضع السطر التالي داخل قسم <appSettings> في AlRowad_ERP.exe.config:" -ForegroundColor Green
+    Write-Host "Hash generated! Paste this line inside <appSettings> in App.config / AlRowad_ERP.exe.config:" -ForegroundColor Green
     Write-Host ""
     Write-Host ('<add key="VendorRestorePasswordHash" value="' + $result + '" />') -ForegroundColor Cyan
     Write-Host ""
-    Write-Host "تنبيه: احتفظ بكلمة السر الأصلية سراً لدى الشركة المصنّعة ولا ترفعها أبداً إلى Git." -ForegroundColor Yellow
+    Write-Host "Security note: Keep the original password secret and never commit it to Git." -ForegroundColor Yellow
 }
 finally {
     if ($bstr1 -ne [IntPtr]::Zero) { [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr1) }
