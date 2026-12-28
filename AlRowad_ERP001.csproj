@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -383,6 +383,7 @@
     <Compile Include="Core\Engines\JournalEngine.cs" />
     <Compile Include="Core\Security\FormMonitor.cs" />
     <Compile Include="Core\Security\PasswordHasher.cs" />
+    <Compile Include="Core\Security\VendorRestoreGuard.cs" />
     <Compile Include="Core\Helpers\CurrencyHelper.cs" />
     <Compile Include="Core\DatabaseHelper.cs" />
     <Compile Include="Data\AccountRepository.cs" />
@@ -514,6 +515,12 @@
     </Compile>
     <Compile Include="UI\Settings\FrmBackupSettings.Designer.cs">
       <DependentUpon>FrmBackupSettings.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Settings\Frm_VendorRestoreConfirm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Settings\Frm_VendorRestoreConfirm.Designer.cs">
+      <DependentUpon>Frm_VendorRestoreConfirm.cs</DependentUpon>
     </Compile>
     <Compile Include="UI\SystemSettings\Frm_ThemeManager.cs">
       <SubType>Form</SubType>
@@ -705,6 +712,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Settings\FrmBackupSettings.resx">
       <DependentUpon>FrmBackupSettings.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\Settings\Frm_VendorRestoreConfirm.resx">
+      <DependentUpon>Frm_VendorRestoreConfirm.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Settings\Frm_Users.resx">
       <DependentUpon>Frm_Users.cs</DependentUpon>

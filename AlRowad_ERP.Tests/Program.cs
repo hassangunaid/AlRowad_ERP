@@ -75,6 +75,14 @@ namespace AlRowad_ERP.Tests
                 ("QuickNav: FilterByPermission blocks unauthorized and dev/internal forms", TestQuickNavPermissionAndBlockedFilter),
                 ("QuickNav: GetModuleOptions returns distinct sorted Arabic modules with All", TestQuickNavModuleOptions),
                 ("QuickNav: FilterScreens filters by module and Arabic/English search text", TestQuickNavSearchAndModuleFilter),
+
+                // VendorRestoreGuard tests
+                ("VendorRestoreGuard: IsValidPbkdf2Hash accepts valid PBKDF2 and rejects plaintext/malformed", TestVendorHashValidation),
+                ("VendorRestoreGuard: Unconfigured hash fails closed", TestVendorUnconfiguredFailsClosed),
+                ("VendorRestoreGuard: Active lockout blocks even valid credentials", TestVendorLockoutBlocks),
+                ("VendorRestoreGuard: Wrong or mismatched DB name rejected without incrementing password failures", TestVendorWrongDbName),
+                ("VendorRestoreGuard: Empty or wrong password decrements attempts and locks on 3rd failure", TestVendorWrongPasswordAndLockoutMessage),
+                ("VendorRestoreGuard: Exact DB name (case-insensitive) and valid password succeed", TestVendorValidConfirmation),
             };
 
             foreach (var (name, body) in tests)
@@ -536,6 +544,93 @@ namespace AlRowad_ERP.Tests
 
             var byCodeSearch = QuickScreenNavigationService.FilterScreens(screens, "إدارة المبيعات", "cust");
             AssertEqual(1, byCodeSearch.Count, "Case-insensitive code search should return Customers");
+        }
+
+        #endregion
+
+        #region VendorRestoreGuard Tests
+
+        private static void TestVendorHashValidation()
+        {
+            string validHash = PasswordHasher.HashPassword("Vendor#2026!");
+            AssertTrue(VendorRestoreGuard.IsValidPbkdf2Hash(validHash), "Valid PBKDF2 hash must pass");
+            AssertFalse(VendorRestoreGuard.IsValidPbkdf2Hash(""), "Empty string must fail");
+            AssertFalse(VendorRestoreGuard.IsValidPbkdf2Hash("plaintext123"), "Plaintext must fail");
+            AssertFalse(VendorRestoreGuard.IsValidPbkdf2Hash("PBKDF2$100$AAAA$BBBB"), "Too few iterations must fail");
+            AssertFalse(VendorRestoreGuard.IsValidPbkdf2Hash("PBKDF2$100000$notbase64$bad"), "Invalid base64 must fail");
+            AssertFalse(VendorRestoreGuard.IsValidPbkdf2Hash("PBKDF2$100000$AAAA"), "Wrong segment count must fail");
+        }
+
+        private static void TestVendorUnconfiguredFailsClosed()
+        {
+            bool ok = VendorRestoreGuard.ValidateConfirmation(
+                "AlRowad_ERP_Dev", "AlRowad_ERP_Dev", "anything", "", 0, null, DateTime.UtcNow,
+                out bool pwFailed, out string msg);
+            AssertFalse(ok, "Unconfigured hash must fail closed");
+            AssertFalse(pwFailed, "Should not count as password failure when unconfigured");
+            AssertTrue(msg.Contains("VendorRestorePasswordHash"), "Error should mention config key");
+        }
+
+        private static void TestVendorLockoutBlocks()
+        {
+            string validHash = PasswordHasher.HashPassword("Vendor#2026!");
+            DateTime now = DateTime.UtcNow;
+            DateTime lockoutUntil = now.AddSeconds(45);
+
+            bool ok = VendorRestoreGuard.ValidateConfirmation(
+                "AlRowad_ERP_Dev", "AlRowad_ERP_Dev", "Vendor#2026!", validHash, 0, lockoutUntil, now,
+                out bool pwFailed, out string msg);
+            AssertFalse(ok, "Active lockout must block even correct password");
+            AssertFalse(pwFailed, "Lockout rejection should not increment failure counter");
+            AssertTrue(msg.Contains("45"), "Message should include remaining seconds");
+        }
+
+        private static void TestVendorWrongDbName()
+        {
+            string validHash = PasswordHasher.HashPassword("Vendor#2026!");
+            bool ok = VendorRestoreGuard.ValidateConfirmation(
+                "WrongDb", "AlRowad_ERP_Dev", "Vendor#2026!", validHash, 0, null, DateTime.UtcNow,
+                out bool pwFailed, out string msg);
+            AssertFalse(ok, "Mismatched DB name must be rejected");
+            AssertFalse(pwFailed, "DB name mismatch should not count as password failure");
+            AssertTrue(msg.Contains("AlRowad_ERP_Dev"), "Message should show expected DB name");
+        }
+
+        private static void TestVendorWrongPasswordAndLockoutMessage()
+        {
+            string validHash = PasswordHasher.HashPassword("Vendor#2026!");
+            DateTime now = DateTime.UtcNow;
+
+            bool emptyOk = VendorRestoreGuard.ValidateConfirmation(
+                "AlRowad_ERP_Dev", "AlRowad_ERP_Dev", "", validHash, 0, null, now,
+                out bool emptyPwFailed, out _);
+            AssertFalse(emptyOk, "Empty password must fail");
+            AssertFalse(emptyPwFailed, "Empty password should not increment lockout counter");
+
+            bool attempt1 = VendorRestoreGuard.ValidateConfirmation(
+                "AlRowad_ERP_Dev", "AlRowad_ERP_Dev", "wrong1", validHash, 0, null, now,
+                out bool failed1, out string msg1);
+            AssertFalse(attempt1, "Wrong password #1 must fail");
+            AssertTrue(failed1, "Wrong password must set passwordFailed=true");
+            AssertTrue(msg1.Contains("2"), "Should show 2 remaining attempts");
+
+            bool attempt3 = VendorRestoreGuard.ValidateConfirmation(
+                "AlRowad_ERP_Dev", "AlRowad_ERP_Dev", "wrong3", validHash, 2, null, now,
+                out bool failed3, out string msg3);
+            AssertFalse(attempt3, "Wrong password #3 must fail");
+            AssertTrue(failed3, "Wrong password #3 must set passwordFailed=true");
+            AssertTrue(msg3.Contains("قفل"), "Should announce temporary lockout on 3rd failure");
+        }
+
+        private static void TestVendorValidConfirmation()
+        {
+            string validHash = PasswordHasher.HashPassword("Vendor#2026!");
+            bool ok = VendorRestoreGuard.ValidateConfirmation(
+                "  alrowad_erp_dev  ", "AlRowad_ERP_Dev", "Vendor#2026!", validHash, 1, null, DateTime.UtcNow,
+                out bool pwFailed, out string msg);
+            AssertTrue(ok, "Exact DB name (case-insensitive, trimmed) + valid password must succeed");
+            AssertFalse(pwFailed, "passwordFailed must be false on success");
+            AssertEqual(string.Empty, msg, "Error message must be empty on success");
         }
 
         #endregion

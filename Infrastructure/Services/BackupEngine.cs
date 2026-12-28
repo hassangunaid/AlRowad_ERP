@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -54,6 +55,7 @@ namespace AlRowad_ERP.Infrastructure.Services
         public int? UserCount { get; set; }
         public string DataFilePath { get; set; } = string.Empty;
         public string LogFilePath { get; set; } = string.Empty;
+        public string SafetyBackupPath { get; set; } = string.Empty;
         public string Message { get; set; } = string.Empty;
     }
 
@@ -754,6 +756,315 @@ namespace AlRowad_ERP.Infrastructure.Services
 
                 return $"✅ تم حذف قاعدة الاختبار المؤقتة ({testDbName}) بنجاح وتحرير المساحة.";
             }
+        }
+
+        private static readonly HashSet<string> SystemDatabaseNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "master",
+            "model",
+            "msdb",
+            "tempdb"
+        };
+
+        /// <summary>
+        /// استعادة طارئة محمية فوق قاعدة البيانات النشطة:
+        /// 1) يتحقق من تطابق اسم القاعدة المستهدفة ورفض قواعد النظام.
+        /// 2) يفحص ملف النسخة الاحتياطية أولاً (VERIFYONLY WITH CHECKSUM).
+        /// 3) ينشئ نسخة أمان إلزامية قبل الاستبدال ويتحقق من سلامتها، ويلغي العملية إذا فشلت.
+        /// 4) ينقل ملفات البيانات والسجل إلى مسارات القاعدة الحالية الفعلية.
+        /// 5) ينفذ الاستعادة مع إجبار إعادة القاعدة إلى وضع MULTI_USER داخل finally.
+        /// </summary>
+        public static async Task<RestoreExecutionResult> RestoreDatabaseWithReplaceAsync(
+            string connectionString,
+            string backupFilePath,
+            string expectedActiveDbName,
+            string safetyBackupDirectory = null)
+        {
+            if (string.IsNullOrWhiteSpace(connectionString))
+                throw new ArgumentException("سلسلة الاتصال بقاعدة البيانات غير صالحة.", nameof(connectionString));
+
+            if (string.IsNullOrWhiteSpace(backupFilePath) || !File.Exists(backupFilePath))
+            {
+                return new RestoreExecutionResult
+                {
+                    Succeeded = false,
+                    Message = $"ملف النسخة الاحتياطية غير موجود:\n{backupFilePath}"
+                };
+            }
+
+            string activeDb = (new SqlConnectionStringBuilder(connectionString).InitialCatalog ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(activeDb) || SystemDatabaseNames.Contains(activeDb))
+            {
+                throw new InvalidOperationException(
+                    $"تم إيقاف العملية لحماية الخادم: اسم قاعدة البيانات المستهدفة ({activeDb}) غير مسموح به.");
+            }
+
+            if (string.IsNullOrWhiteSpace(expectedActiveDbName) ||
+                !string.Equals(activeDb, expectedActiveDbName.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    $"تم إيقاف العملية: اسم قاعدة البيانات النشطة ({activeDb}) لا يطابق الاسم المؤكد ({expectedActiveDbName}).");
+            }
+
+            string fullPath = Path.GetFullPath(backupFilePath);
+            string quotedActiveDb = DatabaseHelper.QuoteIdentifier(activeDb);
+
+            // 1. فحص سلامة ملف .bak المختار قبل أي تعديل
+            await VerifyBackupFileAsync(connectionString, fullPath).ConfigureAwait(false);
+
+            var masterBuilder = new SqlConnectionStringBuilder(connectionString)
+            {
+                InitialCatalog = "master",
+                Pooling = false
+            };
+            string masterConnStr = masterBuilder.ConnectionString;
+
+            string safetyBackupPath = string.Empty;
+            string primaryDataPath = string.Empty;
+            string primaryLogPath = string.Empty;
+            int tableCount = 0;
+            int? userCount = null;
+            string multiUserWarning = string.Empty;
+
+            using (var conn = new SqlConnection(masterConnStr))
+            {
+                await conn.OpenAsync().ConfigureAwait(false);
+
+                // 2. أخذ نسخة أمان إلزامية قبل الاستبدال + التحقق من سلامتها
+                string safetyDir = ResolveSafetyBackupDirectory(safetyBackupDirectory, fullPath,
+                    await GetServerPropertyStringAsync(conn, "InstanceDefaultBackupPath").ConfigureAwait(false));
+
+                string safeFileBase = string.Concat(activeDb.Where(c => char.IsLetterOrDigit(c) || c == '_'));
+                if (string.IsNullOrWhiteSpace(safeFileBase))
+                    safeFileBase = "AlRowad_ERP";
+
+                safetyBackupPath = Path.Combine(
+                    safetyDir,
+                    $"{safeFileBase}_BeforeRestore_{DateTime.Now:yyyyMMdd_HHmmss_fff}.bak");
+
+                try
+                {
+                    string safetySql =
+                        $"BACKUP DATABASE {quotedActiveDb} TO DISK = @SafetyPath WITH COPY_ONLY, INIT, CHECKSUM;";
+                    using (var safetyCmd = new SqlCommand(safetySql, conn))
+                    {
+                        safetyCmd.Parameters.Add("@SafetyPath", SqlDbType.NVarChar, 4000).Value = safetyBackupPath;
+                        safetyCmd.CommandTimeout = 600;
+                        await safetyCmd.ExecuteNonQueryAsync().ConfigureAwait(false);
+                    }
+
+                    using (var verifySafetyCmd = new SqlCommand("RESTORE VERIFYONLY FROM DISK = @SafetyPath WITH CHECKSUM;", conn))
+                    {
+                        verifySafetyCmd.Parameters.Add("@SafetyPath", SqlDbType.NVarChar, 4000).Value = safetyBackupPath;
+                        verifySafetyCmd.CommandTimeout = 300;
+                        await verifySafetyCmd.ExecuteNonQueryAsync().ConfigureAwait(false);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    throw new InvalidOperationException(
+                        "تم إلغاء الاستعادة الفعلية فوراً لحماية بياناتك لأنه تعذر إنشاء أو التحقق من نسخة الأمان الإلزامية قبل الاستبدال:\n" +
+                        $"المسار: {safetyBackupPath}\nالتفاصيل: {ex.Message}", ex);
+                }
+
+                // 3. قراءة الملفات المنطقية من ملف .bak
+                var logicalFiles = new List<(string LogicalName, string FileType)>();
+                using (var listCmd = new SqlCommand("RESTORE FILELISTONLY FROM DISK = @Path;", conn))
+                {
+                    listCmd.Parameters.Add("@Path", SqlDbType.NVarChar, 4000).Value = fullPath;
+                    listCmd.CommandTimeout = 120;
+                    using (var reader = await listCmd.ExecuteReaderAsync().ConfigureAwait(false))
+                    {
+                        while (await reader.ReadAsync().ConfigureAwait(false))
+                        {
+                            string logicalName = reader["LogicalName"]?.ToString() ?? string.Empty;
+                            string fileType = reader["Type"]?.ToString() ?? string.Empty;
+                            if (!string.IsNullOrWhiteSpace(logicalName))
+                                logicalFiles.Add((logicalName, fileType));
+                        }
+                    }
+                }
+
+                if (logicalFiles.Count == 0)
+                    throw new InvalidOperationException("تعذر قراءة الملفات المنطقية من ملف النسخة الاحتياطية.");
+
+                // 4. قراءة مسارات الملفات الفيزيائية الحالية للقاعدة النشطة لتحديثها في مكانها دون ترك ملفات يتيمة
+                var existingDataPaths = new List<string>();
+                var existingLogPaths = new List<string>();
+                using (var mfCmd = new SqlCommand(
+                    "SELECT type, physical_name FROM sys.master_files WHERE database_id = DB_ID(@DbName) ORDER BY type, file_id;", conn))
+                {
+                    mfCmd.Parameters.Add("@DbName", SqlDbType.NVarChar, 128).Value = activeDb;
+                    using (var reader = await mfCmd.ExecuteReaderAsync().ConfigureAwait(false))
+                    {
+                        while (await reader.ReadAsync().ConfigureAwait(false))
+                        {
+                            int fileType = Convert.ToInt32(reader["type"]);
+                            string phys = reader["physical_name"]?.ToString() ?? string.Empty;
+                            if (string.IsNullOrWhiteSpace(phys))
+                                continue;
+
+                            if (fileType == 1)
+                                existingLogPaths.Add(phys);
+                            else if (fileType == 0)
+                                existingDataPaths.Add(phys);
+                        }
+                    }
+                }
+
+                string fallbackDir = Path.GetDirectoryName(fullPath);
+                string defaultDataDir = existingDataPaths.Count > 0
+                    ? Path.GetDirectoryName(existingDataPaths[0])
+                    : await GetServerPropertyStringAsync(conn, "InstanceDefaultDataPath").ConfigureAwait(false);
+                string defaultLogDir = existingLogPaths.Count > 0
+                    ? Path.GetDirectoryName(existingLogPaths[0])
+                    : await GetServerPropertyStringAsync(conn, "InstanceDefaultLogPath").ConfigureAwait(false);
+
+                if (string.IsNullOrWhiteSpace(defaultDataDir)) defaultDataDir = fallbackDir;
+                if (string.IsNullOrWhiteSpace(defaultLogDir)) defaultLogDir = defaultDataDir;
+
+                var moveClauses = new List<string>();
+                int dataIdx = 0;
+                int logIdx = 0;
+                foreach (var lf in logicalFiles)
+                {
+                    bool isLog = string.Equals(lf.FileType, "L", StringComparison.OrdinalIgnoreCase);
+                    string physPath;
+                    if (isLog)
+                    {
+                        physPath = logIdx < existingLogPaths.Count
+                            ? existingLogPaths[logIdx]
+                            : Path.Combine(defaultLogDir, $"{safeFileBase}_log_{logIdx + 1}.ldf");
+                        logIdx++;
+                        if (string.IsNullOrEmpty(primaryLogPath)) primaryLogPath = physPath;
+                    }
+                    else
+                    {
+                        physPath = dataIdx < existingDataPaths.Count
+                            ? existingDataPaths[dataIdx]
+                            : Path.Combine(defaultDataDir, dataIdx == 0 ? $"{safeFileBase}.mdf" : $"{safeFileBase}_{dataIdx + 1}.ndf");
+                        dataIdx++;
+                        if (string.IsNullOrEmpty(primaryDataPath)) primaryDataPath = physPath;
+                    }
+
+                    string escapedLogical = lf.LogicalName.Replace("'", "''");
+                    string escapedPhys = physPath.Replace("'", "''");
+                    moveClauses.Add($"MOVE N'{escapedLogical}' TO N'{escapedPhys}'");
+                }
+
+                // 5. تفريغ جميع اتصالات التطبيق الحالية ثم تنفيذ الاستعادة مع ضمان العودة لـ MULTI_USER
+                SqlConnection.ClearAllPools();
+
+                bool switchedToSingleUser = false;
+                try
+                {
+                    using (var singleUserCmd = new SqlCommand(
+                        $"ALTER DATABASE {quotedActiveDb} SET SINGLE_USER WITH ROLLBACK IMMEDIATE;", conn))
+                    {
+                        singleUserCmd.CommandTimeout = 120;
+                        await singleUserCmd.ExecuteNonQueryAsync().ConfigureAwait(false);
+                        switchedToSingleUser = true;
+                    }
+
+                    using (var restoreCmd = new SqlCommand())
+                    {
+                        restoreCmd.Connection = conn;
+                        restoreCmd.CommandTimeout = 900;
+                        restoreCmd.Parameters.Add("@Path", SqlDbType.NVarChar, 4000).Value = fullPath;
+                        restoreCmd.CommandText =
+                            $"RESTORE DATABASE {quotedActiveDb} FROM DISK = @Path WITH {string.Join(", ", moveClauses)}, REPLACE, RECOVERY, CHECKSUM;";
+                        await restoreCmd.ExecuteNonQueryAsync().ConfigureAwait(false);
+                    }
+                }
+                finally
+                {
+                    if (switchedToSingleUser)
+                    {
+                        try
+                        {
+                            using (var multiUserCmd = new SqlCommand(
+                                $"ALTER DATABASE {quotedActiveDb} SET MULTI_USER;", conn))
+                            {
+                                multiUserCmd.CommandTimeout = 120;
+                                await multiUserCmd.ExecuteNonQueryAsync().ConfigureAwait(false);
+                            }
+                        }
+                        catch (Exception multiEx)
+                        {
+                            Debug.WriteLine($"[BackupEngine] Failed to restore MULTI_USER on {activeDb}: {multiEx.Message}");
+                            multiUserWarning = $"\n⚠️ تنبيه: تعذر إعادة القاعدة تلقائياً إلى وضع MULTI_USER ({multiEx.Message}).";
+                        }
+                    }
+
+                    SqlConnection.ClearAllPools();
+                }
+
+                // 6. فحص سريع للجداول والمستخدمين بعد الاستعادة الفعلية
+                using (var checkTablesCmd = new SqlCommand($"SELECT COUNT(1) FROM {quotedActiveDb}.sys.tables;", conn))
+                {
+                    checkTablesCmd.CommandTimeout = 60;
+                    tableCount = Convert.ToInt32(await checkTablesCmd.ExecuteScalarAsync().ConfigureAwait(false));
+                }
+
+                string escapedDbLiteral = activeDb.Replace("'", "''");
+                using (var hasUsersCmd = new SqlCommand($"SELECT CASE WHEN OBJECT_ID(N'[{escapedDbLiteral}].dbo.Users', N'U') IS NULL THEN 0 ELSE 1 END;", conn))
+                {
+                    int hasUsers = Convert.ToInt32(await hasUsersCmd.ExecuteScalarAsync().ConfigureAwait(false));
+                    if (hasUsers == 1)
+                    {
+                        using (var countUsersCmd = new SqlCommand($"SELECT COUNT(1) FROM {quotedActiveDb}.dbo.Users;", conn))
+                        {
+                            userCount = Convert.ToInt32(await countUsersCmd.ExecuteScalarAsync().ConfigureAwait(false));
+                        }
+                    }
+                }
+            }
+
+            return new RestoreExecutionResult
+            {
+                Succeeded = true,
+                TargetDatabaseName = activeDb,
+                TableCount = tableCount,
+                UserCount = userCount,
+                DataFilePath = primaryDataPath,
+                LogFilePath = primaryLogPath,
+                SafetyBackupPath = safetyBackupPath,
+                Message =
+                    $"✅ اكتملت الاستعادة الفعلية فوق قاعدة البيانات ({activeDb}) بنجاح.\n" +
+                    $"• الملف المستعاد: {fullPath}\n" +
+                    $"• نسخة الأمان الإلزامية قبل الاستبدال:\n  {safetyBackupPath}\n" +
+                    $"• عدد الجداول المقروءة: {tableCount}\n" +
+                    (userCount.HasValue ? $"• عدد المستخدمين في جدول Users: {userCount.Value}\n" : string.Empty) +
+                    $"• ملف البيانات: {primaryDataPath}" +
+                    multiUserWarning
+            };
+        }
+
+        private static string ResolveSafetyBackupDirectory(string preferredDir, string backupFilePath, string serverDefaultDir)
+        {
+            if (!string.IsNullOrWhiteSpace(preferredDir))
+            {
+                var prefValidation = ValidateDirectoryPath(preferredDir, createIfMissing: true);
+                if (prefValidation.IsValid)
+                    return prefValidation.NormalizedPath;
+            }
+
+            string sourceDir = Path.GetDirectoryName(backupFilePath);
+            if (!string.IsNullOrWhiteSpace(sourceDir))
+            {
+                var srcValidation = ValidateDirectoryPath(sourceDir, createIfMissing: false);
+                if (srcValidation.IsValid)
+                    return srcValidation.NormalizedPath;
+            }
+
+            if (!string.IsNullOrWhiteSpace(serverDefaultDir))
+            {
+                var srvValidation = ValidateDirectoryPath(serverDefaultDir, createIfMissing: true);
+                if (srvValidation.IsValid)
+                    return srvValidation.NormalizedPath;
+            }
+
+            throw new DirectoryNotFoundException("تعذر تحديد مجلد صالح وقابل للكتابة لحفظ نسخة الأمان الإلزامية قبل الاستعادة.");
         }
 
         private static async Task<string> GetServerPropertyStringAsync(SqlConnection conn, string propertyName)

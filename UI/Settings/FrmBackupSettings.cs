@@ -368,6 +368,7 @@ namespace AlRowad_ERP.UI.Forms.Settings
             btnVerifyBackup.Enabled = browsing && hasFile;
             btnTestRestore.Enabled = browsing && isAdmin && hasFile;
             btnDropTestDb.Enabled = browsing && isAdmin;
+            btnLiveRestore.Enabled = browsing && isAdmin && hasFile;
         }
 
         private void SetRestoreActionsBusy(bool busy)
@@ -377,6 +378,7 @@ namespace AlRowad_ERP.UI.Forms.Settings
             btnVerifyBackup.Enabled = !busy;
             btnTestRestore.Enabled = !busy;
             btnDropTestDb.Enabled = !busy;
+            btnLiveRestore.Enabled = !busy;
             btnBackupNow.Enabled = !busy;
 
             if (!busy)
@@ -566,6 +568,154 @@ namespace AlRowad_ERP.UI.Forms.Settings
             {
                 HideLoading();
                 SetRestoreActionsBusy(false);
+            }
+        }
+
+        private async void BtnLiveRestore_Click(object sender, EventArgs e)
+        {
+            if (UserSession.UserId > 0 && !UserSession.IsSuperAdmin)
+            {
+                MessageBox.Show(
+                    "الاستعادة الفعلية متاحة لمدير النظام الكامل (SuperAdmin) فقط وبموافقة الشركة المصنّعة.",
+                    "صلاحية مقيّدة",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_selectedBackupFilePath) || !File.Exists(_selectedBackupFilePath))
+            {
+                MessageBox.Show("يرجى اختيار ملف نسخة احتياطية (.bak) موجود وصالح أولاً.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (!VendorRestoreGuard.IsConfigured())
+            {
+                MessageBox.Show(
+                    "ميزة الاستعادة الفعلية مقفلة أمنياً لأن بصمة كلمة سر الشركة المصنّعة غير مضبوطة.\n\n" +
+                    "للتفعيل من قِبل الشركة المصنّعة فقط:\n" +
+                    "1) شغّل السكربت المحلي: Scripts\\Generate_VendorRestorePasswordHash.ps1\n" +
+                    "2) انسخ البصمة الناتجة (PBKDF2$...) إلى المفتاح:\n" +
+                    "   VendorRestorePasswordHash\n" +
+                    "   داخل ملف AlRowad_ERP.exe.config (أو App.config قبل البناء).\n" +
+                    "3) أعد تشغيل النظام ثم حاول مجدداً.",
+                    "إعداد أمني مطلوب — مقفل افتراضياً",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return;
+            }
+
+            string connStr = DatabaseHelper.GetCurrentConnectionString();
+            string activeDb = new SqlConnectionStringBuilder(connStr).InitialCatalog;
+
+            using (var confirmDlg = new Frm_VendorRestoreConfirm(activeDb, _selectedBackupFilePath))
+            {
+                if (confirmDlg.ShowDialog(this) != DialogResult.OK)
+                    return;
+            }
+
+            try
+            {
+                ShowLoading();
+                SetRestoreActionsBusy(true);
+
+                var result = await BackupEngine.RestoreDatabaseWithReplaceAsync(
+                    connStr,
+                    _selectedBackupFilePath,
+                    activeDb,
+                    txt_BackupPath.Text.Trim());
+
+                if (result.Succeeded)
+                {
+                    await TryWriteLiveRestoreAuditAsync(connStr, activeDb, _selectedBackupFilePath, result.SafetyBackupPath);
+                }
+
+                AppendRestoreLog(result.Message);
+
+                if (!result.Succeeded)
+                {
+                    MessageBox.Show(result.Message, "تعذرت الاستعادة الفعلية", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                var restartChoice = MessageBox.Show(
+                    result.Message + "\n\nيُنصح بشدة بإعادة تشغيل النظام الآن لإعادة تحميل جميع الشاشات والإعدادات من القاعدة المستعادة.\nهل تريد إعادة تشغيل النظام الآن؟",
+                    "نجاح الاستعادة الفعلية",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Information);
+
+                if (restartChoice == DialogResult.Yes)
+                {
+                    Application.Restart();
+                }
+            }
+            catch (Exception ex)
+            {
+                var info = ErrorCatalog.Resolve(ex, "BackupRestore.LiveRestore");
+                DatabaseHelper.LogSystemError(ex.Message, ex.StackTrace, "BackupRestore.LiveRestore");
+                AppendRestoreLog($"خطأ أثناء الاستعادة الفعلية [{info.ErrorCode}]: {ex.Message}");
+                MessageBox.Show(
+                    ErrorCatalog.FormatUserMessage(info) + "\n\n" + ex.Message,
+                    "فشل الاستعادة الفعلية",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            finally
+            {
+                HideLoading();
+                SetRestoreActionsBusy(false);
+            }
+        }
+
+        private static async Task TryWriteLiveRestoreAuditAsync(
+            string connectionString,
+            string activeDb,
+            string restoredFilePath,
+            string safetyBackupPath)
+        {
+            string summary =
+                $"Db={activeDb}; RestoredFile={Path.GetFileName(restoredFilePath)}; " +
+                $"SafetyBackup={Path.GetFileName(safetyBackupPath)}; Operator={UserSession.Username}";
+
+            try
+            {
+                string logDir = Path.GetDirectoryName(safetyBackupPath);
+                if (!string.IsNullOrWhiteSpace(logDir) && Directory.Exists(logDir))
+                {
+                    string auditFile = Path.Combine(logDir, "AlRowad_Restore_Audit.log");
+                    string line = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] LIVE_RESTORE | {summary}{Environment.NewLine}";
+                    File.AppendAllText(auditFile, line);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[FrmBackupSettings] Audit file write failed: {ex.Message}");
+            }
+
+            try
+            {
+                using (var conn = new SqlConnection(connectionString))
+                {
+                    await conn.OpenAsync();
+                    using (var tx = conn.BeginTransaction())
+                    {
+                        DatabaseHelper.LogAuditTransaction(
+                            tx,
+                            "System_Backup_Settings",
+                            activeDb,
+                            "LIVE_RESTORE",
+                            $"SafetyBackup={safetyBackupPath}",
+                            $"RestoredFile={restoredFilePath}",
+                            "استعادة طارئة محمية بكلمة سر الشركة المصنّعة (لا يتم تسجيل كلمة السر أو البصمة).",
+                            UserSession.UserId > 0 ? (int?)UserSession.UserId : null);
+                        tx.Commit();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // قد لا يحتوي سجل المستخدمين في النسخة الأقدم على User_ID الحالي
+                System.Diagnostics.Debug.WriteLine($"[FrmBackupSettings] DB audit insert failed: {ex.Message}");
             }
         }
 
