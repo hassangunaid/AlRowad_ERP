@@ -19,7 +19,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$RepoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
+$RepoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
 $CsprojPath = Join-Path $RepoRoot "AlRowad_ERP001.csproj"
 $BinDir = Join-Path $RepoRoot "bin\$Configuration"
 $StageDir = Join-Path $RepoRoot "dist\Release_Stage"

@@ -28,17 +28,24 @@
    - `PHOTO\MianForm.jpg`
    وإن لم يوجد أي منها يستخدم الخلفية المدمجة داخل البرنامج تلقائياً.
 
-## 4. تجهيز قاعدة البيانات (ترحيل البنية)
-على قاعدة بيانات العميل الجديدة أو عند الترقية، نفّذ السكربتات بالترتيب داخل SSMS (اضغط `Ctrl+A` ثم `F5` في كل ملف):
+## 4. تجهيز قاعدة البيانات (تثبيت جديد أو ترقية)
+### أ) تثبيت جديد (قاعدة فارغة تماماً)
+أنشئ قاعدة بيانات فارغة باسم `AlRowad_ERP_Prod` ثم افتح ملف **`Database\Schema\Full_Database_Schema.sql`** في SSMS واضغط `Ctrl+A` ثم `F5`.
+*(يشمل جميع الجداول الـ 57+، الفهارس، العلاقات، الدوال، العروض، الإجراءات المخزنة، والـ Triggers — بدون أي بيانات).*
+
+### ب) ترقية قاعدة قائمة
+نفّذ السكربتات بالترتيب داخل SSMS (اضغط `Ctrl+A` ثم `F5` في كل ملف):
 1. `Database\Schema\001_Ensure_Password_Hash_Length.sql`
 2. `Database\Schema\002_Create_User_Permissions.sql`
 3. `Database\Schema\003_Create_System_Settings.sql`
 4. `Database\Schema\004_Create_Error_Catalog.sql`
-5. `Database\Schema\000_Verify_Schema_Migrations.sql` *(للفحص والتأكد من نجاح جميع الترحيلات)*
+5. `Database\Schema\005_Allow_Null_Audit_User_And_Journal_Audit_Fields.sql`
+6. `Database\Schema\000_Verify_Schema_Migrations.sql` *(للفحص والتأكد أن البنود `001`–`005` كلها `OK`)*
 
 ## 5. ضبط `AlRowad_ERP.exe.config` عند العميل
 - عدّل `Server=` في سلسلة الاتصال `AlRowad_ERP_Prod` لتطابق خادم العميل (مثلاً `.\SQLEXPRESS` أو اسم الخادم/المنفذ).
 - يُفضَّل استخدام **Windows Authentication (`Trusted_Connection=True`)** أو حساب SQL بصلاحيات محددة لقاعدة النظام فقط (تجنّب `sa`).
+- لتفعيل **وحدة الصيانة الفنية المعزولة** (التي تُفتح بإدخال كلمة سرها في شاشة الدخول)، شغّل `Scripts\Generate_VendorRestorePasswordHash.ps1` لدى الشركة المصنّعة فقط وضع السطر الناتج داخل `<appSettings>` في مفتاح `VendorRestorePasswordHash`. *(مقفل افتراضياً إذا تُرك فارغاً).*
 - في حال استخدام خادم نسخ احتياطي بعيد، اضبط `PreMigrationBackupPath` على مسار يراه خادم SQL Server نفسه.
 
 ## 6. التحقق الأول بعد التثبيت
