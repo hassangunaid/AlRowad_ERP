@@ -5,6 +5,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <NoWarn>SYSLIB0023</NoWarn>
+    <DefineConstants>$(DefineConstants);NO_SYS_CONFIG</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
@@ -12,6 +13,7 @@
     <Compile Include="..\Core\Entities\UserEntity.cs" Link="Linked\UserEntity.cs" />
     <Compile Include="..\Core\Security\UserSession.cs" Link="Linked\UserSession.cs" />
     <Compile Include="..\Core\Security\PasswordHasher.cs" Link="Linked\PasswordHasher.cs" />
+    <Compile Include="..\Core\Security\VendorRestoreGuard.cs" Link="Linked\VendorRestoreGuard.cs" />
     <Compile Include="..\Core\Security\ScreenPermissionAttribute.cs" Link="Linked\ScreenPermissionAttribute.cs" />
     <Compile Include="..\Core\CurrencyTafqeetHelper.cs" Link="Linked\CurrencyTafqeetHelper.cs" />
     <Compile Include="..\Core\Helpers\SystemSettingsHelper.cs" Link="Linked\SystemSettingsHelper.cs" />
