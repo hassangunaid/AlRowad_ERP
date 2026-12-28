@@ -1,32 +1,38 @@
-# دليل تصدير وحفظ البنية الكاملة لقاعدة البيانات (`Database/Schema`)
+# دليل التصدير والمزامنة التلقائية لبنية قاعدة البيانات (`Database/Schema`)
 
-يحتوي هذا المجلد حالياً على سكربتات الترحيل (`000`–`004`). وللاحتفاظ **بلقطة بنية كاملة قابلة للتشغيل من الصفر (بدون أي بيانات)** داخل GitHub، شغّل سكربت التصدير المُحدَّث على جهاز Windows المتصل بخادم SQL Server:
+يحتوي هذا المجلد على سكربتات الترحيل (`000`–`004`)، وبإمكانه الآن الاحتفاظ **بلقطة بنية كاملة قابلة للتشغيل من الصفر (بدون بيانات)** ومزامنتها تلقائياً عند وجود أي تحديث في قاعدة البيانات.
 
-## 1. تشغيل التصدير (مرة واحدة أو بعد أي تعديل على الجداول)
-افتح **Windows PowerShell** داخل مجلد المشروع (`E:\AlRowad_ERP -001`) وشغّل:
+## 1. التفعيل التلقائي عند كل `git push` (مرة واحدة فقط على جهازك)
+شغّل في **Git Bash** أو **PowerShell** داخل مجلد المشروع:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\Scripts\Export-SqlSchema.ps1
+```bash
+powershell -ExecutionPolicy Bypass -File ./Scripts/Install-SchemaAutoSyncHook.ps1
 ```
 
-*(إذا كان اسم الخادم أو القاعدة مختلفاً عن `.\SQLEXPRESS` و`AlRowad_ERP_Dev`):*
+بعد ذلك، مع كل `git push`:
+- يفحص السكربت بنية `.\SQLEXPRESS` / `AlRowad_ERP_Dev` ويقارن بصمة **SHA-256** مع الملفات الحالية.
+- إذا **لم يتغير** شيء ← يكمل الرفع فوراً دون تعديل أي ملف.
+- إذا **تغيّرت البنية** (جدول / عمود / فهرس / علاقة / إجراء مخزن / View / دالة / Trigger) ← يحدّث `Database/Schema/`، يحذف ملفات الكائنات المحذوفة، ويُنشئ Commit تلقائياً ثم يطلب إعادة `git push` لرفعها مع الكود.
+- إذا كان **SQL Server مغلقاً** ← يتخطى الفحص برسالة تنبيه ولا يعطّل رفع الكود.
+- للتخطي لمرة واحدة: `SKIP_SCHEMA_SYNC=1 git push`.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\Scripts\Export-SqlSchema.ps1 -ServerInstance ".\SQLEXPRESS" -Database "AlRowad_ERP_Dev"
-```
+## 2. التشغيل اليدوي أو الفحص فقط
+- **تصدير/تحديث البنية عند التغيير فقط:**
+  ```bash
+  powershell -ExecutionPolicy Bypass -File ./Scripts/Export-SqlSchema.ps1
+  ```
+- **فحص وجود فروقات دون كتابة أي ملف (`exit 0` محدّث / `exit 2` يوجد فرق):**
+  ```bash
+  powershell -ExecutionPolicy Bypass -File ./Scripts/Export-SqlSchema.ps1 -CheckOnly
+  ```
+- **فحص + تصدير + Commit + Push بأمر واحد:**
+  ```bash
+  powershell -ExecutionPolicy Bypass -File ./Scripts/Sync-SqlSchema.ps1 -AutoCommit -AutoPush
+  ```
 
-## 2. ماذا يُنتج السكربت داخل `Database/Schema/`؟
-- `Full_Database_Schema.sql` — **ملف تأسيس واحد شامل وقابل للتشغيل** لإنشاء القاعدة الفارغة بالكامل على أي جهاز جديد (بالترتيب الصحيح: `Schemas` ← `Tables` ← `Indexes` ← `ForeignKeys` ← `Functions` ← `Views` ← `StoredProcedures` ← `Triggers`).
-- `Tables/*.sql` — ملف `CREATE TABLE` تنفيذي لكل جدول (مع `IDENTITY`، `DEFAULT`، `PK`، `UNIQUE`، `CHECK`، و`Indexes`).
-- `ForeignKeys/All_ForeignKeys.sql` — جميع العلاقات المرجعية.
-- `Functions/*.sql` · `Views/*.sql` · `StoredProcedures/*.sql` · `Triggers/*.sql`.
-- `SCHEMA_MANIFEST.md` — ملخص أعداد الكائنات وتاريخ آخر تصدير.
+## 3. الملفات المُنتَجة داخل `Database/Schema/`
+- `Full_Database_Schema.sql` — ملف تأسيس واحد شامل وقابل للتشغيل لإنشاء القاعدة الفارغة بالكامل على أي جهاز جديد.
+- `Tables/*.sql` · `ForeignKeys/All_ForeignKeys.sql` · `Functions/*.sql` · `Views/*.sql` · `StoredProcedures/*.sql` · `Triggers/*.sql`.
+- `SCHEMA_MANIFEST.md` — ملخص الأعداد وبصمة **SHA-256** للبنية الحالية.
 
-## 3. حفظ اللقطة على GitHub
-```powershell
-git add Database/Schema
-git commit -m "chore(db): export full executable SQL schema snapshot"
-git push
-```
-
-> **ملاحظة أمان:** التصدير خاص بالبنية فقط (**Schema Only**) ولا يصدّر أي بيانات عملاء أو مستخدمين أو كلمات سر.
+> **ملاحظة أمان:** التصدير خاص بالبنية فقط (**Schema Only**) ولا يصدّر أي بيانات أو كلمات سر، ولا يلمس سكربتات الترحيل (`000`–`004`).
