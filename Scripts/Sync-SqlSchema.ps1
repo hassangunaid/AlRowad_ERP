@@ -38,8 +38,9 @@ if ($UseSqlAuth) {
     $exportArgs["Password"] = $Password
 }
 
+$global:LASTEXITCODE = 0
 & $exporter @exportArgs
-if ($LASTEXITCODE -ne 0 -and $null -ne $LASTEXITCODE) {
+if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
