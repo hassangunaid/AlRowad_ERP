@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Models.Reports;
+using AlRowad_ERP.Models.Reports;
 using AlRowad_ERP.Services.Reports;
 using System;
 using System.Collections.Generic;
@@ -599,7 +599,15 @@ namespace AlRowad_ERP.UI.Reports
             finally
             {
                 Cursor = Cursors.Default;
-                try { if (!string.IsNullOrEmpty(tempFile) && File.Exists(tempFile)) File.Delete(tempFile); } catch { }
+                try
+                {
+                    if (!string.IsNullOrEmpty(tempFile) && File.Exists(tempFile))
+                        File.Delete(tempFile);
+                }
+                catch (Exception cleanupEx)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[ReportDesigner] Failed to delete temp file '{tempFile}': {cleanupEx.Message}");
+                }
             }
         }
 
