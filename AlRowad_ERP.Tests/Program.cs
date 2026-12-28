@@ -83,6 +83,9 @@ namespace AlRowad_ERP.Tests
                 ("VendorRestoreGuard: Wrong or mismatched DB name rejected without incrementing password failures", TestVendorWrongDbName),
                 ("VendorRestoreGuard: Empty or wrong password decrements attempts and locks on 3rd failure", TestVendorWrongPasswordAndLockoutMessage),
                 ("VendorRestoreGuard: Exact DB name (case-insensitive) and valid password succeed", TestVendorValidConfirmation),
+                ("VendorRestoreGuard: ValidateVendorLogin enforces fail-closed, lockout, and valid password", TestVendorLoginValidation),
+                ("VendorRestoreGuard: Session lockout counters register 3rd failure and reset cleanly", TestVendorSessionLockout),
+                ("QuickNav: Vendor maintenance forms are permanently blocked", TestQuickNavBlocksVendorForms),
             };
 
             foreach (var (name, body) in tests)
@@ -631,6 +634,63 @@ namespace AlRowad_ERP.Tests
             AssertTrue(ok, "Exact DB name (case-insensitive, trimmed) + valid password must succeed");
             AssertFalse(pwFailed, "passwordFailed must be false on success");
             AssertEqual(string.Empty, msg, "Error message must be empty on success");
+        }
+
+        private static void TestVendorLoginValidation()
+        {
+            string validHash = PasswordHasher.HashPassword("Maint#2026!");
+            DateTime now = DateTime.UtcNow;
+
+            AssertFalse(VendorRestoreGuard.ValidateVendorLogin("Maint#2026!", "", 0, null, now, out bool uncfgFail, out _), "Unconfigured login must fail closed");
+            AssertFalse(uncfgFail, "Unconfigured must not increment failed attempts");
+
+            AssertFalse(VendorRestoreGuard.ValidateVendorLogin("Maint#2026!", validHash, 0, now.AddSeconds(30), now, out bool lockFail, out string lockMsg), "Lockout must block login");
+            AssertFalse(lockFail, "Lockout must not increment failed attempts");
+            AssertTrue(lockMsg.Contains("30"), "Lockout message must show remaining seconds");
+
+            AssertFalse(VendorRestoreGuard.ValidateVendorLogin("wrong", validHash, 2, null, now, out bool badFail, out string badMsg), "Wrong login password must fail");
+            AssertTrue(badFail, "Wrong login password must flag passwordFailed");
+            AssertTrue(badMsg.Contains("قفل"), "3rd wrong login password must announce lockout");
+
+            AssertTrue(VendorRestoreGuard.ValidateVendorLogin("Maint#2026!", validHash, 0, null, now, out bool okFail, out string okMsg), "Valid login password must succeed");
+            AssertFalse(okFail, "Valid login must not flag passwordFailed");
+            AssertEqual(string.Empty, okMsg, "Valid login must have empty error message");
+        }
+
+        private static void TestVendorSessionLockout()
+        {
+            DateTime now = DateTime.UtcNow;
+            VendorRestoreGuard.ResetSessionLockout();
+            AssertEqual(0, VendorRestoreGuard.SessionFailedAttempts, "Initial failures = 0");
+            AssertTrue(VendorRestoreGuard.SessionLockoutUntilUtc == null, "Initial lockout = null");
+
+            VendorRestoreGuard.RegisterSessionFailure(now);
+            VendorRestoreGuard.RegisterSessionFailure(now);
+            AssertEqual(2, VendorRestoreGuard.SessionFailedAttempts, "Two failures tracked");
+            AssertTrue(VendorRestoreGuard.SessionLockoutUntilUtc == null, "Not locked before 3rd failure");
+
+            VendorRestoreGuard.RegisterSessionFailure(now);
+            AssertEqual(0, VendorRestoreGuard.SessionFailedAttempts, "Counter resets after triggering lockout");
+            AssertTrue(VendorRestoreGuard.SessionLockoutUntilUtc.HasValue && VendorRestoreGuard.SessionLockoutUntilUtc.Value > now, "Lockout deadline must be in future");
+
+            VendorRestoreGuard.ResetSessionLockout();
+            AssertEqual(0, VendorRestoreGuard.SessionFailedAttempts, "Reset clears failures");
+            AssertTrue(VendorRestoreGuard.SessionLockoutUntilUtc == null, "Reset clears lockout");
+        }
+
+        private static void TestQuickNavBlocksVendorForms()
+        {
+            var candidates = new List<QuickScreenItemDto>
+            {
+                new QuickScreenItemDto { PermissionCode = "Frm_VendorMaintenanceLogin", ModuleName = "إدارة النظام", DisplayName = "دخول الصيانة" },
+                new QuickScreenItemDto { PermissionCode = "Frm_VendorMaintenanceConsole", ModuleName = "إدارة النظام", DisplayName = "وحدة الصيانة" },
+                new QuickScreenItemDto { PermissionCode = "Frm_VendorRestoreConfirm", ModuleName = "إدارة النظام", DisplayName = "تأكيد الاستعادة" },
+                new QuickScreenItemDto { PermissionCode = "FrmBackupSettings", ModuleName = "إدارة النظام", DisplayName = "النسخ الاحتياطي" },
+            };
+
+            var allowed = QuickScreenNavigationService.FilterByPermission(candidates, _ => true);
+            AssertEqual(1, allowed.Count, "Only normal backup screen may appear even with full permissions");
+            AssertEqual("FrmBackupSettings", allowed[0].PermissionCode, "Expected only FrmBackupSettings");
         }
 
         #endregion

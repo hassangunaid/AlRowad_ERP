@@ -14,9 +14,6 @@ namespace AlRowad_ERP.UI.Forms.Settings
     /// </summary>
     public partial class Frm_VendorRestoreConfirm : BaseForm
     {
-        private static int _failedAttempts = 0;
-        private static DateTime? _lockoutUntilUtc = null;
-
         private readonly string _targetDatabaseName;
         private readonly string _backupFilePath;
 
@@ -44,8 +41,8 @@ namespace AlRowad_ERP.UI.Forms.Settings
                 _targetDatabaseName,
                 txtVendorPassword.Text,
                 configuredHash,
-                _failedAttempts,
-                _lockoutUntilUtc,
+                VendorRestoreGuard.SessionFailedAttempts,
+                VendorRestoreGuard.SessionLockoutUntilUtc,
                 nowUtc,
                 out bool passwordFailed,
                 out string errorMessage);
@@ -54,18 +51,13 @@ namespace AlRowad_ERP.UI.Forms.Settings
             {
                 if (passwordFailed)
                 {
-                    _failedAttempts++;
-                    if (_failedAttempts >= VendorRestoreGuard.MaxFailedAttempts)
-                    {
-                        _lockoutUntilUtc = nowUtc.Add(VendorRestoreGuard.LockoutDuration);
-                        _failedAttempts = 0;
-                    }
+                    VendorRestoreGuard.RegisterSessionFailure(nowUtc);
 
                     // تسجيل محاولة الفشل دون تسجيل كلمة السر أو البصمة مطلقاً
                     DatabaseHelper.LogSystemError(
-                        $"فشل التحقق من كلمة سر الشركة المصنّعة للاستعادة الفعلية. القاعدة: {_targetDatabaseName} | الملف: {Path.GetFileName(_backupFilePath)} | المستخدم: {UserSession.Username}",
+                        $"فشل التحقق من كلمة سر الشركة المصنّعة للاستعادة الفعلية. القاعدة: {_targetDatabaseName} | الملف: {Path.GetFileName(_backupFilePath)}",
                         string.Empty,
-                        "BackupRestore.VendorAuth");
+                        "VendorMaintenance.RestoreAuth");
                 }
 
                 txtVendorPassword.Clear();
@@ -80,8 +72,7 @@ namespace AlRowad_ERP.UI.Forms.Settings
                 return;
             }
 
-            _failedAttempts = 0;
-            _lockoutUntilUtc = null;
+            VendorRestoreGuard.ResetSessionLockout();
             txtVendorPassword.Clear();
             DialogResult = DialogResult.OK;
             Close();

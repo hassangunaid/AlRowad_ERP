@@ -522,6 +522,18 @@
     <Compile Include="UI\Settings\Frm_VendorRestoreConfirm.Designer.cs">
       <DependentUpon>Frm_VendorRestoreConfirm.cs</DependentUpon>
     </Compile>
+    <Compile Include="UI\Maintenance\Frm_VendorMaintenanceLogin.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Maintenance\Frm_VendorMaintenanceLogin.Designer.cs">
+      <DependentUpon>Frm_VendorMaintenanceLogin.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Maintenance\Frm_VendorMaintenanceConsole.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Maintenance\Frm_VendorMaintenanceConsole.Designer.cs">
+      <DependentUpon>Frm_VendorMaintenanceConsole.cs</DependentUpon>
+    </Compile>
     <Compile Include="UI\SystemSettings\Frm_ThemeManager.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -715,6 +727,12 @@
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Settings\Frm_VendorRestoreConfirm.resx">
       <DependentUpon>Frm_VendorRestoreConfirm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\Maintenance\Frm_VendorMaintenanceLogin.resx">
+      <DependentUpon>Frm_VendorMaintenanceLogin.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\Maintenance\Frm_VendorMaintenanceConsole.resx">
+      <DependentUpon>Frm_VendorMaintenanceConsole.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Settings\Frm_Users.resx">
       <DependentUpon>Frm_Users.cs</DependentUpon>

@@ -30,7 +30,10 @@ namespace AlRowad_ERP.Services
             "Frm_ChangePassword",
             "Frm_AccountStatementOptionsDialog",
             "Frm_FarmerInvoiceSourceDialog",
-            "Frm_ShipmentHelperEngine"
+            "Frm_ShipmentHelperEngine",
+            "Frm_VendorMaintenanceLogin",
+            "Frm_VendorMaintenanceConsole",
+            "Frm_VendorRestoreConfirm"
         };
 
         /// <summary>

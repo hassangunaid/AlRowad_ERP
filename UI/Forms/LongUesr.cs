@@ -5,6 +5,7 @@ using AlRowad_ERP.Data;
 using AlRowad_ERP.Models;
 using AlRowad_ERP.Repositories;
 using AlRowad_ERP.UI.Base;
+using AlRowad_ERP.UI.Forms.Maintenance;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -63,6 +64,7 @@ namespace AlRowad_ERP.Forms
             this.Load += LongUesr_Load;
             button1.Click += BtnLogin_Click;
             button2.Click += BtnCancel_Click;
+            btnMaintenance.Click += BtnMaintenance_Click;
 
             // أحداث التزامن بين رقم المستخدم والقائمة المنسدلة
             textBox3.TextChanged += TextBox3_TextChanged;
@@ -176,6 +178,12 @@ namespace AlRowad_ERP.Forms
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            if (keyData == (Keys.Control | Keys.Alt | Keys.M))
+            {
+                OpenVendorMaintenanceConsole();
+                return true;
+            }
+
             if (keyData == Keys.Enter)
             {
                 // 1. مرحلة الفحص والاعتماد عند حقل كلمة السر (الضغطة الأولى)
@@ -386,6 +394,39 @@ namespace AlRowad_ERP.Forms
             this.Close();
         }
 
+        private void BtnMaintenance_Click(object sender, EventArgs e)
+        {
+            OpenVendorMaintenanceConsole();
+        }
+
+        private void OpenVendorMaintenanceConsole()
+        {
+            using (var loginDlg = new Frm_VendorMaintenanceLogin())
+            {
+                if (loginDlg.ShowDialog(this) != DialogResult.OK)
+                    return;
+            }
+
+            try
+            {
+                this.Hide();
+                using (var console = new Frm_VendorMaintenanceConsole())
+                {
+                    console.ShowDialog();
+                }
+            }
+            finally
+            {
+                if (!this.IsDisposed)
+                {
+                    this.Show();
+                    this.Activate();
+                    textBox4.Clear();
+                    ApplyInitialFocus();
+                }
+            }
+        }
+
         #endregion
 
         #region دوال مساعدة (Helper Methods)
@@ -415,6 +456,7 @@ namespace AlRowad_ERP.Forms
         private void SetBusyState(bool isBusy)
         {
             button1.Enabled = !isBusy;
+            btnMaintenance.Enabled = !isBusy;
             comboBox1.Enabled = !isBusy;
             comboBox2.Enabled = !isBusy;
             textBox3.Enabled = !isBusy;
