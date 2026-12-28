@@ -1,0 +1,42 @@
+#!/bin/sh
+# AlRowad_ERP automatic SQL schema sync pre-push hook
+# Activated locally by running:
+#   powershell -ExecutionPolicy Bypass -File ./Scripts/Install-SchemaAutoSyncHook.ps1
+# Bypass once with:
+#   SKIP_SCHEMA_SYNC=1 git push
+
+if [ "${SKIP_SCHEMA_SYNC:-0}" = "1" ]; then
+    echo "[Schema Auto-Sync] Skipped (SKIP_SCHEMA_SYNC=1)."
+    exit 0
+fi
+
+# Only run on Windows where .\SQLEXPRESS is hosted
+if ! command -v powershell >/dev/null 2>&1; then
+    exit 0
+fi
+
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+SYNC_SCRIPT="$REPO_ROOT/Scripts/Sync-SqlSchema.ps1"
+if [ ! -f "$SYNC_SCRIPT" ]; then
+    exit 0
+fi
+
+BEFORE_HEAD="$(git rev-parse HEAD 2>/dev/null || echo "")"
+
+powershell -NoProfile -ExecutionPolicy Bypass -File ./Scripts/Sync-SqlSchema.ps1 -GracefulIfOffline -AutoCommit
+SYNC_EXIT=$?
+if [ "$SYNC_EXIT" -ne 0 ]; then
+    echo "[Schema Auto-Sync] Warning: sync returned exit code $SYNC_EXIT. Proceeding without blocking push."
+    exit 0
+fi
+
+AFTER_HEAD="$(git rev-parse HEAD 2>/dev/null || echo "")"
+if [ -n "$BEFORE_HEAD" ] && [ "$BEFORE_HEAD" != "$AFTER_HEAD" ]; then
+    echo ""
+    echo "[Schema Auto-Sync] Database/Schema was updated and committed automatically!"
+    echo "[Schema Auto-Sync] Please run 'git push' once more to upload the updated schema commit."
+    echo ""
+    exit 1
+fi
+
+exit 0

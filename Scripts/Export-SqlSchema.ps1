@@ -2,19 +2,25 @@
 .SYNOPSIS
     Export complete executable SQL Server schema (schema-only, zero data) into Database/Schema/.
 .DESCRIPTION
-    Generates real runnable CREATE TABLE / PK / UQ / CHECK / INDEX / FOREIGN KEY /
+    Generates deterministic, runnable CREATE TABLE / PK / UQ / CHECK / INDEX / FOREIGN KEY /
     FUNCTION / VIEW / STORED PROCEDURE / TRIGGER scripts plus a combined
-    Database/Schema/Full_Database_Schema.sql bootstrap file.
-    Compatible with Windows PowerShell 5.1 and SQL Server 2014-2022 (including Express).
+    Database/Schema/Full_Database_Schema.sql bootstrap file and SCHEMA_MANIFEST.md.
+    Uses unary comma return (,$dt) so PowerShell 5.1 never unrolls DataTables under StrictMode.
+    Only rewrites files when the schema content actually changes (hash-based diffing), and
+    removes stale generated object files when DB objects are renamed or dropped.
+    Never modifies root migration scripts (000_*.sql .. 004_*.sql) or README_EXPORT_AR.md.
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File .\Scripts\Export-SqlSchema.ps1
-    powershell -ExecutionPolicy Bypass -File .\Scripts\Export-SqlSchema.ps1 -ServerInstance ".\SQLEXPRESS" -Database "AlRowad_ERP_Dev"
+    powershell -ExecutionPolicy Bypass -File ./Scripts/Export-SqlSchema.ps1
+    powershell -ExecutionPolicy Bypass -File ./Scripts/Export-SqlSchema.ps1 -CheckOnly
+    powershell -ExecutionPolicy Bypass -File ./Scripts/Export-SqlSchema.ps1 -ServerInstance ".\SQLEXPRESS" -Database "AlRowad_ERP_Prod"
 #>
 [CmdletBinding()]
 param(
     [string]$ServerInstance = ".\SQLEXPRESS",
     [string]$Database = "AlRowad_ERP_Dev",
     [string]$OutputRoot = "",
+    [switch]$CheckOnly,
+    [switch]$GracefulIfOffline,
     [switch]$UseSqlAuth,
     [string]$Username = "",
     [string]$Password = ""
@@ -23,14 +29,20 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$repoRoot = (git rev-parse --show-toplevel 2>$null)
+$repoRoot = (& git rev-parse --show-toplevel 2>$null)
 if ([string]::IsNullOrWhiteSpace($repoRoot)) { $repoRoot = (Get-Location).Path }
-if ([string]::IsNullOrWhiteSpace($OutputRoot)) { $OutputRoot = Join-Path $repoRoot "Database\Schema" }
+$repoRoot = [System.IO.Path]::GetFullPath($repoRoot)
+if ([string]::IsNullOrWhiteSpace($OutputRoot)) {
+    $OutputRoot = [System.IO.Path]::GetFullPath((Join-Path $repoRoot "Database\Schema"))
+} else {
+    $OutputRoot = [System.IO.Path]::GetFullPath($OutputRoot)
+}
 
 $csBuilder = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
 $csBuilder["Data Source"] = $ServerInstance
 $csBuilder["Initial Catalog"] = $Database
 $csBuilder["TrustServerCertificate"] = $true
+$csBuilder["Connect Timeout"] = 10
 if ($UseSqlAuth) {
     $csBuilder["Integrated Security"] = $false
     $csBuilder["User ID"] = $Username
@@ -40,12 +52,29 @@ if ($UseSqlAuth) {
 }
 
 $conn = New-Object System.Data.SqlClient.SqlConnection($csBuilder.ConnectionString)
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+$generatedFiles = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([System.StringComparer]::OrdinalIgnoreCase)
 
-function Write-Utf8NoBom([string]$Path, [string]$Content) {
-    $dir = Split-Path -Parent $Path
-    if (-not (Test-Path -LiteralPath $dir)) { [void][System.IO.Directory]::CreateDirectory($dir) }
-    $enc = New-Object System.Text.UTF8Encoding($false)
-    [System.IO.File]::WriteAllText($Path, ($Content -replace "`r`n", "`n"), $enc)
+function Normalize-Lf([string]$Text) {
+    if ($null -eq $Text) { return "" }
+    return ($Text -replace "`r`n", "`n" -replace "`r", "`n")
+}
+
+function Get-Sha256Hex([string]$Text) {
+    $bytes = $utf8NoBom.GetBytes((Normalize-Lf $Text))
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $hash = $sha.ComputeHash($bytes)
+        return ([System.BitConverter]::ToString($hash) -replace "-", "").ToLowerInvariant()
+    }
+    finally {
+        $sha.Dispose()
+    }
+}
+
+function Register-GeneratedFile([string]$RelativePath, [string]$Content) {
+    $normRel = ($RelativePath -replace "/", "\").TrimStart("\")
+    $generatedFiles[$normRel] = (Normalize-Lf $Content)
 }
 
 function Quote-SqlIdent([string]$Name) {
@@ -63,11 +92,17 @@ function Query-Table([string]$Sql) {
     $da = New-Object System.Data.SqlClient.SqlDataAdapter($cmd)
     $dt = New-Object System.Data.DataTable
     [void]$da.Fill($dt)
-    return $dt
+    # CRITICAL: unary comma prevents PowerShell from unrolling DataTable into DataRow[] or $null
+    return ,$dt
+}
+
+function Safe-Str($Value) {
+    if ($null -eq $Value -or $Value -is [DBNull]) { return "" }
+    return [string]$Value
 }
 
 function Format-ColumnType($c) {
-    $type = [string]$c.DataType
+    $type = Safe-Str $c.DataType
     $lower = $type.ToLowerInvariant()
     $maxLen = [int]$c.max_length
     $prec = [int]$c.precision
@@ -104,13 +139,22 @@ function Format-FkAction([string]$Action) {
 
 try {
     Write-Host "Connecting to $ServerInstance / $Database ..." -ForegroundColor Cyan
-    $conn.Open()
+    try {
+        $conn.Open()
+    }
+    catch {
+        if ($GracefulIfOffline) {
+            Write-Host "[Schema Sync] SQL Server unavailable ($ServerInstance / $Database) - skipping auto-sync." -ForegroundColor Yellow
+            Write-Host "SCHEMA_STATUS=OFFLINE"
+            exit 0
+        }
+        throw
+    }
 
     $full = New-Object System.Text.StringBuilder
     [void]$full.AppendLine("-- =============================================================================")
     [void]$full.AppendLine("-- AlRowad_ERP Full Database Schema Snapshot (SCHEMA ONLY - ZERO DATA)")
     [void]$full.AppendLine("-- Database: $Database")
-    [void]$full.AppendLine("-- Exported: $((Get-Date).ToString('yyyy-MM-dd HH:mm:ss'))")
     [void]$full.AppendLine("-- Run this script on an empty database in SSMS to recreate all objects.")
     [void]$full.AppendLine("-- =============================================================================")
     [void]$full.AppendLine("SET ANSI_NULLS ON;")
@@ -131,7 +175,7 @@ ORDER BY name;
     if ($schemas.Rows.Count -gt 0) {
         [void]$full.AppendLine("-- 1. Custom Schemas")
         foreach ($s in $schemas.Rows) {
-            $sn = [string]$s.SchemaName
+            $sn = Safe-Str $s.SchemaName
             $snEsc = $sn -replace "'", "''"
             [void]$full.AppendLine("IF SCHEMA_ID(N'$snEsc') IS NULL EXEC(N'CREATE SCHEMA $(Quote-SqlIdent $sn)');")
             [void]$full.AppendLine("GO")
@@ -210,19 +254,13 @@ WHERE pt.is_ms_shipped = 0
 ORDER BY ps.name, pt.name, fk.name, fkc.constraint_column_id;
 "@
 
-    # Clean stale .schema.sql pseudo-files if present in Tables/
-    $tablesDir = Join-Path $OutputRoot "Tables"
-    if (Test-Path -LiteralPath $tablesDir) {
-        Get-ChildItem -LiteralPath $tablesDir -Filter "*.schema.sql" -ErrorAction SilentlyContinue | Remove-Item -Force
-    }
-
     $allIndexesSb = New-Object System.Text.StringBuilder
     [void]$full.AppendLine("-- 2. Tables (with PK, UNIQUE, DEFAULT, and CHECK constraints)")
 
     $indexCount = 0
     foreach ($t in $tables.Rows) {
-        $sn = [string]$t.SchemaName
-        $tn = [string]$t.TableName
+        $sn = Safe-Str $t.SchemaName
+        $tn = Safe-Str $t.TableName
         $fq = "$(Quote-SqlIdent $sn).$(Quote-SqlIdent $tn)"
         $fqLit = "$sn.$tn" -replace "'", "''"
         $filter = "SchemaName = '$(Escape-RowFilter $sn)' AND TableName = '$(Escape-RowFilter $tn)'"
@@ -236,8 +274,8 @@ ORDER BY ps.name, pt.name, fk.name, fkc.constraint_column_id;
         $defLines = New-Object System.Collections.Generic.List[string]
         $tCols = @($cols.Select($filter))
         foreach ($c in $tCols) {
-            $colIdent = Quote-SqlIdent ([string]$c.ColumnName)
-            $cmpDef = [string]$c.ComputedDef
+            $colIdent = Quote-SqlIdent (Safe-Str $c.ColumnName)
+            $cmpDef = Safe-Str $c.ComputedDef
             if (-not [string]::IsNullOrEmpty($cmpDef)) {
                 $persisted = if ([bool]$c.IsPersisted) { " PERSISTED" } else { "" }
                 $defLines.Add("    $colIdent AS $cmpDef$persisted")
@@ -251,30 +289,31 @@ ORDER BY ps.name, pt.name, fk.name, fkc.constraint_column_id;
                 }
                 $nullSql = if ([bool]$c.is_nullable) { "NULL" } else { "NOT NULL" }
                 $defSql = ""
-                if (-not [string]::IsNullOrEmpty([string]$c.DefaultDef)) {
-                    $defName = if ($c.DefaultName -is [DBNull] -or [string]::IsNullOrEmpty([string]$c.DefaultName)) { "" } else { " CONSTRAINT $(Quote-SqlIdent ([string]$c.DefaultName))" }
-                    $defSql = "$defName DEFAULT $([string]$c.DefaultDef)"
+                $defaultDef = Safe-Str $c.DefaultDef
+                if (-not [string]::IsNullOrEmpty($defaultDef)) {
+                    $defNameRaw = Safe-Str $c.DefaultName
+                    $defName = if ([string]::IsNullOrEmpty($defNameRaw)) { "" } else { " CONSTRAINT $(Quote-SqlIdent $defNameRaw)" }
+                    $defSql = "$defName DEFAULT $defaultDef"
                 }
                 $defLines.Add("    $colIdent $typeSql$idSql $nullSql$defSql")
             }
         }
 
-        # Group indexes for this table
         $tIdxRows = @($idxRows.Select($filter))
-        $idxNames = @($tIdxRows | ForEach-Object { [string]$_.IndexName } | Select-Object -Unique)
+        $idxNames = @($tIdxRows | ForEach-Object { Safe-Str $_.IndexName } | Select-Object -Unique)
         $standaloneIdx = New-Object System.Collections.Generic.List[string]
 
         foreach ($iname in $idxNames) {
-            $iRows = @($tIdxRows | Where-Object { [string]$_.IndexName -eq $iname })
+            $iRows = @($tIdxRows | Where-Object { (Safe-Str $_.IndexName) -eq $iname })
             $first = $iRows[0]
             $keyCols = @($iRows | Where-Object { -not [bool]$_.is_included_column } | ForEach-Object {
                 $dir = if ([bool]$_.is_descending_key) { " DESC" } else { " ASC" }
-                "$(Quote-SqlIdent ([string]$_.ColumnName))$dir"
+                "$(Quote-SqlIdent (Safe-Str $_.ColumnName))$dir"
             })
             $incCols = @($iRows | Where-Object { [bool]$_.is_included_column } | ForEach-Object {
-                Quote-SqlIdent ([string]$_.ColumnName)
+                Quote-SqlIdent (Safe-Str $_.ColumnName)
             })
-            $cluster = if ([string]$first.TypeDesc -eq "CLUSTERED") { "CLUSTERED" } else { "NONCLUSTERED" }
+            $cluster = if ((Safe-Str $first.TypeDesc) -eq "CLUSTERED") { "CLUSTERED" } else { "NONCLUSTERED" }
 
             if ([bool]$first.is_primary_key) {
                 $defLines.Add("    CONSTRAINT $(Quote-SqlIdent $iname) PRIMARY KEY $cluster ($($keyCols -join ', '))")
@@ -284,17 +323,17 @@ ORDER BY ps.name, pt.name, fk.name, fkc.constraint_column_id;
                 $indexCount++
                 $uniq = if ([bool]$first.is_unique) { "UNIQUE " } else { "" }
                 $incSql = if ($incCols.Count -gt 0) { " INCLUDE ($($incCols -join ', '))" } else { "" }
-                $fltSql = if (-not [string]::IsNullOrEmpty([string]$first.FilterDef)) { " WHERE $([string]$first.FilterDef)" } else { "" }
+                $filterDef = Safe-Str $first.FilterDef
+                $fltSql = if (-not [string]::IsNullOrEmpty($filterDef)) { " WHERE $filterDef" } else { "" }
                 $iLit = $iname -replace "'", "''"
                 $stmt = "IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'$iLit' AND object_id = OBJECT_ID(N'$fqLit'))`n    CREATE $uniq$cluster INDEX $(Quote-SqlIdent $iname) ON $fq ($($keyCols -join ', '))$incSql$fltSql;`nGO"
                 $standaloneIdx.Add($stmt)
             }
         }
 
-        # Check constraints
         $tChecks = @($checkRows.Select($filter))
         foreach ($ck in $tChecks) {
-            $defLines.Add("    CONSTRAINT $(Quote-SqlIdent ([string]$ck.ConstraintName)) CHECK ($([string]$ck.CheckDef))")
+            $defLines.Add("    CONSTRAINT $(Quote-SqlIdent (Safe-Str $ck.ConstraintName)) CHECK ($(Safe-Str $ck.CheckDef))")
         }
 
         for ($i = 0; $i -lt $defLines.Count; $i++) {
@@ -316,8 +355,7 @@ ORDER BY ps.name, pt.name, fk.name, fkc.constraint_column_id;
             }
         }
 
-        $tableFile = Join-Path $OutputRoot ("Tables\" + $sn + "." + $tn + ".sql")
-        Write-Utf8NoBom $tableFile $sb.ToString()
+        Register-GeneratedFile ("Tables\" + $sn + "." + $tn + ".sql") $sb.ToString()
     }
 
     if ($allIndexesSb.Length -gt 0) {
@@ -326,25 +364,25 @@ ORDER BY ps.name, pt.name, fk.name, fkc.constraint_column_id;
         [void]$full.AppendLine("")
     }
 
-    # 3) Foreign Keys (separate file + appended after tables)
+    # 3) Foreign Keys
     $fkSb = New-Object System.Text.StringBuilder
     [void]$fkSb.AppendLine("-- Foreign Keys for $Database (run after all CREATE TABLE statements)")
-    $fkNames = @($fkRows.Rows | ForEach-Object { "$($_.ParentSchema)|$($_.ParentTable)|$($_.FkName)" } | Select-Object -Unique)
+    $fkNames = @($fkRows.Rows | ForEach-Object { "$(Safe-Str $_.ParentSchema)|$(Safe-Str $_.ParentTable)|$(Safe-Str $_.FkName)" } | Select-Object -Unique)
     foreach ($key in $fkNames) {
         $parts = $key.Split("|")
         $ps = $parts[0]; $pt = $parts[1]; $fkName = $parts[2]
         $kRows = @($fkRows.Rows | Where-Object {
-            [string]$_.ParentSchema -eq $ps -and [string]$_.ParentTable -eq $pt -and [string]$_.FkName -eq $fkName
+            (Safe-Str $_.ParentSchema) -eq $ps -and (Safe-Str $_.ParentTable) -eq $pt -and (Safe-Str $_.FkName) -eq $fkName
         })
         $first = $kRows[0]
-        $pCols = @($kRows | ForEach-Object { Quote-SqlIdent ([string]$_.ParentCol) })
-        $rCols = @($kRows | ForEach-Object { Quote-SqlIdent ([string]$_.RefCol) })
+        $pCols = @($kRows | ForEach-Object { Quote-SqlIdent (Safe-Str $_.ParentCol) })
+        $rCols = @($kRows | ForEach-Object { Quote-SqlIdent (Safe-Str $_.RefCol) })
         $pFq = "$(Quote-SqlIdent $ps).$(Quote-SqlIdent $pt)"
-        $rFq = "$(Quote-SqlIdent ([string]$first.RefSchema)).$(Quote-SqlIdent ([string]$first.RefTable))"
+        $rFq = "$(Quote-SqlIdent (Safe-Str $first.RefSchema)).$(Quote-SqlIdent (Safe-Str $first.RefTable))"
         $fkIdent = Quote-SqlIdent $fkName
         $fkLit = $fkName -replace "'", "''"
-        $onDel = Format-FkAction ([string]$first.OnDelete)
-        $onUpd = Format-FkAction ([string]$first.OnUpdate)
+        $onDel = Format-FkAction (Safe-Str $first.OnDelete)
+        $onUpd = Format-FkAction (Safe-Str $first.OnUpdate)
         $delSql = if ($onDel) { " ON DELETE $onDel" } else { "" }
         $updSql = if ($onUpd) { " ON UPDATE $onUpd" } else { "" }
         $trustSql = if ([bool]$first.is_not_trusted) { "WITH NOCHECK" } else { "WITH CHECK" }
@@ -353,7 +391,7 @@ ORDER BY ps.name, pt.name, fk.name, fkc.constraint_column_id;
         [void]$fkSb.AppendLine("    ALTER TABLE $pFq $trustSql ADD CONSTRAINT $fkIdent FOREIGN KEY ($($pCols -join ', ')) REFERENCES $rFq ($($rCols -join ', '))$delSql$updSql;")
         [void]$fkSb.AppendLine("GO")
     }
-    Write-Utf8NoBom (Join-Path $OutputRoot "ForeignKeys\All_ForeignKeys.sql") $fkSb.ToString()
+    Register-GeneratedFile "ForeignKeys\All_ForeignKeys.sql" $fkSb.ToString()
     if ($fkNames.Count -gt 0) {
         [void]$full.AppendLine("-- 4. Foreign Keys")
         [void]$full.AppendLine($fkSb.ToString())
@@ -370,8 +408,8 @@ ORDER BY s.name, o.name;
 "@
     if ($funcs.Rows.Count -gt 0) { [void]$full.AppendLine("-- 5. Functions") }
     foreach ($r in $funcs.Rows) {
-        $def = ([string]$r.Def).TrimEnd() + "`nGO`n"
-        Write-Utf8NoBom (Join-Path $OutputRoot ("Functions\" + $r.SchemaName + "." + $r.ObjName + ".sql")) $def
+        $def = (Safe-Str $r.Def).TrimEnd() + "`nGO`n"
+        Register-GeneratedFile ("Functions\" + (Safe-Str $r.SchemaName) + "." + (Safe-Str $r.ObjName) + ".sql") $def
         [void]$full.AppendLine($def)
     }
 
@@ -385,8 +423,8 @@ ORDER BY s.name, v.name;
 "@
     if ($views.Rows.Count -gt 0) { [void]$full.AppendLine("-- 6. Views") }
     foreach ($r in $views.Rows) {
-        $def = ([string]$r.Def).TrimEnd() + "`nGO`n"
-        Write-Utf8NoBom (Join-Path $OutputRoot ("Views\" + $r.SchemaName + "." + $r.ObjName + ".sql")) $def
+        $def = (Safe-Str $r.Def).TrimEnd() + "`nGO`n"
+        Register-GeneratedFile ("Views\" + (Safe-Str $r.SchemaName) + "." + (Safe-Str $r.ObjName) + ".sql") $def
         [void]$full.AppendLine($def)
     }
 
@@ -400,8 +438,8 @@ ORDER BY s.name, p.name;
 "@
     if ($procs.Rows.Count -gt 0) { [void]$full.AppendLine("-- 7. Stored Procedures") }
     foreach ($r in $procs.Rows) {
-        $def = ([string]$r.Def).TrimEnd() + "`nGO`n"
-        Write-Utf8NoBom (Join-Path $OutputRoot ("StoredProcedures\" + $r.SchemaName + "." + $r.ObjName + ".sql")) $def
+        $def = (Safe-Str $r.Def).TrimEnd() + "`nGO`n"
+        Register-GeneratedFile ("StoredProcedures\" + (Safe-Str $r.SchemaName) + "." + (Safe-Str $r.ObjName) + ".sql") $def
         [void]$full.AppendLine($def)
     }
 
@@ -416,19 +454,21 @@ ORDER BY s.name, tr.name;
 "@
     if ($triggers.Rows.Count -gt 0) { [void]$full.AppendLine("-- 8. Triggers") }
     foreach ($r in $triggers.Rows) {
-        $def = ([string]$r.Def).TrimEnd() + "`nGO`n"
-        Write-Utf8NoBom (Join-Path $OutputRoot ("Triggers\" + $r.SchemaName + "." + $r.ObjName + ".sql")) $def
+        $def = (Safe-Str $r.Def).TrimEnd() + "`nGO`n"
+        Register-GeneratedFile ("Triggers\" + (Safe-Str $r.SchemaName) + "." + (Safe-Str $r.ObjName) + ".sql") $def
         [void]$full.AppendLine($def)
     }
 
-    # 8) Combined Full Schema Bootstrap File + Manifest
-    Write-Utf8NoBom (Join-Path $OutputRoot "Full_Database_Schema.sql") $full.ToString()
+    # 8) Deterministic combined script + hash manifest
+    $fullSql = Normalize-Lf $full.ToString()
+    $schemaHash = Get-Sha256Hex $fullSql
+    Register-GeneratedFile "Full_Database_Schema.sql" $fullSql
 
     $manifest = @"
 # Database Schema Export Manifest
 
 - **Database:** ``$Database``
-- **Exported At:** ``$((Get-Date).ToString('yyyy-MM-dd HH:mm:ss'))``
+- **Schema Hash (SHA-256):** ``$schemaHash``
 - **Tables:** $($tables.Rows.Count)
 - **Indexes (non-constraint):** $indexCount
 - **Foreign Keys:** $($fkNames.Count)
@@ -438,13 +478,72 @@ ORDER BY s.name, tr.name;
 - **Triggers:** $($triggers.Rows.Count)
 - **Combined Bootstrap Script:** ``Database/Schema/Full_Database_Schema.sql``
 
-> Schema-only export (zero business data, zero credentials).
+> Deterministic schema-only export (zero business data, zero credentials, zero volatile timestamps).
 "@
-    Write-Utf8NoBom (Join-Path $OutputRoot "SCHEMA_MANIFEST.md") $manifest
+    Register-GeneratedFile "SCHEMA_MANIFEST.md" $manifest
 
-    Write-Host "Full executable schema exported to $OutputRoot" -ForegroundColor Green
+    # 9) Diff against disk & detect added/updated/deleted managed files
+    $managedSubDirs = @("Tables", "ForeignKeys", "Functions", "Views", "StoredProcedures", "Triggers")
+    $addedCount = 0
+    $updatedCount = 0
+    $deletedCount = 0
+
+    foreach ($kv in $generatedFiles.GetEnumerator()) {
+        $fullPath = Join-Path $OutputRoot $kv.Key
+        if (-not (Test-Path -LiteralPath $fullPath)) {
+            $addedCount++
+            if (-not $CheckOnly) {
+                $dir = Split-Path -Parent $fullPath
+                if (-not (Test-Path -LiteralPath $dir)) { [void][System.IO.Directory]::CreateDirectory($dir) }
+                [System.IO.File]::WriteAllText($fullPath, $kv.Value, $utf8NoBom)
+            }
+        } else {
+            $existing = Normalize-Lf ([System.IO.File]::ReadAllText($fullPath, $utf8NoBom))
+            if ($existing -cne $kv.Value) {
+                $updatedCount++
+                if (-not $CheckOnly) {
+                    [System.IO.File]::WriteAllText($fullPath, $kv.Value, $utf8NoBom)
+                }
+            }
+        }
+    }
+
+    foreach ($sub in $managedSubDirs) {
+        $subPath = Join-Path $OutputRoot $sub
+        if (-not (Test-Path -LiteralPath $subPath)) { continue }
+        $existingFiles = @(Get-ChildItem -LiteralPath $subPath -File -Filter "*.sql")
+        foreach ($ef in $existingFiles) {
+            $rel = "$sub\$($ef.Name)"
+            if (-not $generatedFiles.ContainsKey($rel)) {
+                $deletedCount++
+                if (-not $CheckOnly) {
+                    Remove-Item -LiteralPath $ef.FullName -Force
+                }
+            }
+        }
+    }
+
+    $changed = ($addedCount + $updatedCount + $deletedCount) -gt 0
     Write-Host "  Tables: $($tables.Rows.Count) | Indexes: $indexCount | FKs: $($fkNames.Count) | Funcs: $($funcs.Rows.Count) | Views: $($views.Rows.Count) | Procs: $($procs.Rows.Count) | Triggers: $($triggers.Rows.Count)" -ForegroundColor Cyan
-    Write-Host "  Combined file: $(Join-Path $OutputRoot 'Full_Database_Schema.sql')" -ForegroundColor Cyan
+    Write-Host "  Hash: $schemaHash" -ForegroundColor DarkGray
+    Write-Host "  Diff: +$addedCount added, ~$updatedCount updated, -$deletedCount deleted" -ForegroundColor Cyan
+
+    if ($CheckOnly) {
+        if ($changed) {
+            Write-Host "SCHEMA_STATUS=OUT_OF_DATE" -ForegroundColor Yellow
+            exit 2
+        }
+        Write-Host "SCHEMA_STATUS=UP_TO_DATE" -ForegroundColor Green
+        exit 0
+    }
+
+    if ($changed) {
+        Write-Host "SCHEMA_CHANGED=true" -ForegroundColor Green
+        Write-Host "Full executable schema updated in $OutputRoot" -ForegroundColor Green
+    } else {
+        Write-Host "SCHEMA_CHANGED=false" -ForegroundColor Green
+        Write-Host "Schema is already up to date - no files modified." -ForegroundColor Green
+    }
 }
 finally {
     if ($conn.State -eq "Open") { $conn.Close() }
