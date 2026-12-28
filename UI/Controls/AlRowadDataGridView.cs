@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -11,6 +11,8 @@ namespace AlRowad_ERP.UI.Controls
         // تعريف القائمة المنسدلة (Context Menu)
         private ContextMenuStrip _gridContextMenu;
         private ToolStripMenuItem _deleteMenuItem;
+        private ToolStripMenuItem _duplicateMenuItem;
+        private ToolStripMenuItem _balanceMenuItem;
 
         // أحداث مستقبلية لتكرار السجل أو عرض الرصيد (بحيث تبرمجها كل شاشة حسب حاجتها)
         public event EventHandler<DataGridViewRowEventArgs> OnDuplicateRecordRequested;
@@ -38,24 +40,32 @@ namespace AlRowad_ERP.UI.Controls
         // ==========================================
         private void InitializeContextMenu()
         {
-            _gridContextMenu = new ContextMenuStrip();
-            _gridContextMenu.Font = new Font("Microsoft Sans Serif", 10F);
+            _gridContextMenu = new ContextMenuStrip
+            {
+                Font = new Font("Microsoft Sans Serif", 10F),
+                RightToLeft = RightToLeft.Yes
+            };
 
-            // 1. عنصر الحذف (مدمج داخلياً لأنه سلوك عام للجريد)
+            // 1. عنصر الحذف (مدمج داخلياً مع احترام UserDeletingRow)
             _deleteMenuItem = new ToolStripMenuItem("حذف السجل المحدد");
             _deleteMenuItem.Click += DeleteMenuItem_Click;
 
-            // 2. عناصر مستقبلية (كمثال على التوسع)
-            var duplicateMenuItem = new ToolStripMenuItem("تكرار السجل");
-            duplicateMenuItem.Click += (s, e) => { if (this.CurrentRow != null) OnDuplicateRecordRequested?.Invoke(this, new DataGridViewRowEventArgs(this.CurrentRow)); };
+            // 2. عنصر تكرار السجل (يعمل فقط في وضع الإضافة/التعديل وعند وجود معالج)
+            _duplicateMenuItem = new ToolStripMenuItem("تكرار السجل");
+            _duplicateMenuItem.Click += DuplicateMenuItem_Click;
 
-            var balanceMenuItem = new ToolStripMenuItem("عرض رصيد الصنف/الحساب");
-            balanceMenuItem.Click += (s, e) => { if (this.CurrentRow != null) OnShowBalanceRequested?.Invoke(this, new DataGridViewRowEventArgs(this.CurrentRow)); };
+            // 3. عنصر عرض رصيد الصنف/الحساب (للقراءة فقط عند وجود معالج)
+            _balanceMenuItem = new ToolStripMenuItem("عرض رصيد الصنف/الحساب");
+            _balanceMenuItem.Click += (s, e) =>
+            {
+                if (this.CurrentRow != null && !this.CurrentRow.IsNewRow)
+                    OnShowBalanceRequested?.Invoke(this, new DataGridViewRowEventArgs(this.CurrentRow));
+            };
 
             _gridContextMenu.Items.Add(_deleteMenuItem);
             _gridContextMenu.Items.Add(new ToolStripSeparator());
-            _gridContextMenu.Items.Add(duplicateMenuItem);
-            _gridContextMenu.Items.Add(balanceMenuItem);
+            _gridContextMenu.Items.Add(_duplicateMenuItem);
+            _gridContextMenu.Items.Add(_balanceMenuItem);
 
             // ربط القائمة بالجريد
             this.ContextMenuStrip = _gridContextMenu;
@@ -66,18 +76,52 @@ namespace AlRowad_ERP.UI.Controls
 
         private void GridContextMenu_Opening(object sender, System.ComponentModel.CancelEventArgs e)
         {
-            // إذا كان الجريد للقراءة فقط (وضع العرض)، يتم تعطيل زر الحذف آلياً
-            _deleteMenuItem.Enabled = !this.ReadOnly && this.AllowUserToDeleteRows && this.CurrentRow != null && !this.CurrentRow.IsNewRow;
+            bool isEditable = this.Enabled && !this.ReadOnly;
+            bool hasDataRow = this.CurrentRow != null && !this.CurrentRow.IsNewRow;
+
+            _deleteMenuItem.Enabled = isEditable && this.AllowUserToDeleteRows && hasDataRow;
+            _duplicateMenuItem.Enabled = isEditable && this.AllowUserToAddRows && hasDataRow && OnDuplicateRecordRequested != null;
+            _balanceMenuItem.Enabled = hasDataRow && OnShowBalanceRequested != null;
+
+            // عدم فتح قائمة فارغة/معطّلة في وضع العرض إذا لم يوجد أي أمر متاح
+            if (!_deleteMenuItem.Enabled && !_duplicateMenuItem.Enabled && !_balanceMenuItem.Enabled)
+            {
+                e.Cancel = true;
+            }
         }
 
         private void DeleteMenuItem_Click(object sender, EventArgs e)
         {
+            if (this.ReadOnly || !this.AllowUserToDeleteRows || this.CurrentRow == null || this.CurrentRow.IsNewRow)
+                return;
+
+            if (this.IsCurrentCellInEditMode)
+                this.EndEdit();
+
+            var row = this.CurrentRow;
+            if (row == null || row.IsNewRow) return;
+
+            var cancelArgs = new DataGridViewRowCancelEventArgs(row);
+            this.OnUserDeletingRow(cancelArgs);
+            if (cancelArgs.Cancel) return;
+
+            if (MessageBox.Show("هل أنت متأكد من حذف السجل المحدد؟", "تأكيد الحذف", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            {
+                this.Rows.Remove(row);
+            }
+        }
+
+        private void DuplicateMenuItem_Click(object sender, EventArgs e)
+        {
+            if (this.ReadOnly || !this.AllowUserToAddRows || this.CurrentRow == null || this.CurrentRow.IsNewRow)
+                return;
+
+            if (this.IsCurrentCellInEditMode)
+                this.EndEdit();
+
             if (this.CurrentRow != null && !this.CurrentRow.IsNewRow)
             {
-                if (MessageBox.Show("هل أنت متأكد من حذف السجل المحدد؟", "تأكيد الحذف", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
-                {
-                    this.Rows.Remove(this.CurrentRow);
-                }
+                OnDuplicateRecordRequested?.Invoke(this, new DataGridViewRowEventArgs(this.CurrentRow));
             }
         }
 
@@ -89,14 +133,35 @@ namespace AlRowad_ERP.UI.Controls
             base.OnCellMouseDown(e);
 
             // إذا نقر المستخدم بالزر الأيمن على سطر بيانات وليس على الترويسة
-            if (e.Button == MouseButtons.Right && e.RowIndex >= 0)
+            if (e.Button == MouseButtons.Right && e.RowIndex >= 0 && e.RowIndex < this.Rows.Count)
             {
-                this.ClearSelection();
-                this.Rows[e.RowIndex].Selected = true;
+                if (this.IsCurrentCellInEditMode)
+                    this.EndEdit();
 
-                // تعيين الخلية الحالية لتجنب أخطاء الحذف والتعديل
-                this.CurrentCell = this.Rows[e.RowIndex].Cells[e.ColumnIndex >= 0 ? e.ColumnIndex : 0];
+                var targetRow = this.Rows[e.RowIndex];
+                if (targetRow.IsNewRow) return;
+
+                int colIdx = (e.ColumnIndex >= 0 && e.ColumnIndex < this.Columns.Count && this.Columns[e.ColumnIndex].Visible)
+                    ? e.ColumnIndex
+                    : GetFirstVisibleColumnIndex();
+
+                this.ClearSelection();
+                targetRow.Selected = true;
+
+                if (colIdx >= 0)
+                {
+                    this.CurrentCell = targetRow.Cells[colIdx];
+                }
             }
+        }
+
+        private int GetFirstVisibleColumnIndex()
+        {
+            for (int i = 0; i < this.Columns.Count; i++)
+            {
+                if (this.Columns[i].Visible) return i;
+            }
+            return -1;
         }
 
 // ==========================================

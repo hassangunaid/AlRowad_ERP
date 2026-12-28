@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
@@ -116,6 +116,9 @@ namespace AlRowad_ERP.Forms
 
             dgv_Details.DataError -= Dgv_Details_DataError;
             dgv_Details.DataError += Dgv_Details_DataError;
+
+            dgv_Details.OnDuplicateRecordRequested -= Dgv_Details_OnDuplicateRecordRequested;
+            dgv_Details.OnDuplicateRecordRequested += Dgv_Details_OnDuplicateRecordRequested;
 
             string[] numericCols = { "Col_Quantity", "Col_Estimated_Discount", "Col_Estimated_Price", "Col_Estimated_Total" };
             foreach (string col in numericCols)
@@ -343,6 +346,48 @@ namespace AlRowad_ERP.Forms
         private void Dgv_Details_RowsRemoved(object sender, DataGridViewRowsRemovedEventArgs e)
         {
             RenumberGridSerials();
+            CalculateGridTotals();
+        }
+
+        private void Dgv_Details_OnDuplicateRecordRequested(object sender, DataGridViewRowEventArgs e)
+        {
+            if (_isBusy || (CurrentMode != FormMode.New && CurrentMode != FormMode.Edit)) return;
+            if (dgv_Details == null || e?.Row == null || e.Row.IsNewRow) return;
+
+            var src = e.Row;
+            int insertIndex = Math.Min(src.Index + 1, dgv_Details.AllowUserToAddRows ? Math.Max(0, dgv_Details.Rows.Count - 1) : dgv_Details.Rows.Count);
+
+            _isHandlingGridCalculation = true;
+            try
+            {
+                dgv_Details.Rows.Insert(insertIndex, 1);
+                var copy = dgv_Details.Rows[insertIndex];
+                copy.Tag = new ReceiptRowMeta { DetailId = 0, IsInvoiced = false, ActualPrice = 0m };
+
+                string[] colsToCopy =
+                {
+                    "Col_Farmer_ID", "Col_Farmer_Name",
+                    "Col_Item_ID", "Col_Item_Name",
+                    "Col_Unit_ID", "Col_Unit_Name",
+                    "Col_Quantity", "Col_Estimated_Discount",
+                    "Col_Estimated_Price", "Col_Estimated_Total",
+                    "Col_Notes"
+                };
+
+                foreach (string colName in colsToCopy)
+                {
+                    if (dgv_Details.Columns.Contains(colName))
+                        copy.Cells[colName].Value = src.Cells[colName].Value;
+                }
+
+                RenumberGridSerials();
+                ApplyShipmentRowVisualState(dgv_Details);
+            }
+            finally
+            {
+                _isHandlingGridCalculation = false;
+            }
+
             CalculateGridTotals();
         }
 
