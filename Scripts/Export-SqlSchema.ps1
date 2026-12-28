@@ -29,9 +29,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$repoRoot = (& git rev-parse --show-toplevel 2>$null)
-if ([string]::IsNullOrWhiteSpace($repoRoot)) { $repoRoot = (Get-Location).Path }
-$repoRoot = [System.IO.Path]::GetFullPath($repoRoot)
+$repoRoot = [System.IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
 if ([string]::IsNullOrWhiteSpace($OutputRoot)) {
     $OutputRoot = [System.IO.Path]::GetFullPath((Join-Path $repoRoot "Database\Schema"))
 } else {
