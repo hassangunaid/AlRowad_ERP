@@ -1,7 +1,7 @@
 -- ============================================================================
 -- 000_Verify_Schema_Migrations.sql
 -- سكربت فحص للقراءة فقط (لا يُعدّل أي بيانات أو جداول!)
--- الغرض: التحقق من تطبيق السكربتات 001..004 على قاعدة البيانات الحالية
+-- الغرض: التحقق من تطبيق السكربتات 001..005 على قاعدة البيانات الحالية
 --        وعرض ملخص واضح بالحالة لكل بند دون كشف أي كلمات مرور أو بصمات.
 -- طريقة الاستخدام: افتح هذا الملف في SSMS واختر AlRowad_ERP_Dev (أو Prod) ثم Execute.
 -- ============================================================================
@@ -115,6 +115,34 @@ BEGIN
 END
 ELSE
     INSERT INTO @Results VALUES (7, N'004', N'جدول dbo.System_Error_Catalog', N'FAIL', N'غير موجود — يرجى تشغيل 004_Create_Error_Catalog.sql');
+
+-- ----------------------------------------------------------------------------
+-- فحص 005: صلاحية NULL في System_Audit_Log.User_ID وأعمدة التدقيق في Journal_Entries
+-- ----------------------------------------------------------------------------
+DECLARE @AuditUserNullable BIT = NULL;
+SELECT @AuditUserNullable = c.is_nullable
+FROM sys.columns c
+INNER JOIN sys.tables t ON t.object_id = c.object_id
+WHERE t.schema_id = SCHEMA_ID(N'dbo')
+  AND t.name = N'System_Audit_Log'
+  AND c.name = N'User_ID';
+
+IF @AuditUserNullable = 1
+    INSERT INTO @Results VALUES (8, N'005', N'dbo.System_Audit_Log.User_ID يقبل NULL', N'OK', N'جاهز لتسجيل عمليات الصيانة الفنية السيادية.');
+ELSE
+    INSERT INTO @Results VALUES (8, N'005', N'dbo.System_Audit_Log.User_ID يقبل NULL', N'WARN', N'ما زال NOT NULL — شغّل 005_Allow_Null_Audit_User_And_Journal_Audit_Fields.sql');
+
+DECLARE @JournalAuditCols INT = 0;
+SELECT @JournalAuditCols = COUNT(1)
+FROM sys.columns c
+INNER JOIN sys.tables t ON t.object_id = c.object_id
+WHERE t.schema_id = SCHEMA_ID(N'dbo')
+  AND t.name = N'Journal_Entries'
+  AND c.name IN (N'Created_By', N'Created_At', N'Updated_By', N'Updated_At', N'RowVersion');
+
+INSERT INTO @Results VALUES (9, N'005', N'أعمدة التدقيق والتزامن في dbo.Journal_Entries',
+    CASE WHEN @JournalAuditCols = 5 THEN N'OK' ELSE N'WARN' END,
+    N'موجود=' + CAST(@JournalAuditCols AS NVARCHAR(10)) + N' / 5 (Created_By, Created_At, Updated_By, Updated_At, RowVersion)');
 
 -- ----------------------------------------------------------------------------
 -- عرض النتيجة النهائية

@@ -181,12 +181,12 @@ ORDER BY name;
         [void]$full.AppendLine("")
     }
 
-    # 2) Tables metadata
+    # 2) Tables metadata (exclude SSMS diagram helper table)
     $tables = Query-Table @"
 SELECT s.name AS SchemaName, t.name AS TableName
 FROM sys.tables t
 JOIN sys.schemas s ON t.schema_id = s.schema_id
-WHERE t.is_ms_shipped = 0
+WHERE t.is_ms_shipped = 0 AND t.name <> 'sysdiagrams'
 ORDER BY s.name, t.name;
 "@
 
@@ -203,7 +203,7 @@ JOIN sys.types ty ON c.user_type_id = ty.user_type_id
 LEFT JOIN sys.identity_columns ic ON c.object_id = ic.object_id AND c.column_id = ic.column_id
 LEFT JOIN sys.default_constraints dc ON c.default_object_id = dc.object_id
 LEFT JOIN sys.computed_columns cc ON t.object_id = cc.object_id AND c.column_id = cc.column_id
-WHERE t.is_ms_shipped = 0
+WHERE t.is_ms_shipped = 0 AND t.name <> 'sysdiagrams'
 ORDER BY s.name, t.name, c.column_id;
 "@
 
@@ -218,7 +218,7 @@ JOIN sys.schemas s ON t.schema_id = s.schema_id
 JOIN sys.indexes i ON t.object_id = i.object_id
 JOIN sys.index_columns ic ON i.object_id = ic.object_id AND i.index_id = ic.index_id
 JOIN sys.columns c ON ic.object_id = c.object_id AND ic.column_id = c.column_id
-WHERE t.is_ms_shipped = 0 AND i.type IN (1, 2) AND i.name IS NOT NULL
+WHERE t.is_ms_shipped = 0 AND t.name <> 'sysdiagrams' AND i.type IN (1, 2) AND i.name IS NOT NULL
 ORDER BY s.name, t.name, i.name, ic.is_included_column, ic.key_ordinal, ic.index_column_id;
 "@
 
@@ -228,7 +228,7 @@ SELECT s.name AS SchemaName, t.name AS TableName, cc.name AS ConstraintName,
 FROM sys.tables t
 JOIN sys.schemas s ON t.schema_id = s.schema_id
 JOIN sys.check_constraints cc ON t.object_id = cc.parent_object_id
-WHERE t.is_ms_shipped = 0
+WHERE t.is_ms_shipped = 0 AND t.name <> 'sysdiagrams'
 ORDER BY s.name, t.name, cc.name;
 "@
 
@@ -248,7 +248,7 @@ JOIN sys.schemas rs ON rt.schema_id = rs.schema_id
 JOIN sys.foreign_key_columns fkc ON fk.object_id = fkc.constraint_object_id
 JOIN sys.columns pc ON fkc.parent_object_id = pc.object_id AND fkc.parent_column_id = pc.column_id
 JOIN sys.columns rc ON fkc.referenced_object_id = rc.object_id AND fkc.referenced_column_id = rc.column_id
-WHERE pt.is_ms_shipped = 0
+WHERE pt.is_ms_shipped = 0 AND pt.name <> 'sysdiagrams' AND rt.name <> 'sysdiagrams'
 ORDER BY ps.name, pt.name, fk.name, fkc.constraint_column_id;
 "@
 
@@ -396,12 +396,12 @@ ORDER BY ps.name, pt.name, fk.name, fkc.constraint_column_id;
         [void]$full.AppendLine("")
     }
 
-    # 4) Functions
+    # 4) Functions (exclude SSMS diagram helper)
     $funcs = Query-Table @"
 SELECT s.name AS SchemaName, o.name AS ObjName, ISNULL(OBJECT_DEFINITION(o.object_id), '') AS Def
 FROM sys.objects o
 JOIN sys.schemas s ON o.schema_id = s.schema_id
-WHERE o.type IN ('FN','IF','TF') AND o.is_ms_shipped = 0
+WHERE o.type IN ('FN','IF','TF') AND o.is_ms_shipped = 0 AND o.name <> 'fn_diagramobjects'
 ORDER BY s.name, o.name;
 "@
     if ($funcs.Rows.Count -gt 0) { [void]$full.AppendLine("-- 5. Functions") }
@@ -426,12 +426,13 @@ ORDER BY s.name, v.name;
         [void]$full.AppendLine($def)
     }
 
-    # 6) Stored Procedures
+    # 6) Stored Procedures (exclude SSMS diagram helpers)
     $procs = Query-Table @"
 SELECT s.name AS SchemaName, p.name AS ObjName, ISNULL(OBJECT_DEFINITION(p.object_id), '') AS Def
 FROM sys.procedures p
 JOIN sys.schemas s ON p.schema_id = s.schema_id
 WHERE p.is_ms_shipped = 0
+  AND p.name NOT IN ('sp_alterdiagram','sp_creatediagram','sp_dropdiagram','sp_helpdiagramdefinition','sp_helpdiagrams','sp_renamediagram','sp_upgraddiagrams')
 ORDER BY s.name, p.name;
 "@
     if ($procs.Rows.Count -gt 0) { [void]$full.AppendLine("-- 7. Stored Procedures") }
