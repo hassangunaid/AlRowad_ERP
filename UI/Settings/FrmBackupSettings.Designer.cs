@@ -52,7 +52,6 @@ namespace AlRowad_ERP.UI.Forms.Settings
             this.btnVerifyBackup = new System.Windows.Forms.Button();
             this.btnTestRestore = new System.Windows.Forms.Button();
             this.btnDropTestDb = new System.Windows.Forms.Button();
-            this.btnLiveRestore = new System.Windows.Forms.Button();
             this.lblSelectedBackup = new System.Windows.Forms.Label();
             this.dgvBackups = new System.Windows.Forms.DataGridView();
             this.colBackupFileName = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -412,7 +411,6 @@ namespace AlRowad_ERP.UI.Forms.Settings
             this.flpRestoreActions.Controls.Add(this.btnVerifyBackup);
             this.flpRestoreActions.Controls.Add(this.btnTestRestore);
             this.flpRestoreActions.Controls.Add(this.btnDropTestDb);
-            this.flpRestoreActions.Controls.Add(this.btnLiveRestore);
             this.flpRestoreActions.Dock = System.Windows.Forms.DockStyle.Fill;
             this.flpRestoreActions.Location = new System.Drawing.Point(3, 45);
             this.flpRestoreActions.Margin = new System.Windows.Forms.Padding(3, 3, 3, 4);
@@ -495,21 +493,6 @@ namespace AlRowad_ERP.UI.Forms.Settings
             this.btnDropTestDb.Text = "حذف قاعدة الاختبار";
             this.btnDropTestDb.UseVisualStyleBackColor = false;
             this.btnDropTestDb.Click += new System.EventHandler(this.BtnDropTestDb_Click);
-            // 
-            // btnLiveRestore
-            // 
-            this.btnLiveRestore.BackColor = System.Drawing.Color.FromArgb(146, 43, 33);
-            this.btnLiveRestore.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnLiveRestore.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnLiveRestore.ForeColor = System.Drawing.Color.White;
-            this.btnLiveRestore.Margin = new System.Windows.Forms.Padding(3, 3, 3, 3);
-            this.btnLiveRestore.Name = "btnLiveRestore";
-            this.btnLiveRestore.Size = new System.Drawing.Size(245, 38);
-            this.btnLiveRestore.TabIndex = 5;
-            this.btnLiveRestore.Tag = "THEME_IGNORE";
-            this.btnLiveRestore.Text = "استعادة فعلية (كلمة سر المصنّع)";
-            this.btnLiveRestore.UseVisualStyleBackColor = false;
-            this.btnLiveRestore.Click += new System.EventHandler(this.BtnLiveRestore_Click);
             // 
             // lblSelectedBackup
             // 
@@ -614,7 +597,7 @@ namespace AlRowad_ERP.UI.Forms.Settings
             this.grpRestoreLog.Size = new System.Drawing.Size(1064, 162);
             this.grpRestoreLog.TabIndex = 4;
             this.grpRestoreLog.TabStop = false;
-            this.grpRestoreLog.Text = "سجل الفحص والاستعادة (الاستعادة الفعلية تتطلب SuperAdmin + كلمة سر الشركة المصنّعة + نسخة أمان إلزامية)";
+            this.grpRestoreLog.Text = "سجل الفحص والاختبار (الاستعادة الفعلية محصورة في وحدة الصيانة الفنية من شاشة تسجيل الدخول)";
             // 
             // txtRestoreLog
             // 
@@ -696,7 +679,6 @@ namespace AlRowad_ERP.UI.Forms.Settings
         private System.Windows.Forms.Button btnVerifyBackup;
         private System.Windows.Forms.Button btnTestRestore;
         private System.Windows.Forms.Button btnDropTestDb;
-        private System.Windows.Forms.Button btnLiveRestore;
         private System.Windows.Forms.Label lblSelectedBackup;
         private System.Windows.Forms.DataGridView dgvBackups;
         private System.Windows.Forms.DataGridViewTextBoxColumn colBackupFileName;

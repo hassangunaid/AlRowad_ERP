@@ -1,10 +1,12 @@
 using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Entities;
+using AlRowad_ERP.Core.Security;
 using AlRowad_ERP.Data;
 using AlRowad_ERP.Models;
 using AlRowad_ERP.Repositories;
 using AlRowad_ERP.UI.Base;
+using AlRowad_ERP.UI.Forms.Maintenance;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -326,6 +328,9 @@ namespace AlRowad_ERP.Forms
 
         private async void BtnLogin_Click(object sender, EventArgs e)
         {
+            if (TryHandleVendorMaintenancePassword())
+                return;
+
             if (!ValidateInputs(out string userNumber, out string password))
                 return;
 
@@ -384,6 +389,92 @@ namespace AlRowad_ERP.Forms
         {
             this.DialogResult = DialogResult.Cancel;
             this.Close();
+        }
+
+        private bool TryHandleVendorMaintenancePassword()
+        {
+            string rawPassword = textBox4.Text;
+            if (string.IsNullOrEmpty(rawPassword))
+                return false;
+
+            string configuredHash = VendorRestoreGuard.GetConfiguredHash();
+            if (!VendorRestoreGuard.IsValidPbkdf2Hash(configuredHash))
+                return false;
+
+            bool userBoxEmpty = string.IsNullOrWhiteSpace(textBox3.Text);
+            DateTime nowUtc = DateTime.UtcNow;
+            bool lockoutActive = VendorRestoreGuard.SessionLockoutUntilUtc.HasValue &&
+                                 nowUtc < VendorRestoreGuard.SessionLockoutUntilUtc.Value;
+
+            // إذا كان رقم المستخدم مملوءاً (مثلاً عبر «تذكرني»)، نتحقق بصمت دون التأثير على عدّاد قفل الصيانة لأخطاء المستخدمين العاديين
+            if (!userBoxEmpty)
+            {
+                if (lockoutActive)
+                    return false;
+
+                if (!PasswordHasher.VerifyPassword(rawPassword, configuredHash, out _))
+                    return false;
+
+                VendorRestoreGuard.ResetSessionLockout();
+                textBox4.Clear();
+                OpenVendorMaintenanceConsole();
+                return true;
+            }
+
+            // عند ترك رقم المستخدم فارغاً مع إدخال كلمة سر، نتحقق عبر حارس الصيانة الفنية مع القفل المؤقت
+            bool isValid = VendorRestoreGuard.ValidateVendorLogin(
+                rawPassword,
+                configuredHash,
+                VendorRestoreGuard.SessionFailedAttempts,
+                VendorRestoreGuard.SessionLockoutUntilUtc,
+                nowUtc,
+                out bool passwordFailed,
+                out string errorMessage);
+
+            if (isValid)
+            {
+                VendorRestoreGuard.ResetSessionLockout();
+                textBox4.Clear();
+                OpenVendorMaintenanceConsole();
+                return true;
+            }
+
+            if (passwordFailed)
+            {
+                VendorRestoreGuard.RegisterSessionFailure(nowUtc);
+                DatabaseHelper.LogSystemError(
+                    "فشل محاولة الدخول إلى وحدة الصيانة الفنية من شاشة تسجيل الدخول.",
+                    string.Empty,
+                    "VendorMaintenance.Login");
+            }
+
+            MessageBox.Show(errorMessage, "فشل الدخول", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            textBox4.Clear();
+            this.ActiveControl = textBox4;
+            textBox4.Focus();
+            return true;
+        }
+
+        private void OpenVendorMaintenanceConsole()
+        {
+            try
+            {
+                this.Hide();
+                using (var console = new Frm_VendorMaintenanceConsole())
+                {
+                    console.ShowDialog();
+                }
+            }
+            finally
+            {
+                if (!this.IsDisposed)
+                {
+                    this.Show();
+                    this.Activate();
+                    textBox4.Clear();
+                    ApplyInitialFocus();
+                }
+            }
         }
 
         #endregion

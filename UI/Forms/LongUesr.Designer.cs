@@ -1,4 +1,4 @@
-﻿namespace AlRowad_ERP.Forms
+namespace AlRowad_ERP.Forms
 {
     partial class LongUesr
     {
