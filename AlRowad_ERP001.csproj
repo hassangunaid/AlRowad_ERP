@@ -136,6 +136,9 @@
     <Compile Include="Core\RecordLockService.cs" />
     <Compile Include="Core\CurrencyTafqeetHelper.cs" />
     <Compile Include="Data\AgentModules\FarmerInvoiceRepository.cs" />
+    <Compile Include="Data\AgentModules\FarmerInvoiceRepository.Crud.cs">
+      <DependentUpon>FarmerInvoiceRepository.cs</DependentUpon>
+    </Compile>
     <Compile Include="Data\AgentModules\DriverRepository.cs" />
     <Compile Include="Data\AgentModules\ReportMarketerRepository.cs" />
     <Compile Include="Data\AgentModules\ShipmentEvaluationRepository.cs" />
@@ -150,6 +153,9 @@
     <Compile Include="Infrastructure\Database\SchemaMigrationRunner.cs" />
     <Compile Include="Infrastructure\Services\AutoBackupScheduler.cs" />
     <Compile Include="Infrastructure\Services\BackupEngine.cs" />
+    <Compile Include="Infrastructure\Services\BackupEngine.Restore.cs">
+      <DependentUpon>BackupEngine.cs</DependentUpon>
+    </Compile>
     <Compile Include="Models\AgentModules\AgencyDeductionDefaultsDto.cs" />
     <Compile Include="Models\AgentModules\AgencySettingsModel.cs" />
     <Compile Include="Models\AgentModules\DriverModel.cs" />
@@ -265,7 +271,6 @@
       <DependentUpon>Frm_ShipmentHelperEngine.cs</DependentUpon>
     </Compile>
     <Compile Include="UI\HelpForms\UniversalSearchForm.Designer.cs">
-      <SubType>Form</SubType>
       <DependentUpon>UniversalSearchForm.cs</DependentUpon>
     </Compile>
     <Compile Include="UI\Infrastructure\SystemIconProvider.cs" />
@@ -387,12 +392,18 @@
     <Compile Include="Core\Helpers\CurrencyHelper.cs" />
     <Compile Include="Core\DatabaseHelper.cs" />
     <Compile Include="Data\AccountRepository.cs" />
+    <Compile Include="Data\AccountRepository.OpeningBalances.cs">
+      <DependentUpon>AccountRepository.cs</DependentUpon>
+    </Compile>
     <Compile Include="Data\VoucherRepository.cs" />
     <Compile Include="UI\Controls\AlRowadDataGridView.cs">
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="UI\Forms\AccountsForm.cs">
       <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Forms\AccountsForm.Crud.cs">
+      <DependentUpon>AccountsForm.cs</DependentUpon>
     </Compile>
     <Compile Include="UI\Forms\AccountsForm.Designer.cs">
       <DependentUpon>AccountsForm.cs</DependentUpon>
