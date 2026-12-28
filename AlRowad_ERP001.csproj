@@ -135,6 +135,8 @@
     <Compile Include="Core\Entities\FormFieldRuleEntity.cs" />
     <Compile Include="Core\RecordLockService.cs" />
     <Compile Include="Core\CurrencyTafqeetHelper.cs" />
+    <Compile Include="Data\AgentModules\AuctionReceiptRepository.cs" />
+    <Compile Include="Data\AgentModules\AuctionBuyerInvoiceRepository.cs" />
     <Compile Include="Data\AgentModules\FarmerInvoiceRepository.cs" />
     <Compile Include="Data\AgentModules\FarmerInvoiceRepository.Crud.cs">
       <DependentUpon>FarmerInvoiceRepository.cs</DependentUpon>
@@ -157,6 +159,7 @@
       <DependentUpon>BackupEngine.cs</DependentUpon>
     </Compile>
     <Compile Include="Models\AgentModules\AgencyDeductionDefaultsDto.cs" />
+    <Compile Include="Models\AgentModules\AuctionModels.cs" />
     <Compile Include="Models\AgentModules\AgencySettingsModel.cs" />
     <Compile Include="Models\AgentModules\DriverModel.cs" />
     <Compile Include="Models\AgentModules\FarmerInvoiceModel.cs" />
@@ -219,6 +222,7 @@
     <Compile Include="Models\CustomerCurrencyDto.cs" />
     <Compile Include="Models\Reports\AccountStatementDto.cs" />
     <Compile Include="Services\Accounting\QuickVoucherService.cs" />
+    <Compile Include="Services\AuctionPricingEngine.cs" />
     <Compile Include="Services\MarketerLinePricingEngine.cs" />
     <Compile Include="Services\MarketerReportCoordinator.cs" />
     <Compile Include="Services\Reports\AccountStatementReportCoordinator.cs" />
@@ -419,6 +423,24 @@
     </Compile>
     <Compile Include="UI\Forms\AgentModules\DriverForm.Designer.cs">
       <DependentUpon>DriverForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Forms\AgentModules\AuctionReceiptForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Forms\AgentModules\AuctionReceiptForm.Designer.cs">
+      <DependentUpon>AuctionReceiptForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Forms\AgentModules\AuctionSalesDetails.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Forms\AgentModules\AuctionSalesDetails.Designer.cs">
+      <DependentUpon>AuctionSalesDetails.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Forms\AgentModules\AuctionFarmerSettlementForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Forms\AgentModules\AuctionFarmerSettlementForm.Designer.cs">
+      <DependentUpon>AuctionFarmerSettlementForm.cs</DependentUpon>
     </Compile>
     <Compile Include="UI\Forms\AgentModules\ShipmentReceiptForm.cs">
       <SubType>Form</SubType>
@@ -686,6 +708,15 @@
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Forms\AgentModules\DriverForm.resx">
       <DependentUpon>DriverForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\Forms\AgentModules\AuctionReceiptForm.resx">
+      <DependentUpon>AuctionReceiptForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\Forms\AgentModules\AuctionSalesDetails.resx">
+      <DependentUpon>AuctionSalesDetails.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\Forms\AgentModules\AuctionFarmerSettlementForm.resx">
+      <DependentUpon>AuctionFarmerSettlementForm.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Forms\AgentModules\ShipmentReceiptForm.resx">
       <DependentUpon>ShipmentReceiptForm.cs</DependentUpon>
