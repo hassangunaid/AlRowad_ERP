@@ -15,9 +15,7 @@ if ! command -v powershell >/dev/null 2>&1; then
     exit 0
 fi
 
-REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-SYNC_SCRIPT="$REPO_ROOT/Scripts/Sync-SqlSchema.ps1"
-if [ ! -f "$SYNC_SCRIPT" ]; then
+if [ ! -f "./Scripts/Sync-SqlSchema.ps1" ]; then
     exit 0
 fi
 
