@@ -7,6 +7,7 @@ using AlRowad_ERP.Services;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace AlRowad_ERP.Tests
 {
@@ -86,6 +87,15 @@ namespace AlRowad_ERP.Tests
                 ("VendorRestoreGuard: ValidateVendorLogin enforces fail-closed, lockout, and valid password", TestVendorLoginValidation),
                 ("VendorRestoreGuard: Session lockout counters register 3rd failure and reset cleanly", TestVendorSessionLockout),
                 ("QuickNav: Vendor maintenance forms are permanently blocked", TestQuickNavBlocksVendorForms),
+
+                // AuctionPricingEngine tests
+                ("AuctionPricing: CalculateSaleLine deducts farmer commission and handling", TestAuctionSaleLineDefault),
+                ("AuctionPricing: CalculateSaleLine supports manual override and rejects excessive deductions", TestAuctionSaleLineOverrideAndGuard),
+                ("AuctionPricing: CalculateBuyerTotals adds buyer fee and extra charges on top", TestAuctionBuyerTotals),
+                ("AuctionPricing: BuildAggregatedBuyerJournalLines groups farmers and balances", TestAuctionAggregatedJournal),
+                ("AuctionPricing: BuildAggregatedBuyerJournalLines rejects missing mapped account", TestAuctionAggregatedJournalMissingAcc),
+                ("AuctionPricing: BuildSeparateFarmerSettlementJournalLines balances clearing entry", TestAuctionSeparateFarmerJournal),
+                ("AuctionPricing: BuildSeparateBuyerJournalLines closes clearing account cleanly", TestAuctionSeparateBuyerJournal),
             };
 
             foreach (var (name, body) in tests)
@@ -690,6 +700,137 @@ namespace AlRowad_ERP.Tests
             var allowed = QuickScreenNavigationService.FilterByPermission(candidates, _ => true);
             AssertEqual(1, allowed.Count, "Only normal backup screen may appear even with full permissions");
             AssertEqual("FrmBackupSettings", allowed[0].PermissionCode, "Expected only FrmBackupSettings");
+        }
+
+        #endregion
+
+        #region AuctionPricingEngine Tests
+
+        private static void TestAuctionSaleLineDefault()
+        {
+            var defaults = new AuctionPolicyDefaultsDto
+            {
+                FarmerCommissionValue = 5m,
+                FarmerCommissionType = "PERCENT",
+                HandlingFeeValue = 25m,
+                HandlingFeeType = "FIXED"
+            };
+
+            var r = AuctionPricingEngine.CalculateSaleLine(10m, 200m, defaults);
+            AssertEqual(2000m, r.GrossTotal, "Gross = 10 * 200");
+            AssertEqual(5m, r.CommissionRate, "Commission rate = 5%");
+            AssertEqual(100m, r.CommissionAmount, "Commission = 5% of 2000");
+            AssertEqual(25m, r.HandlingFee, "Fixed handling fee = 25");
+            AssertEqual(1875m, r.NetToFarmer, "Net = 2000 - 100 - 25");
+        }
+
+        private static void TestAuctionSaleLineOverrideAndGuard()
+        {
+            var r = AuctionPricingEngine.CalculateSaleLine(5m, 100m, null, overrideAmounts: true, manualCommission: 50m, manualHandlingFee: 10m);
+            AssertEqual(500m, r.GrossTotal, "Gross = 500");
+            AssertEqual(10m, r.CommissionRate, "Derived rate = 10%");
+            AssertEqual(440m, r.NetToFarmer, "Net = 500 - 50 - 10");
+
+            bool threw = false;
+            try
+            {
+                AuctionPricingEngine.CalculateSaleLine(1m, 100m, null, overrideAmounts: true, manualCommission: 80m, manualHandlingFee: 30m);
+            }
+            catch (InvalidOperationException)
+            {
+                threw = true;
+            }
+            AssertTrue(threw, "Deductions exceeding gross must throw");
+        }
+
+        private static void TestAuctionBuyerTotals()
+        {
+            var defaults = new AuctionPolicyDefaultsDto
+            {
+                BuyerFeeValue = 2m,
+                BuyerFeeType = "PERCENT"
+            };
+
+            var r = AuctionPricingEngine.CalculateBuyerTotals(1000m, 40m, defaults);
+            AssertEqual(1000m, r.TotalAmount, "Gross total");
+            AssertEqual(20m, r.BuyerFeeAmount, "Buyer fee 2% = 20");
+            AssertEqual(40m, r.ExtraCharges, "Extra charges = 40");
+            AssertEqual(1060m, r.FinalNetAmount, "Buyer pays 1000 + 20 + 40");
+
+            var ov = AuctionPricingEngine.CalculateBuyerTotals(1000m, 15m, defaults, overrideBuyerFee: true, manualBuyerFee: 35m);
+            AssertEqual(35m, ov.BuyerFeeAmount, "Override buyer fee");
+            AssertEqual(1050m, ov.FinalNetAmount, "Override buyer net = 1000 + 35 + 15");
+        }
+
+        private static void TestAuctionAggregatedJournal()
+        {
+            var farmers = new[]
+            {
+                ("F-101", 900m, 75m, 25m),
+                ("F-101", 450m, 40m, 10m),
+                ("F-202", 470m, 25m, 5m)
+            };
+
+            var lines = AuctionPricingEngine.BuildAggregatedBuyerJournalLines(
+                "ABI-2026-0001", "C-BUY-1", 2000m, 50m, 20m, farmers, "REV-FARM", "REV-HAND", "REV-BUY");
+
+            decimal debit = lines.Sum(l => l.Debit);
+            decimal credit = lines.Sum(l => l.Credit);
+            AssertEqual(2070m, debit, "Buyer debit = 2000 + 50 + 20");
+            AssertEqual(debit, credit, "Aggregated journal must balance");
+            AssertEqual(1, lines.Count(l => l.AccountId == "F-101"), "Same farmer lines grouped into one credit row");
+            AssertEqual(1350m, lines.First(l => l.AccountId == "F-101").Credit, "Grouped F-101 net = 900 + 450");
+            AssertEqual(70m, lines.First(l => l.AccountId == "REV-BUY").Credit, "Buyer fee + extra = 70");
+        }
+
+        private static void TestAuctionAggregatedJournalMissingAcc()
+        {
+            bool threw = false;
+            try
+            {
+                AuctionPricingEngine.BuildAggregatedBuyerJournalLines(
+                    "ABI-2026-0002", "C-BUY-1", 1000m, 0m, 0m,
+                    new[] { ("F-101", 950m, 50m, 0m) },
+                    "", "REV-HAND", "REV-BUY");
+            }
+            catch (InvalidOperationException)
+            {
+                threw = true;
+            }
+            AssertTrue(threw, "Missing farmer commission account must throw");
+        }
+
+        private static void TestAuctionSeparateFarmerJournal()
+        {
+            var lines = AuctionPricingEngine.BuildSeparateFarmerSettlementJournalLines(
+                "AUC-2026-0001", "CLR-AUC", "F-101", 1000m, 50m, 20m, "REV-FARM", "REV-HAND");
+
+            AssertEqual(1000m, lines.Sum(l => l.Debit), "Clearing debit = gross");
+            AssertEqual(1000m, lines.Sum(l => l.Credit), "Credits equal gross");
+            AssertEqual(930m, lines.First(l => l.AccountId == "F-101").Credit, "Farmer credit = 930");
+
+            bool threw = false;
+            try
+            {
+                AuctionPricingEngine.BuildSeparateFarmerSettlementJournalLines(
+                    "AUC-2026-0001", "", "F-101", 1000m, 50m, 0m, "REV-FARM", "");
+            }
+            catch (InvalidOperationException)
+            {
+                threw = true;
+            }
+            AssertTrue(threw, "Missing clearing account in SEPARATE mode must throw");
+        }
+
+        private static void TestAuctionSeparateBuyerJournal()
+        {
+            var lines = AuctionPricingEngine.BuildSeparateBuyerJournalLines(
+                "ABI-2026-0003", "C-BUY-1", "CLR-AUC", 1000m, 30m, 10m, "REV-BUY");
+
+            AssertEqual(1040m, lines.Sum(l => l.Debit), "Buyer debit = 1040");
+            AssertEqual(1040m, lines.Sum(l => l.Credit), "Credits equal debits");
+            AssertEqual(1000m, lines.First(l => l.AccountId == "CLR-AUC").Credit, "Clearing closed by gross 1000");
+            AssertEqual(40m, lines.First(l => l.AccountId == "REV-BUY").Credit, "Buyer fee + extra = 40");
         }
 
         #endregion

@@ -74,9 +74,11 @@ namespace AlRowad_ERP.Forms
             System.Windows.Forms.TreeNode treeNode29 = new System.Windows.Forms.TreeNode("بيانات السائقين");
             System.Windows.Forms.TreeNode treeNode30 = new System.Windows.Forms.TreeNode("فاتورة الحراج الفوري");
             System.Windows.Forms.TreeNode treeNode31 = new System.Windows.Forms.TreeNode("تجميع الحراجات");
+            System.Windows.Forms.TreeNode treeNode41 = new System.Windows.Forms.TreeNode("تسوية المزارعين (الحراجات)");
             System.Windows.Forms.TreeNode treeNode32 = new System.Windows.Forms.TreeNode("إدارة الوكيل وسيط", new System.Windows.Forms.TreeNode[] {
             treeNode30,
-            treeNode31});
+            treeNode31,
+            treeNode41});
             System.Windows.Forms.TreeNode treeNode33 = new System.Windows.Forms.TreeNode("بيانات الحمولة");
             System.Windows.Forms.TreeNode treeNode34 = new System.Windows.Forms.TreeNode("تقييم الحمولات");
             System.Windows.Forms.TreeNode treeNode35 = new System.Windows.Forms.TreeNode("فاتورة شراء");
@@ -199,6 +201,9 @@ namespace AlRowad_ERP.Forms
             treeNode31.Name = "AuctionSalesDetails";
             treeNode31.Tag = "AuctionSalesDetails";
             treeNode31.Text = "تجميع الحراجات";
+            treeNode41.Name = "AuctionFarmerSettlementForm";
+            treeNode41.Tag = "AuctionFarmerSettlementForm";
+            treeNode41.Text = "تسوية المزارعين (الحراجات)";
             treeNode32.Name = "sec_BrokerAgent";
             treeNode32.Text = "إدارة الوكيل وسيط";
             treeNode33.Name = "ShipmentReceiptForm";

@@ -67,6 +67,10 @@ namespace AlRowad_ERP.Core.Constants
             public const string System_Settings = "System_Settings";
             public const string Permissions = "Permissions";
             public const string User_Permissions = "User_Permissions";
+            public const string Auction_Receipt_Headers = "Auction_Receipt_Headers";
+            public const string Auction_Sales_Details = "Auction_Sales_Details";
+            public const string Auction_Buyer_Invoices_Header = "Auction_Buyer_Invoices_Header";
+            public const string Auction_Buyer_Invoices_Details = "Auction_Buyer_Invoices_Details";
 
         }
 

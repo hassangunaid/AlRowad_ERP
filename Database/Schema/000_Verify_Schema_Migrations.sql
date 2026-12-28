@@ -145,6 +145,23 @@ INSERT INTO @Results VALUES (9, N'005', N'أعمدة التدقيق والتزا
     N'موجود=' + CAST(@JournalAuditCols AS NVARCHAR(10)) + N' / 5 (Created_By, Created_At, Updated_By, Updated_At, RowVersion)');
 
 -- ----------------------------------------------------------------------------
+-- فحص 006: أعمدة تسوية الوكيل الوسيط (الحراجات)
+-- ----------------------------------------------------------------------------
+DECLARE @AuctionCols INT = 0;
+SELECT @AuctionCols = COUNT(1)
+FROM sys.columns c
+INNER JOIN sys.tables t ON t.object_id = c.object_id
+WHERE t.schema_id = SCHEMA_ID(N'dbo')
+  AND t.name = N'Auction_Receipt_Headers'
+  AND c.name IN (N'Ledger_Journal_ID', N'Settlement_Mode');
+
+DECLARE @HasClearingCol BIT = CASE WHEN COL_LENGTH(N'dbo.Agency_Settings', N'Auction_Clearing_Acc_ID') IS NULL THEN 0 ELSE 1 END;
+
+INSERT INTO @Results VALUES (10, N'006', N'أعمدة تسوية الحراجات (Auction_Receipt_Headers + Clearing)',
+    CASE WHEN @AuctionCols = 2 AND @HasClearingCol = 1 THEN N'OK' ELSE N'WARN' END,
+    N'أعمدة الرأس=' + CAST(@AuctionCols AS NVARCHAR(10)) + N'/2 | حساب الوسيط=' + CASE WHEN @HasClearingCol = 1 THEN N'موجود' ELSE N'غير موجود (شغّل 006)' END);
+
+-- ----------------------------------------------------------------------------
 -- عرض النتيجة النهائية
 -- ----------------------------------------------------------------------------
 SELECT
