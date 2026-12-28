@@ -69,20 +69,21 @@ namespace AlRowad_ERP.Forms
             this.tlpRoot.Controls.Add(this.splitMain, 0, 3);
             this.tlpRoot.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlpRoot.Name = "tlpRoot";
-            this.tlpRoot.Padding = new System.Windows.Forms.Padding(8);
+            this.tlpRoot.Padding = new System.Windows.Forms.Padding(10, 6, 10, 10);
             this.tlpRoot.RowCount = 4;
-            this.tlpRoot.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 58F));
-            this.tlpRoot.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 36F));
-            this.tlpRoot.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 44F));
+            this.tlpRoot.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 62F));
+            this.tlpRoot.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 42F));
+            this.tlpRoot.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 52F));
             this.tlpRoot.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpRoot.Size = new System.Drawing.Size(1100, 620);
+            this.tlpRoot.Size = new System.Drawing.Size(1220, 700);
             this.tlpRoot.TabIndex = 0;
             // 
             // alRowadToolBar
             // 
+            this.alRowadToolBar.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.alRowadToolBar.BackColor = System.Drawing.Color.Transparent;
-            this.alRowadToolBar.Dock = System.Windows.Forms.DockStyle.Fill;
             this.alRowadToolBar.Name = "alRowadToolBar";
+            this.alRowadToolBar.Size = new System.Drawing.Size(984, 54);
             this.alRowadToolBar.TabIndex = 0;
             // 
             // lblConfigWarning
@@ -90,9 +91,8 @@ namespace AlRowad_ERP.Forms
             this.lblConfigWarning.BackColor = System.Drawing.Color.FromArgb(240, 244, 248);
             this.lblConfigWarning.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.lblConfigWarning.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.lblConfigWarning.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.lblConfigWarning.ForeColor = System.Drawing.Color.FromArgb(30, 58, 95);
-            this.lblConfigWarning.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.lblConfigWarning.Margin = new System.Windows.Forms.Padding(3, 3, 3, 3);
             this.lblConfigWarning.Name = "lblConfigWarning";
             this.lblConfigWarning.Text = "جارٍ التحقق من إعدادات الوضع المنفصل (SEPARATE)...";
             this.lblConfigWarning.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -105,7 +105,7 @@ namespace AlRowad_ERP.Forms
             this.flpActions.Controls.Add(this.lblSelectionInfo);
             this.flpActions.Dock = System.Windows.Forms.DockStyle.Fill;
             this.flpActions.Name = "flpActions";
-            this.flpActions.Padding = new System.Windows.Forms.Padding(2, 5, 2, 4);
+            this.flpActions.Padding = new System.Windows.Forms.Padding(2, 6, 2, 4);
             this.flpActions.TabIndex = 1;
             // 
             // btnRefresh
@@ -114,7 +114,7 @@ namespace AlRowad_ERP.Forms
             this.btnRefresh.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnRefresh.ForeColor = System.Drawing.Color.White;
             this.btnRefresh.Name = "btnRefresh";
-            this.btnRefresh.Size = new System.Drawing.Size(110, 31);
+            this.btnRefresh.Size = new System.Drawing.Size(130, 36);
             this.btnRefresh.TabIndex = 0;
             this.btnRefresh.Text = "تحديث القائمة";
             this.btnRefresh.UseVisualStyleBackColor = false;
@@ -123,10 +123,9 @@ namespace AlRowad_ERP.Forms
             // 
             this.btnSettle.BackColor = System.Drawing.Color.FromArgb(21, 128, 61);
             this.btnSettle.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnSettle.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnSettle.ForeColor = System.Drawing.Color.White;
             this.btnSettle.Name = "btnSettle";
-            this.btnSettle.Size = new System.Drawing.Size(195, 31);
+            this.btnSettle.Size = new System.Drawing.Size(225, 36);
             this.btnSettle.TabIndex = 1;
             this.btnSettle.Text = "تسوية المزارع (إنشاء قيد مسوّدة)";
             this.btnSettle.UseVisualStyleBackColor = false;
@@ -137,7 +136,7 @@ namespace AlRowad_ERP.Forms
             this.btnUnsettle.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnUnsettle.ForeColor = System.Drawing.Color.White;
             this.btnUnsettle.Name = "btnUnsettle";
-            this.btnUnsettle.Size = new System.Drawing.Size(145, 31);
+            this.btnUnsettle.Size = new System.Drawing.Size(155, 36);
             this.btnUnsettle.TabIndex = 2;
             this.btnUnsettle.Text = "إلغاء التسوية";
             this.btnUnsettle.UseVisualStyleBackColor = false;
@@ -172,9 +171,9 @@ namespace AlRowad_ERP.Forms
             // header & numeric styles
             // 
             headerStyle.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
-            headerStyle.BackColor = System.Drawing.Color.FromArgb(30, 58, 95);
-            headerStyle.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
+            headerStyle.BackColor = System.Drawing.Color.DarkBlue;
             headerStyle.ForeColor = System.Drawing.Color.White;
+            headerStyle.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
             numStyle.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
             numStyle.Format = "N2";
             // 
@@ -185,7 +184,8 @@ namespace AlRowad_ERP.Forms
             this.dgvReceipts.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
             this.dgvReceipts.BackgroundColor = System.Drawing.Color.White;
             this.dgvReceipts.ColumnHeadersDefaultCellStyle = headerStyle;
-            this.dgvReceipts.ColumnHeadersHeight = 32;
+            this.dgvReceipts.ColumnHeadersHeight = 42;
+            this.dgvReceipts.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             this.dgvReceipts.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.colReceiptId,
             this.colReceiptCode,
@@ -200,12 +200,11 @@ namespace AlRowad_ERP.Forms
             this.colJournalId});
             this.dgvReceipts.Dock = System.Windows.Forms.DockStyle.Fill;
             this.dgvReceipts.EnableHeadersVisualStyles = false;
-            this.dgvReceipts.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Regular);
             this.dgvReceipts.MultiSelect = false;
             this.dgvReceipts.Name = "dgvReceipts";
             this.dgvReceipts.ReadOnly = true;
             this.dgvReceipts.RowHeadersWidth = 28;
-            this.dgvReceipts.RowTemplate.Height = 28;
+            this.dgvReceipts.RowTemplate.Height = 32;
             this.dgvReceipts.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
             // 
             // columns
@@ -251,7 +250,6 @@ namespace AlRowad_ERP.Forms
             // 
             this.grpPreview.Controls.Add(this.dgvJournalPreview);
             this.grpPreview.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.grpPreview.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.grpPreview.Name = "grpPreview";
             this.grpPreview.TabStop = false;
             this.grpPreview.Text = "معاينة قيد تسوية المزارع المتوازن (مسوّدة Is_Posted = 0)";
@@ -263,7 +261,8 @@ namespace AlRowad_ERP.Forms
             this.dgvJournalPreview.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
             this.dgvJournalPreview.BackgroundColor = System.Drawing.Color.White;
             this.dgvJournalPreview.ColumnHeadersDefaultCellStyle = headerStyle;
-            this.dgvJournalPreview.ColumnHeadersHeight = 30;
+            this.dgvJournalPreview.ColumnHeadersHeight = 40;
+            this.dgvJournalPreview.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             this.dgvJournalPreview.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.colPreviewAccount,
             this.colPreviewDebit,
@@ -271,11 +270,10 @@ namespace AlRowad_ERP.Forms
             this.colPreviewDesc});
             this.dgvJournalPreview.Dock = System.Windows.Forms.DockStyle.Fill;
             this.dgvJournalPreview.EnableHeadersVisualStyles = false;
-            this.dgvJournalPreview.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Regular);
             this.dgvJournalPreview.Name = "dgvJournalPreview";
             this.dgvJournalPreview.ReadOnly = true;
             this.dgvJournalPreview.RowHeadersWidth = 28;
-            this.dgvJournalPreview.RowTemplate.Height = 26;
+            this.dgvJournalPreview.RowTemplate.Height = 30;
             // 
             // preview columns
             // 
@@ -297,10 +295,9 @@ namespace AlRowad_ERP.Forms
             // AuctionFarmerSettlementForm
             // 
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
-            this.ClientSize = new System.Drawing.Size(1100, 620);
+            this.ClientSize = new System.Drawing.Size(1220, 700);
             this.Controls.Add(this.tlpRoot);
-            this.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Regular);
-            this.MinimumSize = new System.Drawing.Size(920, 520);
+            this.MinimumSize = new System.Drawing.Size(1000, 580);
             this.Name = "AuctionFarmerSettlementForm";
             this.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             this.RightToLeftLayout = true;

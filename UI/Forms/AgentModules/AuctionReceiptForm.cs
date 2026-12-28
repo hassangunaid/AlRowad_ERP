@@ -55,14 +55,11 @@ namespace AlRowad_ERP.Forms
         {
             Load += AuctionReceiptForm_Load;
             chkShowAllCustomers.CheckedChanged += async (s, e) => await ReloadBuyersAsync();
-            btnAddLine.Click += (s, e) => AddBlankSaleRow();
-            btnRemoveLine.Click += (s, e) => RemoveSelectedRow();
             dgvLines.CellValueChanged += DgvLines_CellValueChanged;
-            dgvLines.CurrentCellDirtyStateChanged += (s, e) =>
-            {
-                if (dgvLines.IsCurrentCellDirty)
-                    dgvLines.CommitEdit(DataGridViewDataErrorContexts.Commit);
-            };
+            dgvLines.DefaultValuesNeeded += DgvLines_DefaultValuesNeeded;
+            dgvLines.UserDeletingRow += DgvLines_UserDeletingRow;
+            dgvLines.RowsRemoved += (s, e) => UpdateFooterTotals();
+            dgvLines.OnDuplicateRecordRequested += DgvLines_OnDuplicateRecordRequested;
             dgvLines.DataError += (s, e) =>
             {
                 e.ThrowException = false;
@@ -159,9 +156,9 @@ namespace AlRowad_ERP.Forms
             try
             {
                 var fetched = await _repo.GetBuyersLookupAsync(!chkShowAllCustomers.Checked);
-                // الاحتفاظ بأي مشتري موجود في سطور الفاتورة الحالية لمنع خطأ ربط ComboBox
                 foreach (DataGridViewRow row in dgvLines.Rows)
                 {
+                    if (row.IsNewRow) continue;
                     string existingId = row.Cells[colBuyer.Index].Value?.ToString();
                     if (!string.IsNullOrWhiteSpace(existingId) &&
                         !fetched.Any(b => string.Equals(b.Code, existingId, StringComparison.OrdinalIgnoreCase)))
@@ -191,7 +188,7 @@ namespace AlRowad_ERP.Forms
             string handText = _defaults.HandlingFeeValue > 0m
                 ? $"{_defaults.HandlingFeeValue:N2}{(_defaults.HandlingFeeType == "PERCENT" ? "%" : " ثابت")}"
                 : "0";
-            lblPolicyHint.Text = $"السياسة الافتراضية: وكالة الرعوي ({commText}) | الخصم الإضافي ({handText}) | {(allowOverride ? "التعديل اليدوي مسموح" : "مقفول من الإعدادات")}";
+            lblPolicyHint.Text = $"وكالة الرعوي ({commText}) | الخصم الإضافي ({handText}) | {(allowOverride ? "التعديل اليدوي مسموح" : "مقفول من الإعدادات")}  •  الإضافة مباشرة بآخر سطر، والحذف والتكرار عبر الزر الأيمن.";
         }
 
         protected override void LockControls(Control parent, bool isReadOnly)
@@ -210,15 +207,18 @@ namespace AlRowad_ERP.Forms
             txtNetPayable.BackColor = Color.FromArgb(236, 253, 245);
 
             bool editing = CurrentMode == FormMode.New || CurrentMode == FormMode.Edit;
-            btnAddLine.Enabled = editing;
-            btnRemoveLine.Enabled = editing;
             chkShowAllCustomers.Enabled = true;
             cmbSettlementMode.Enabled = editing && _hasSettlementColumns;
+
             dgvLines.Enabled = true;
             dgvLines.ReadOnly = !editing;
+            dgvLines.AllowUserToAddRows = editing;
+            dgvLines.AllowUserToDeleteRows = editing;
+            dgvLines.DefaultCellStyle.BackColor = editing ? Color.White : SystemColors.Control;
 
             if (editing)
             {
+                Col_Serial.ReadOnly = true;
                 colTotalAmount.ReadOnly = true;
                 colNetToFarmer.ReadOnly = true;
                 colRowStatus.ReadOnly = true;
@@ -257,8 +257,6 @@ namespace AlRowad_ERP.Forms
             {
                 GlobalExceptionHandler.LogError(ex, "AuctionReceiptForm.OnNew");
             }
-
-            AddBlankSaleRow();
         }
 
         public override void OnEdit()
@@ -311,7 +309,6 @@ namespace AlRowad_ERP.Forms
                     return;
                 }
 
-                // التأكد من وجود كل مشتري السطور ضمن قائمة عمود ComboBox
                 foreach (var line in dto.Lines)
                 {
                     if (!string.IsNullOrWhiteSpace(line.BuyerId) &&
@@ -356,6 +353,7 @@ namespace AlRowad_ERP.Forms
                     row.Cells[colRowStatus.Index].Value = line.IsBilledToBuyer
                         ? "مجمّع لمشتري"
                         : (line.IsSettledToFarmer ? "مسوّى للمزارع" : "مفتوح");
+                    row.Tag = line.IsBilledToBuyer || line.IsSettledToFarmer;
                 }
                 _isRecalculating = false;
 
@@ -376,28 +374,64 @@ namespace AlRowad_ERP.Forms
             }
         }
 
-        private void AddBlankSaleRow()
+        private void DgvLines_DefaultValuesNeeded(object sender, DataGridViewRowEventArgs e)
         {
-            if (CurrentMode != FormMode.New && CurrentMode != FormMode.Edit) return;
-            _isRecalculating = true;
-            int idx = dgvLines.Rows.Add();
-            var row = dgvLines.Rows[idx];
-            if (_units.Count > 0) row.Cells[colUnit.Index].Value = _units[0].Id;
-            row.Cells[colQuantity.Index].Value = 1m;
-            row.Cells[colUnitPrice.Index].Value = 0m;
-            row.Cells[colTotalAmount.Index].Value = 0m;
-            row.Cells[colCommissionAmount.Index].Value = 0m;
-            row.Cells[colHandlingFee.Index].Value = 0m;
-            row.Cells[colNetToFarmer.Index].Value = 0m;
-            row.Cells[colRowStatus.Index].Value = "جديد";
-            _isRecalculating = false;
+            if (_units.Count > 0) e.Row.Cells[colUnit.Index].Value = _units[0].Id;
+            e.Row.Cells[colQuantity.Index].Value = 1m;
+            e.Row.Cells[colUnitPrice.Index].Value = 0m;
+            e.Row.Cells[colTotalAmount.Index].Value = 0m;
+            e.Row.Cells[colCommissionAmount.Index].Value = 0m;
+            e.Row.Cells[colHandlingFee.Index].Value = 0m;
+            e.Row.Cells[colNetToFarmer.Index].Value = 0m;
+            e.Row.Cells[colRowStatus.Index].Value = "جديد";
+            e.Row.Tag = false;
         }
 
-        private void RemoveSelectedRow()
+        private void DgvLines_UserDeletingRow(object sender, DataGridViewRowCancelEventArgs e)
+        {
+            if (CurrentMode != FormMode.New && CurrentMode != FormMode.Edit)
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            if (e.Row?.Tag is bool isLocked && isLocked)
+            {
+                e.Cancel = true;
+                MessageBox.Show("لا يمكن حذف سطر مسوّى للمزارع أو مجمّع في فاتورة مشتري.", "سطر مقفل", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+            }
+        }
+
+        private void DgvLines_OnDuplicateRecordRequested(object sender, DataGridViewRowEventArgs e)
         {
             if (CurrentMode != FormMode.New && CurrentMode != FormMode.Edit) return;
-            if (dgvLines.CurrentRow == null) return;
-            dgvLines.Rows.RemoveAt(dgvLines.CurrentRow.Index);
+            if (e?.Row == null || e.Row.IsNewRow) return;
+
+            var src = e.Row;
+            int insertIndex = Math.Min(src.Index + 1, dgvLines.AllowUserToAddRows ? Math.Max(0, dgvLines.Rows.Count - 1) : dgvLines.Rows.Count);
+
+            _isRecalculating = true;
+            try
+            {
+                dgvLines.Rows.Insert(insertIndex, 1);
+                var copy = dgvLines.Rows[insertIndex];
+                copy.Cells[colItem.Index].Value = src.Cells[colItem.Index].Value;
+                copy.Cells[colUnit.Index].Value = src.Cells[colUnit.Index].Value;
+                copy.Cells[colBuyer.Index].Value = src.Cells[colBuyer.Index].Value;
+                copy.Cells[colQuantity.Index].Value = src.Cells[colQuantity.Index].Value;
+                copy.Cells[colUnitPrice.Index].Value = src.Cells[colUnitPrice.Index].Value;
+                copy.Cells[colTotalAmount.Index].Value = src.Cells[colTotalAmount.Index].Value;
+                copy.Cells[colCommissionAmount.Index].Value = src.Cells[colCommissionAmount.Index].Value;
+                copy.Cells[colHandlingFee.Index].Value = src.Cells[colHandlingFee.Index].Value;
+                copy.Cells[colNetToFarmer.Index].Value = src.Cells[colNetToFarmer.Index].Value;
+                copy.Cells[colRowStatus.Index].Value = "جديد";
+                copy.Tag = false;
+            }
+            finally
+            {
+                _isRecalculating = false;
+            }
+
             UpdateFooterTotals();
         }
 
@@ -411,6 +445,8 @@ namespace AlRowad_ERP.Forms
                 return;
 
             var row = dgvLines.Rows[e.RowIndex];
+            if (row.IsNewRow) return;
+
             decimal qty = ParseDec(row.Cells[colQuantity.Index].Value);
             decimal price = ParseDec(row.Cells[colUnitPrice.Index].Value);
             bool manualEdit = (e.ColumnIndex == colCommissionAmount.Index || e.ColumnIndex == colHandlingFee.Index)
@@ -446,6 +482,7 @@ namespace AlRowad_ERP.Forms
             decimal gross = 0m, comm = 0m, hand = 0m, net = 0m;
             foreach (DataGridViewRow row in dgvLines.Rows)
             {
+                if (row.IsNewRow) continue;
                 gross += ParseDec(row.Cells[colTotalAmount.Index].Value);
                 comm += ParseDec(row.Cells[colCommissionAmount.Index].Value);
                 hand += ParseDec(row.Cells[colHandlingFee.Index].Value);
@@ -472,9 +509,10 @@ namespace AlRowad_ERP.Forms
                 cmbFarmer.Focus();
                 return false;
             }
-            if (dgvLines.Rows.Count == 0)
+            int dataRowCount = dgvLines.Rows.Cast<DataGridViewRow>().Count(r => !r.IsNewRow);
+            if (dataRowCount == 0)
             {
-                MessageBox.Show("يرجى إضافة سطر بيع واحد على الأقل.", "بيانات ناقصة", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("يرجى إدخال سطر بيع واحد على الأقل في الجدول.", "بيانات ناقصة", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
             return ValidateFinancialPeriodBeforeSave(dtpReceiptDate.Value);
@@ -485,6 +523,7 @@ namespace AlRowad_ERP.Forms
             var lines = new List<AuctionSaleLineDto>();
             foreach (DataGridViewRow row in dgvLines.Rows)
             {
+                if (row.IsNewRow) continue;
                 lines.Add(new AuctionSaleLineDto
                 {
                     ItemId = row.Cells[colItem.Index].Value != null ? Convert.ToInt32(row.Cells[colItem.Index].Value) : 0,
@@ -540,7 +579,7 @@ namespace AlRowad_ERP.Forms
             _currentHasBilledLines = false;
             dgvLines.Rows.Clear();
             UpdateFooterTotals();
-            UpdateStatusBadge("جديد / عرض", Color.FromArgb(30, 58, 95));
+            UpdateStatusBadge("عرض", Color.FromArgb(30, 58, 95));
             await base.OnAfterDeleteAsync();
         }
 

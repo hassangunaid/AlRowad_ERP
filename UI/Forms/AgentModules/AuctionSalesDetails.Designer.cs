@@ -82,33 +82,30 @@ namespace AlRowad_ERP.Forms
             this.tlpRoot.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlpRoot.Location = new System.Drawing.Point(0, 0);
             this.tlpRoot.Name = "tlpRoot";
-            this.tlpRoot.Padding = new System.Windows.Forms.Padding(8);
+            this.tlpRoot.Padding = new System.Windows.Forms.Padding(10, 6, 10, 10);
             this.tlpRoot.RowCount = 4;
-            this.tlpRoot.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 58F));
-            this.tlpRoot.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 142F));
+            this.tlpRoot.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 62F));
+            this.tlpRoot.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 196F));
             this.tlpRoot.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpRoot.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 76F));
-            this.tlpRoot.Size = new System.Drawing.Size(1160, 650);
+            this.tlpRoot.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 96F));
+            this.tlpRoot.Size = new System.Drawing.Size(1260, 720);
             this.tlpRoot.TabIndex = 0;
             // 
             // alRowadToolBar
             // 
+            this.alRowadToolBar.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.alRowadToolBar.BackColor = System.Drawing.Color.Transparent;
-            this.alRowadToolBar.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.alRowadToolBar.Location = new System.Drawing.Point(11, 11);
             this.alRowadToolBar.Name = "alRowadToolBar";
-            this.alRowadToolBar.Size = new System.Drawing.Size(1138, 52);
+            this.alRowadToolBar.Size = new System.Drawing.Size(984, 54);
             this.alRowadToolBar.TabIndex = 0;
             // 
             // grpHeader
             // 
             this.grpHeader.Controls.Add(this.tlpHeader);
             this.grpHeader.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.grpHeader.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.grpHeader.Location = new System.Drawing.Point(11, 69);
             this.grpHeader.Name = "grpHeader";
-            this.grpHeader.Padding = new System.Windows.Forms.Padding(6);
-            this.grpHeader.Size = new System.Drawing.Size(1138, 136);
+            this.grpHeader.Padding = new System.Windows.Forms.Padding(8, 6, 8, 8);
             this.grpHeader.TabIndex = 1;
             this.grpHeader.TabStop = false;
             this.grpHeader.Text = "بيانات فاتورة تجميع الحراجات للمشتري";
@@ -140,14 +137,12 @@ namespace AlRowad_ERP.Forms
             this.tlpHeader.SetColumnSpan(this.txtNotes, 3);
             this.tlpHeader.SetColumnSpan(this.lblModeWarning, 2);
             this.tlpHeader.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tlpHeader.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Regular);
             this.tlpHeader.Location = new System.Drawing.Point(6, 22);
             this.tlpHeader.Name = "tlpHeader";
             this.tlpHeader.RowCount = 3;
             this.tlpHeader.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.33F));
             this.tlpHeader.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.33F));
             this.tlpHeader.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.34F));
-            this.tlpHeader.Size = new System.Drawing.Size(1126, 108);
             this.tlpHeader.TabIndex = 0;
             // 
             // lblInvoiceCode
@@ -159,8 +154,8 @@ namespace AlRowad_ERP.Forms
             // 
             // txtInvoiceCode
             // 
-            this.txtInvoiceCode.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.txtInvoiceCode.Margin = new System.Windows.Forms.Padding(3, 6, 3, 3);
+            this.txtInvoiceCode.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtInvoiceCode.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.txtInvoiceCode.Name = "txtInvoiceCode";
             this.txtInvoiceCode.ReadOnly = true;
             this.txtInvoiceCode.TabIndex = 0;
@@ -174,20 +169,20 @@ namespace AlRowad_ERP.Forms
             // 
             // dtpInvoiceDate
             // 
-            this.dtpInvoiceDate.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.dtpInvoiceDate.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
             this.dtpInvoiceDate.Format = System.Windows.Forms.DateTimePickerFormat.Short;
-            this.dtpInvoiceDate.Margin = new System.Windows.Forms.Padding(3, 6, 3, 3);
+            this.dtpInvoiceDate.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.dtpInvoiceDate.Name = "dtpInvoiceDate";
             this.dtpInvoiceDate.TabIndex = 1;
             // 
             // lblJournalInfo
             // 
+            this.lblJournalInfo.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
             this.lblJournalInfo.BackColor = System.Drawing.Color.FromArgb(240, 244, 248);
             this.lblJournalInfo.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.lblJournalInfo.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.lblJournalInfo.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.lblJournalInfo.ForeColor = System.Drawing.Color.FromArgb(30, 58, 95);
-            this.lblJournalInfo.Margin = new System.Windows.Forms.Padding(3, 5, 3, 5);
+            this.lblJournalInfo.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.lblJournalInfo.MinimumSize = new System.Drawing.Size(0, 34);
             this.lblJournalInfo.Name = "lblJournalInfo";
             this.lblJournalInfo.Text = "القيد المحاسبي: غير مرتبط بعد";
             this.lblJournalInfo.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -201,29 +196,29 @@ namespace AlRowad_ERP.Forms
             // 
             // cmbBuyer
             // 
-            this.cmbBuyer.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cmbBuyer.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
             this.cmbBuyer.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbBuyer.Margin = new System.Windows.Forms.Padding(3, 6, 3, 3);
+            this.cmbBuyer.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.cmbBuyer.Name = "cmbBuyer";
             this.cmbBuyer.TabIndex = 2;
             // 
             // chkShowAllCustomers
             // 
-            this.chkShowAllCustomers.AutoSize = true;
-            this.chkShowAllCustomers.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.chkShowAllCustomers.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.chkShowAllCustomers.Margin = new System.Windows.Forms.Padding(8, 3, 4, 3);
             this.chkShowAllCustomers.Name = "chkShowAllCustomers";
             this.chkShowAllCustomers.TabIndex = 3;
-            this.chkShowAllCustomers.Text = "عرض كل العملاء (بدل مشتري الحراج فقط)";
+            this.chkShowAllCustomers.Text = "عرض كل العملاء";
             this.chkShowAllCustomers.UseVisualStyleBackColor = true;
             // 
             // btnLoadUnbilled
             // 
             this.btnLoadUnbilled.BackColor = System.Drawing.Color.FromArgb(25, 118, 210);
-            this.btnLoadUnbilled.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnLoadUnbilled.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
             this.btnLoadUnbilled.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnLoadUnbilled.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnLoadUnbilled.ForeColor = System.Drawing.Color.White;
-            this.btnLoadUnbilled.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
+            this.btnLoadUnbilled.Height = 36;
+            this.btnLoadUnbilled.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.btnLoadUnbilled.Name = "btnLoadUnbilled";
             this.btnLoadUnbilled.TabIndex = 4;
             this.btnLoadUnbilled.Text = "تحميل السطور غير المفوترة للمشتري";
@@ -238,8 +233,8 @@ namespace AlRowad_ERP.Forms
             // 
             // txtNotes
             // 
-            this.txtNotes.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.txtNotes.Margin = new System.Windows.Forms.Padding(3, 6, 3, 3);
+            this.txtNotes.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtNotes.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.txtNotes.MaxLength = 300;
             this.txtNotes.Name = "txtNotes";
             this.txtNotes.TabIndex = 5;
@@ -249,7 +244,7 @@ namespace AlRowad_ERP.Forms
             this.lblModeWarning.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lblModeWarning.ForeColor = System.Drawing.Color.FromArgb(75, 85, 99);
             this.lblModeWarning.Name = "lblModeWarning";
-            this.lblModeWarning.Text = "ملاحظة: لا يُسمح بخلط سطور مجمّعة ومنفصلة في فاتورة واحدة.";
+            this.lblModeWarning.Text = "ملاحظة: لا يُسمح بخلط سطور مجمّعة ومنفصلة.";
             this.lblModeWarning.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // dgvAvailable
@@ -259,11 +254,12 @@ namespace AlRowad_ERP.Forms
             this.dgvAvailable.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
             this.dgvAvailable.BackgroundColor = System.Drawing.Color.White;
             headerStyle.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
-            headerStyle.BackColor = System.Drawing.Color.FromArgb(30, 58, 95);
-            headerStyle.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
+            headerStyle.BackColor = System.Drawing.Color.DarkBlue;
             headerStyle.ForeColor = System.Drawing.Color.White;
+            headerStyle.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
             this.dgvAvailable.ColumnHeadersDefaultCellStyle = headerStyle;
-            this.dgvAvailable.ColumnHeadersHeight = 34;
+            this.dgvAvailable.ColumnHeadersHeight = 42;
+            this.dgvAvailable.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             this.dgvAvailable.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.colSelect,
             this.colDetailId,
@@ -406,8 +402,9 @@ namespace AlRowad_ERP.Forms
             // 
             this.grpTotals.Controls.Add(this.tlpTotals);
             this.grpTotals.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.grpTotals.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
+            this.grpTotals.Margin = new System.Windows.Forms.Padding(3, 6, 3, 2);
             this.grpTotals.Name = "grpTotals";
+            this.grpTotals.Padding = new System.Windows.Forms.Padding(8, 6, 8, 8);
             this.grpTotals.TabIndex = 3;
             this.grpTotals.TabStop = false;
             this.grpTotals.Text = "إجماليات فاتورة المشتري (وكالة المشتري والرسوم تُضاف فوق الإجمالي)";
@@ -415,13 +412,13 @@ namespace AlRowad_ERP.Forms
             // tlpTotals
             // 
             this.tlpTotals.ColumnCount = 8;
-            this.tlpTotals.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 110F));
+            this.tlpTotals.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 118F));
             this.tlpTotals.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            this.tlpTotals.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 110F));
+            this.tlpTotals.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 120F));
             this.tlpTotals.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            this.tlpTotals.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 110F));
+            this.tlpTotals.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 118F));
             this.tlpTotals.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            this.tlpTotals.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 125F));
+            this.tlpTotals.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 140F));
             this.tlpTotals.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
             this.tlpTotals.Controls.Add(this.lblTotalAmount, 0, 0);
             this.tlpTotals.Controls.Add(this.txtTotalAmount, 1, 0);
@@ -445,9 +442,9 @@ namespace AlRowad_ERP.Forms
             // 
             // txtTotalAmount
             // 
+            this.txtTotalAmount.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
             this.txtTotalAmount.BackColor = System.Drawing.Color.FromArgb(245, 247, 250);
-            this.txtTotalAmount.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.txtTotalAmount.Margin = new System.Windows.Forms.Padding(3, 12, 3, 6);
+            this.txtTotalAmount.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.txtTotalAmount.Name = "txtTotalAmount";
             this.txtTotalAmount.ReadOnly = true;
             this.txtTotalAmount.Text = "0.00";
@@ -462,9 +459,9 @@ namespace AlRowad_ERP.Forms
             // 
             // numBuyerFee
             // 
+            this.numBuyerFee.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
             this.numBuyerFee.DecimalPlaces = 2;
-            this.numBuyerFee.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.numBuyerFee.Margin = new System.Windows.Forms.Padding(3, 12, 3, 6);
+            this.numBuyerFee.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.numBuyerFee.Maximum = new decimal(new int[] { 99999999, 0, 0, 0 });
             this.numBuyerFee.Name = "numBuyerFee";
             this.numBuyerFee.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
@@ -478,9 +475,9 @@ namespace AlRowad_ERP.Forms
             // 
             // numExtraCharges
             // 
+            this.numExtraCharges.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
             this.numExtraCharges.DecimalPlaces = 2;
-            this.numExtraCharges.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.numExtraCharges.Margin = new System.Windows.Forms.Padding(3, 12, 3, 6);
+            this.numExtraCharges.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.numExtraCharges.Maximum = new decimal(new int[] { 99999999, 0, 0, 0 });
             this.numExtraCharges.Name = "numExtraCharges";
             this.numExtraCharges.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
@@ -495,10 +492,10 @@ namespace AlRowad_ERP.Forms
             // 
             // txtFinalNetAmount
             // 
+            this.txtFinalNetAmount.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
             this.txtFinalNetAmount.BackColor = System.Drawing.Color.FromArgb(236, 253, 245);
-            this.txtFinalNetAmount.Dock = System.Windows.Forms.DockStyle.Fill;
             this.txtFinalNetAmount.ForeColor = System.Drawing.Color.FromArgb(21, 128, 61);
-            this.txtFinalNetAmount.Margin = new System.Windows.Forms.Padding(3, 12, 3, 6);
+            this.txtFinalNetAmount.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.txtFinalNetAmount.Name = "txtFinalNetAmount";
             this.txtFinalNetAmount.ReadOnly = true;
             this.txtFinalNetAmount.Text = "0.00";
@@ -507,10 +504,9 @@ namespace AlRowad_ERP.Forms
             // AuctionSalesDetails
             // 
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
-            this.ClientSize = new System.Drawing.Size(1160, 650);
+            this.ClientSize = new System.Drawing.Size(1260, 720);
             this.Controls.Add(this.tlpRoot);
-            this.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Regular);
-            this.MinimumSize = new System.Drawing.Size(980, 560);
+            this.MinimumSize = new System.Drawing.Size(1060, 620);
             this.Name = "AuctionSalesDetails";
             this.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             this.RightToLeftLayout = true;
