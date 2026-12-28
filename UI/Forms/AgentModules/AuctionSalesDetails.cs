@@ -53,22 +53,17 @@ namespace AlRowad_ERP.Forms
             Load += AuctionSalesDetails_Load;
             chkShowAllCustomers.CheckedChanged += async (s, e) => await ReloadBuyersAsync();
             btnLoadUnbilled.Click += async (s, e) => await LoadUnbilledLinesAsync();
-            dgvAvailable.CurrentCellDirtyStateChanged += (s, e) =>
-            {
-                if (dgvAvailable.IsCurrentCellDirty)
-                    dgvAvailable.CommitEdit(DataGridViewDataErrorContexts.Commit);
-            };
             dgvAvailable.CellValueChanged += (s, e) =>
             {
                 if (!_isRecalculating && e.RowIndex >= 0 && e.ColumnIndex == colSelect.Index)
                     RecalculateSelectedTotals(overrideBuyerFee: false);
             };
-            numBuyerFee.ValueChanged += (s, e) =>
+            numBuyerFee.TextChanged += (s, e) =>
             {
                 if (!_isRecalculating && _defaults != null && _defaults.AllowOverrideInInvoice)
                     RecalculateSelectedTotals(overrideBuyerFee: true);
             };
-            numExtraCharges.ValueChanged += (s, e) =>
+            numExtraCharges.TextChanged += (s, e) =>
             {
                 if (!_isRecalculating)
                     RecalculateSelectedTotals(overrideBuyerFee: _defaults != null && _defaults.AllowOverrideInInvoice);
@@ -100,6 +95,11 @@ namespace AlRowad_ERP.Forms
             colFarmerCommission.DefaultCellStyle.Format = amtFmt;
             colHandlingFee.DefaultCellStyle.Format = amtFmt;
             colNetToFarmer.DefaultCellStyle.Format = amtFmt;
+
+            txtTotalAmount.ApplyFormatting();
+            numBuyerFee.ApplyFormatting();
+            numExtraCharges.ApplyFormatting();
+            txtFinalNetAmount.ApplyFormatting();
         }
 
         private async Task LoadReferenceDataAsync()
@@ -178,10 +178,15 @@ namespace AlRowad_ERP.Forms
 
             chkShowAllCustomers.Enabled = true;
             btnLoadUnbilled.Enabled = editing;
-            numBuyerFee.Enabled = allowBuyerFeeOverride;
-            numExtraCharges.Enabled = editing;
+            numBuyerFee.ReadOnly = !allowBuyerFeeOverride;
+            numBuyerFee.BackColor = allowBuyerFeeOverride ? SystemColors.Window : SystemColors.Control;
+            numExtraCharges.ReadOnly = !editing;
+            numExtraCharges.BackColor = editing ? SystemColors.Window : SystemColors.Control;
+
             dgvAvailable.Enabled = true;
             dgvAvailable.ReadOnly = !editing;
+            dgvAvailable.AllowUserToAddRows = false;
+            dgvAvailable.AllowUserToDeleteRows = false;
             if (editing)
             {
                 foreach (DataGridViewColumn col in dgvAvailable.Columns)
@@ -202,19 +207,20 @@ namespace AlRowad_ERP.Forms
             _gridLines.Clear();
             dgvAvailable.Rows.Clear();
             cmbBuyer.SelectedIndex = -1;
-            dtpInvoiceDate.Value = DateTime.Today;
+            dtpInvoiceDate.DateValue = DateTime.Today;
             txtNotes.Clear();
+
             _isRecalculating = true;
-            numBuyerFee.Value = 0m;
-            numExtraCharges.Value = 0m;
-            txtTotalAmount.Text = "0.00";
-            txtFinalNetAmount.Text = "0.00";
+            numBuyerFee.Text = SystemSettingsHelper.Format(0m, NumericCategory.AccountingAmount);
+            numExtraCharges.Text = SystemSettingsHelper.Format(0m, NumericCategory.AccountingAmount);
+            txtTotalAmount.Text = SystemSettingsHelper.Format(0m, NumericCategory.AccountingAmount);
+            txtFinalNetAmount.Text = SystemSettingsHelper.Format(0m, NumericCategory.AccountingAmount);
             _isRecalculating = false;
 
             lblJournalInfo.Text = "القيد المحاسبي: يُنشأ مسوّدة (Is_Posted = 0) عند الحفظ";
             lblJournalInfo.ForeColor = Color.FromArgb(30, 58, 95);
-            lblModeWarning.Text = "ملاحظة: لا يُسمح بخلط سطور مجمّعة ومنفصلة في فاتورة واحدة.";
-            lblModeWarning.ForeColor = Color.FromArgb(75, 85, 99);
+            lblModeWarning.Text = "ملاحظة: لا يُسمح بخلط سطور مجمّعة ومنفصلة.";
+            lblModeWarning.ForeColor = Color.FromArgb(71, 85, 105);
 
             try
             {
@@ -338,7 +344,7 @@ namespace AlRowad_ERP.Forms
                 CurrentDocumentStatus = dto.IsJournalPosted ? DocumentStatus.Posted : DocumentStatus.Draft;
 
                 txtInvoiceCode.Text = dto.InvoiceCode;
-                dtpInvoiceDate.Value = dto.InvoiceDate;
+                dtpInvoiceDate.DateValue = dto.InvoiceDate;
                 cmbBuyer.SelectedValue = dto.BuyerId;
                 txtNotes.Text = dto.Notes;
 
@@ -371,8 +377,8 @@ namespace AlRowad_ERP.Forms
 
                 _isRecalculating = true;
                 txtTotalAmount.Text = SystemSettingsHelper.Format(dto.TotalAmount, NumericCategory.AccountingAmount);
-                numBuyerFee.Value = ClampNumeric(dto.CommissionAmount, numBuyerFee);
-                numExtraCharges.Value = ClampNumeric(dto.ExtraCharges, numExtraCharges);
+                numBuyerFee.Text = SystemSettingsHelper.Format(dto.CommissionAmount, NumericCategory.AccountingAmount);
+                numExtraCharges.Text = SystemSettingsHelper.Format(dto.ExtraCharges, NumericCategory.AccountingAmount);
                 txtFinalNetAmount.Text = SystemSettingsHelper.Format(dto.FinalNetAmount, NumericCategory.AccountingAmount);
                 _isRecalculating = false;
 
@@ -402,7 +408,7 @@ namespace AlRowad_ERP.Forms
                 row.Cells[colSelect.Index].Value = line.IsSelected;
                 row.Cells[colDetailId.Index].Value = line.DetailId;
                 row.Cells[colReceiptCode.Index].Value = line.ReceiptCode;
-                row.Cells[colReceiptDate.Index].Value = line.ReceiptDate.ToString("yyyy/MM/dd");
+                row.Cells[colReceiptDate.Index].Value = line.ReceiptDate.ToString("dd/MM/yyyy");
                 row.Cells[colMode.Index].Value = string.Equals(line.SettlementMode, AuctionSettlementModes.Separate, StringComparison.OrdinalIgnoreCase)
                     ? "منفصل"
                     : "مجمّع";
@@ -430,6 +436,7 @@ namespace AlRowad_ERP.Forms
             var selected = new List<AuctionAvailableSaleLineDto>();
             foreach (DataGridViewRow row in dgvAvailable.Rows)
             {
+                if (row.IsNewRow) continue;
                 bool isChecked = row.Cells[colSelect.Index].Value is bool b && b;
                 if (!isChecked) continue;
                 int detailId = Convert.ToInt32(row.Cells[colDetailId.Index].Value);
@@ -459,7 +466,7 @@ namespace AlRowad_ERP.Forms
             else
             {
                 string modeLabel = modes.Count == 1
-                    ? (modes.First() == AuctionSettlementModes.Separate ? "منفصل (إقفال وسيط الحراجات)" : "مجمّع (قيد واحد للمزارعين والمشتري)")
+                    ? (modes.First() == AuctionSettlementModes.Separate ? "منفصل (إقفال وسيط الحراجات)" : "مجمّع (قيد واحد)")
                     : "اختر سطوراً للتجميع";
                 lblModeWarning.Text = $"السطور المختارة: {selected.Count} | النمط: {modeLabel}";
                 lblModeWarning.ForeColor = Color.FromArgb(21, 128, 61);
@@ -468,15 +475,15 @@ namespace AlRowad_ERP.Forms
             decimal gross = selected.Sum(s => s.TotalAmount);
             var totals = AuctionPricingEngine.CalculateBuyerTotals(
                 gross,
-                numExtraCharges.Value,
+                numExtraCharges.DecimalValue,
                 _defaults,
                 overrideBuyerFee: overrideBuyerFee,
-                manualBuyerFee: numBuyerFee.Value);
+                manualBuyerFee: numBuyerFee.DecimalValue);
 
             _isRecalculating = true;
             txtTotalAmount.Text = SystemSettingsHelper.Format(totals.TotalAmount, NumericCategory.AccountingAmount);
             if (!overrideBuyerFee)
-                numBuyerFee.Value = ClampNumeric(totals.BuyerFeeAmount, numBuyerFee);
+                numBuyerFee.Text = SystemSettingsHelper.Format(totals.BuyerFeeAmount, NumericCategory.AccountingAmount);
             txtFinalNetAmount.Text = SystemSettingsHelper.Format(totals.FinalNetAmount, NumericCategory.AccountingAmount);
             _isRecalculating = false;
         }
@@ -505,7 +512,7 @@ namespace AlRowad_ERP.Forms
                 MessageBox.Show("توجد سطور في الوضع المنفصل لم تتم تسويتها للمزارع بعد. يرجى تسويتها أولاً من شاشة تسوية المزارعين.", "قيد رقابي", MessageBoxButtons.OK, MessageBoxIcon.Stop);
                 return false;
             }
-            return ValidateFinancialPeriodBeforeSave(dtpInvoiceDate.Value);
+            return ValidateFinancialPeriodBeforeSave(dtpInvoiceDate.DateValue);
         }
 
         protected override async Task<bool> ExecuteSaveToDatabaseAsync(SqlTransaction transaction)
@@ -515,10 +522,10 @@ namespace AlRowad_ERP.Forms
             {
                 InvoiceId = _currentInvoiceId,
                 InvoiceCode = txtInvoiceCode.Text.Trim(),
-                InvoiceDate = dtpInvoiceDate.Value,
+                InvoiceDate = dtpInvoiceDate.DateValue,
                 BuyerId = cmbBuyer.SelectedValue?.ToString() ?? string.Empty,
-                CommissionAmount = numBuyerFee.Value,
-                ExtraCharges = numExtraCharges.Value,
+                CommissionAmount = numBuyerFee.DecimalValue,
+                ExtraCharges = numExtraCharges.DecimalValue,
                 Notes = txtNotes.Text.Trim(),
                 UserId = GetEffectiveUserId(),
                 RowVersion = _currentRowVersion,
@@ -558,13 +565,6 @@ namespace AlRowad_ERP.Forms
             dgvAvailable.Rows.Clear();
             lblJournalInfo.Text = "القيد المحاسبي: غير مرتبط بعد";
             await base.OnAfterDeleteAsync();
-        }
-
-        private static decimal ClampNumeric(decimal value, NumericUpDown control)
-        {
-            if (value < control.Minimum) return control.Minimum;
-            if (value > control.Maximum) return control.Maximum;
-            return value;
         }
     }
 }

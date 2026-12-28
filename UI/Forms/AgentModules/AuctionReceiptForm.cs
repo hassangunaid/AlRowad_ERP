@@ -240,7 +240,7 @@ namespace AlRowad_ERP.Forms
             dgvLines.Rows.Clear();
             cmbFarmer.SelectedIndex = -1;
             cmbSettlementMode.SelectedValue = AuctionSettlementModes.Aggregated;
-            dtpReceiptDate.Value = DateTime.Today;
+            dtpReceiptDate.DateValue = DateTime.Today;
             txtVehicle.Clear();
             txtDriver.Clear();
             txtNotes.Clear();
@@ -326,7 +326,7 @@ namespace AlRowad_ERP.Forms
                 CurrentDocumentStatus = dto.IsJournalPosted ? DocumentStatus.Posted : DocumentStatus.Draft;
 
                 txtReceiptCode.Text = dto.ReceiptCode;
-                dtpReceiptDate.Value = dto.ReceiptDate;
+                dtpReceiptDate.DateValue = dto.ReceiptDate;
                 cmbFarmer.SelectedValue = dto.FarmerId;
                 cmbSettlementMode.SelectedValue = string.IsNullOrWhiteSpace(dto.SettlementMode)
                     ? AuctionSettlementModes.Aggregated
@@ -515,7 +515,7 @@ namespace AlRowad_ERP.Forms
                 MessageBox.Show("يرجى إدخال سطر بيع واحد على الأقل في الجدول.", "بيانات ناقصة", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
-            return ValidateFinancialPeriodBeforeSave(dtpReceiptDate.Value);
+            return ValidateFinancialPeriodBeforeSave(dtpReceiptDate.DateValue);
         }
 
         protected override async Task<bool> ExecuteSaveToDatabaseAsync(SqlTransaction transaction)
@@ -540,7 +540,7 @@ namespace AlRowad_ERP.Forms
             {
                 ReceiptId = _currentReceiptId,
                 ReceiptCode = txtReceiptCode.Text.Trim(),
-                ReceiptDate = dtpReceiptDate.Value,
+                ReceiptDate = dtpReceiptDate.DateValue,
                 FarmerId = cmbFarmer.SelectedValue?.ToString() ?? string.Empty,
                 VehicleNumber = txtVehicle.Text.Trim(),
                 DriverName = txtDriver.Text.Trim(),
