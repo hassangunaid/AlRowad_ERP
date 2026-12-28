@@ -338,6 +338,65 @@ namespace AlRowad_ERP.UI.Base
         }
 
         protected virtual bool ValidateFields(Control parent) => true;
+
+        /// <summary>
+        /// عرض رسالة تنبيه وإعادة التركيز تلقائياً إلى الحقل الناقص أو غير الصحيح.
+        /// </summary>
+        protected bool FailValidation(Control target, string message, string title = "بيانات ناقصة")
+        {
+            MessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            RefocusControlAsync(target);
+            return false;
+        }
+
+        /// <summary>
+        /// عرض رسالة تنبيه وإعادة التركيز تلقائياً إلى الخلية الناقصة أو غير الصحيحة داخل الشبكة.
+        /// </summary>
+        protected bool FailGridValidation(DataGridView grid, int rowIndex, string columnName, string message, string title = "بيانات ناقصة")
+        {
+            MessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            RefocusGridCellAsync(grid, rowIndex, columnName);
+            return false;
+        }
+
+        protected void RefocusControlAsync(Control target)
+        {
+            if (target == null || target.IsDisposed || !target.CanFocus) return;
+            if (target.IsHandleCreated)
+            {
+                target.BeginInvoke(new Action(() =>
+                {
+                    if (target.IsDisposed || !target.CanFocus) return;
+                    target.Focus();
+                    if (target is TextBoxBase tb && !tb.ReadOnly) tb.SelectAll();
+                }));
+            }
+            else
+            {
+                target.Focus();
+                if (target is TextBoxBase tb && !tb.ReadOnly) tb.SelectAll();
+            }
+        }
+
+        protected void RefocusGridCellAsync(DataGridView grid, int rowIndex, string columnName)
+        {
+            if (grid == null || grid.IsDisposed || string.IsNullOrWhiteSpace(columnName)) return;
+            if (!grid.Columns.Contains(columnName) || rowIndex < 0 || rowIndex >= grid.Rows.Count) return;
+
+            Action focusAction = () =>
+            {
+                if (grid.IsDisposed || !grid.Columns.Contains(columnName) || rowIndex < 0 || rowIndex >= grid.Rows.Count)
+                    return;
+                var col = grid.Columns[columnName];
+                if (!col.Visible) return;
+                grid.Focus();
+                grid.CurrentCell = grid.Rows[rowIndex].Cells[col.Index];
+            };
+
+            if (grid.IsHandleCreated) grid.BeginInvoke(focusAction);
+            else focusAction();
+        }
+
         protected virtual string GetNextId() { return string.Empty; }
         protected virtual void RefreshData() { }
         internal virtual void OnF9Pressed() { }

@@ -27,7 +27,8 @@ namespace AlRowad_ERP.Forms
             this.dtpInvoiceDate = new AlRowad_ERP.UI.Controls.AlRowadDateTextBox();
             this.lblJournalInfo = new System.Windows.Forms.Label();
             this.lblBuyer = new System.Windows.Forms.Label();
-            this.cmbBuyer = new System.Windows.Forms.ComboBox();
+            this.txtBuyerId = new System.Windows.Forms.TextBox();
+            this.txtBuyerName = new System.Windows.Forms.TextBox();
             this.chkShowAllCustomers = new System.Windows.Forms.CheckBox();
             this.btnLoadUnbilled = new System.Windows.Forms.Button();
             this.lblNotes = new System.Windows.Forms.Label();
@@ -131,13 +132,20 @@ namespace AlRowad_ERP.Forms
             this.lblBuyer.Text = "المشتري:";
             this.lblBuyer.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
-            // cmbBuyer
+            // txtBuyerId
             // 
-            this.cmbBuyer.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbBuyer.Location = new System.Drawing.Point(126, 126);
-            this.cmbBuyer.Name = "cmbBuyer";
-            this.cmbBuyer.Size = new System.Drawing.Size(390, 34);
-            this.cmbBuyer.TabIndex = 7;
+            this.txtBuyerId.Location = new System.Drawing.Point(126, 126);
+            this.txtBuyerId.Name = "txtBuyerId";
+            this.txtBuyerId.Size = new System.Drawing.Size(110, 34);
+            this.txtBuyerId.TabIndex = 7;
+            this.txtBuyerId.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            // 
+            // txtBuyerName
+            // 
+            this.txtBuyerName.Location = new System.Drawing.Point(241, 126);
+            this.txtBuyerName.Name = "txtBuyerName";
+            this.txtBuyerName.Size = new System.Drawing.Size(275, 34);
+            this.txtBuyerName.TabIndex = 7;
             // 
             // chkShowAllCustomers
             // 
@@ -478,7 +486,8 @@ namespace AlRowad_ERP.Forms
             this.Controls.Add(this.lblNotes);
             this.Controls.Add(this.btnLoadUnbilled);
             this.Controls.Add(this.chkShowAllCustomers);
-            this.Controls.Add(this.cmbBuyer);
+            this.Controls.Add(this.txtBuyerName);
+            this.Controls.Add(this.txtBuyerId);
             this.Controls.Add(this.lblBuyer);
             this.Controls.Add(this.lblJournalInfo);
             this.Controls.Add(this.dtpInvoiceDate);
@@ -504,7 +513,8 @@ namespace AlRowad_ERP.Forms
         private AlRowad_ERP.UI.Controls.AlRowadDateTextBox dtpInvoiceDate;
         private System.Windows.Forms.Label lblJournalInfo;
         private System.Windows.Forms.Label lblBuyer;
-        private System.Windows.Forms.ComboBox cmbBuyer;
+        private System.Windows.Forms.TextBox txtBuyerId;
+        private System.Windows.Forms.TextBox txtBuyerName;
         private System.Windows.Forms.CheckBox chkShowAllCustomers;
         private System.Windows.Forms.Button btnLoadUnbilled;
         private System.Windows.Forms.Label lblNotes;
