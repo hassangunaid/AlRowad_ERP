@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     بناء وتجهيز حزمة إصدار الإنتاج (Release) لنظام الرواد ERP.
 .DESCRIPTION
