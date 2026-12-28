@@ -31,7 +31,8 @@ namespace AlRowad_ERP.Forms
             this.cmbSettlementMode = new System.Windows.Forms.ComboBox();
             this.lblStatusBadge = new System.Windows.Forms.Label();
             this.lblFarmer = new System.Windows.Forms.Label();
-            this.cmbFarmer = new System.Windows.Forms.ComboBox();
+            this.txtFarmerId = new System.Windows.Forms.TextBox();
+            this.txtFarmerName = new System.Windows.Forms.TextBox();
             this.lblVehicle = new System.Windows.Forms.Label();
             this.txtVehicle = new System.Windows.Forms.TextBox();
             this.lblDriver = new System.Windows.Forms.Label();
@@ -42,9 +43,12 @@ namespace AlRowad_ERP.Forms
             this.lblPolicyHint = new System.Windows.Forms.Label();
             this.dgvLines = new AlRowad_ERP.UI.Controls.AlRowadDataGridView();
             this.Col_Serial = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.colItem = new System.Windows.Forms.DataGridViewComboBoxColumn();
-            this.colUnit = new System.Windows.Forms.DataGridViewComboBoxColumn();
-            this.colBuyer = new System.Windows.Forms.DataGridViewComboBoxColumn();
+            this.Col_Item_ID = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Col_Item_Name = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Col_Unit_ID = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Col_Unit_Name = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Col_Buyer_ID = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Col_Buyer_Name = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colQuantity = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colUnitPrice = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colTotalAmount = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -150,13 +154,20 @@ namespace AlRowad_ERP.Forms
             this.lblFarmer.Text = "المزارع:";
             this.lblFarmer.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
-            // cmbFarmer
+            // txtFarmerId
             // 
-            this.cmbFarmer.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbFarmer.Location = new System.Drawing.Point(126, 126);
-            this.cmbFarmer.Name = "cmbFarmer";
-            this.cmbFarmer.Size = new System.Drawing.Size(305, 34);
-            this.cmbFarmer.TabIndex = 9;
+            this.txtFarmerId.Location = new System.Drawing.Point(126, 126);
+            this.txtFarmerId.Name = "txtFarmerId";
+            this.txtFarmerId.Size = new System.Drawing.Size(95, 34);
+            this.txtFarmerId.TabIndex = 9;
+            this.txtFarmerId.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            // 
+            // txtFarmerName
+            // 
+            this.txtFarmerName.Location = new System.Drawing.Point(226, 126);
+            this.txtFarmerName.Name = "txtFarmerName";
+            this.txtFarmerName.Size = new System.Drawing.Size(205, 34);
+            this.txtFarmerName.TabIndex = 9;
             // 
             // lblVehicle
             // 
@@ -250,9 +261,12 @@ namespace AlRowad_ERP.Forms
             this.dgvLines.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             this.dgvLines.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.Col_Serial,
-            this.colItem,
-            this.colUnit,
-            this.colBuyer,
+            this.Col_Item_ID,
+            this.Col_Item_Name,
+            this.Col_Unit_ID,
+            this.Col_Unit_Name,
+            this.Col_Buyer_ID,
+            this.Col_Buyer_Name,
             this.colQuantity,
             this.colUnitPrice,
             this.colTotalAmount,
@@ -278,29 +292,41 @@ namespace AlRowad_ERP.Forms
             this.Col_Serial.Name = "Col_Serial";
             this.Col_Serial.ReadOnly = true;
             // 
-            // colItem
+            // Col_Item_ID
             // 
-            this.colItem.DisplayStyleForCurrentCellOnly = true;
-            this.colItem.FillWeight = 115F;
-            this.colItem.HeaderText = "الصنف";
-            this.colItem.MinimumWidth = 90;
-            this.colItem.Name = "colItem";
+            this.Col_Item_ID.Name = "Col_Item_ID";
+            this.Col_Item_ID.Visible = false;
             // 
-            // colUnit
+            // Col_Item_Name
             // 
-            this.colUnit.DisplayStyleForCurrentCellOnly = true;
-            this.colUnit.FillWeight = 78F;
-            this.colUnit.HeaderText = "الوحدة";
-            this.colUnit.MinimumWidth = 68;
-            this.colUnit.Name = "colUnit";
+            this.Col_Item_Name.FillWeight = 115F;
+            this.Col_Item_Name.HeaderText = "الصنف (F9)";
+            this.Col_Item_Name.MinimumWidth = 90;
+            this.Col_Item_Name.Name = "Col_Item_Name";
             // 
-            // colBuyer
+            // Col_Unit_ID
             // 
-            this.colBuyer.DisplayStyleForCurrentCellOnly = true;
-            this.colBuyer.FillWeight = 135F;
-            this.colBuyer.HeaderText = "المشتري";
-            this.colBuyer.MinimumWidth = 105;
-            this.colBuyer.Name = "colBuyer";
+            this.Col_Unit_ID.Name = "Col_Unit_ID";
+            this.Col_Unit_ID.Visible = false;
+            // 
+            // Col_Unit_Name
+            // 
+            this.Col_Unit_Name.FillWeight = 78F;
+            this.Col_Unit_Name.HeaderText = "الوحدة (F9)";
+            this.Col_Unit_Name.MinimumWidth = 68;
+            this.Col_Unit_Name.Name = "Col_Unit_Name";
+            // 
+            // Col_Buyer_ID
+            // 
+            this.Col_Buyer_ID.Name = "Col_Buyer_ID";
+            this.Col_Buyer_ID.Visible = false;
+            // 
+            // Col_Buyer_Name
+            // 
+            this.Col_Buyer_Name.FillWeight = 135F;
+            this.Col_Buyer_Name.HeaderText = "المشتري (F9)";
+            this.Col_Buyer_Name.MinimumWidth = 105;
+            this.Col_Buyer_Name.Name = "Col_Buyer_Name";
             // 
             // numStyle
             // 
@@ -480,7 +506,8 @@ namespace AlRowad_ERP.Forms
             this.Controls.Add(this.lblDriver);
             this.Controls.Add(this.txtVehicle);
             this.Controls.Add(this.lblVehicle);
-            this.Controls.Add(this.cmbFarmer);
+            this.Controls.Add(this.txtFarmerName);
+            this.Controls.Add(this.txtFarmerId);
             this.Controls.Add(this.lblFarmer);
             this.Controls.Add(this.lblStatusBadge);
             this.Controls.Add(this.cmbSettlementMode);
@@ -511,7 +538,8 @@ namespace AlRowad_ERP.Forms
         private System.Windows.Forms.ComboBox cmbSettlementMode;
         private System.Windows.Forms.Label lblStatusBadge;
         private System.Windows.Forms.Label lblFarmer;
-        private System.Windows.Forms.ComboBox cmbFarmer;
+        private System.Windows.Forms.TextBox txtFarmerId;
+        private System.Windows.Forms.TextBox txtFarmerName;
         private System.Windows.Forms.Label lblVehicle;
         private System.Windows.Forms.TextBox txtVehicle;
         private System.Windows.Forms.Label lblDriver;
@@ -522,9 +550,12 @@ namespace AlRowad_ERP.Forms
         private System.Windows.Forms.Label lblPolicyHint;
         private AlRowad_ERP.UI.Controls.AlRowadDataGridView dgvLines;
         private System.Windows.Forms.DataGridViewTextBoxColumn Col_Serial;
-        private System.Windows.Forms.DataGridViewComboBoxColumn colItem;
-        private System.Windows.Forms.DataGridViewComboBoxColumn colUnit;
-        private System.Windows.Forms.DataGridViewComboBoxColumn colBuyer;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Item_ID;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Item_Name;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Unit_ID;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Unit_Name;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Buyer_ID;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Col_Buyer_Name;
         private System.Windows.Forms.DataGridViewTextBoxColumn colQuantity;
         private System.Windows.Forms.DataGridViewTextBoxColumn colUnitPrice;
         private System.Windows.Forms.DataGridViewTextBoxColumn colTotalAmount;

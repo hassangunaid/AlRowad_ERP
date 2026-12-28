@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
@@ -37,7 +37,8 @@ namespace AlRowad_ERP.Forms
 
         private async void Txt_Farmer_ID_Leave(object sender, EventArgs e)
         {
-            if (!_isBusy) await ValidateAndAdoptFarmerByIdAsync(showNotFoundDialog: false);
+            if (!_isBusy && !_isValidatingLookup && (MainToolBar == null || !MainToolBar.ContainsFocus))
+                await ValidateAndAdoptFarmerByIdAsync(showNotFoundDialog: true);
         }
 
         private async void Txt_Farmer_ID_KeyDown(object sender, KeyEventArgs e)
@@ -47,6 +48,23 @@ namespace AlRowad_ERP.Forms
                 e.Handled = true;
                 e.SuppressKeyPress = true;
                 if (await ValidateAndAdoptFarmerByIdAsync(showNotFoundDialog: true))
+                    txt_Import_Shipment?.Focus();
+            }
+        }
+
+        private async void Txt_Farmer_Name_Leave(object sender, EventArgs e)
+        {
+            if (!_isBusy && !_isValidatingLookup && (MainToolBar == null || !MainToolBar.ContainsFocus))
+                await ValidateAndAdoptFarmerByNameAsync();
+        }
+
+        private async void Txt_Farmer_Name_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                if (await ValidateAndAdoptFarmerByNameAsync())
                     txt_Import_Shipment?.Focus();
             }
         }
@@ -112,7 +130,7 @@ namespace AlRowad_ERP.Forms
 
         private async Task<bool> ValidateAndAdoptFarmerByIdAsync(bool showNotFoundDialog)
         {
-            if (CurrentMode != FormMode.New && CurrentMode != FormMode.Edit)
+            if (_isValidatingLookup || (CurrentMode != FormMode.New && CurrentMode != FormMode.Edit))
                 return false;
 
             string enteredId = txt_Farmer_ID?.Text?.Trim() ?? string.Empty;
@@ -125,28 +143,164 @@ namespace AlRowad_ERP.Forms
             if (HasActualGridRows())
                 return true;
 
-            var info = await _invoiceRepo.GetFarmerByIdAsync(enteredId);
-            if (info.Exists && info.IsFarmer)
+            _isValidatingLookup = true;
+            try
             {
-                txt_Farmer_ID.Text = info.FarmerId;
-                if (txt_Farmer_Name != null) txt_Farmer_Name.Text = info.FarmerName;
+                var match = await _lookupRepo.ResolveFarmerAsync(enteredId, requireIsFarmerFlag: true);
+                if (match.Status == LookupMatchStatus.ExactMatch)
+                {
+                    txt_Farmer_ID.Text = match.Code;
+                    if (txt_Farmer_Name != null) txt_Farmer_Name.Text = match.Name;
+                    return true;
+                }
+                if (match.Status == LookupMatchStatus.Ambiguous)
+                {
+                    OpenFarmerSearch();
+                    return !string.IsNullOrWhiteSpace(txt_Farmer_ID?.Text);
+                }
+
+                if (txt_Farmer_ID != null) txt_Farmer_ID.Clear();
+                if (txt_Farmer_Name != null) txt_Farmer_Name.Clear();
+
+                if (showNotFoundDialog)
+                    return FailValidation(txt_Farmer_ID, match.WarningMessage, "تحقق من المزارع");
+
+                return false;
+            }
+            finally
+            {
+                _isValidatingLookup = false;
+            }
+        }
+
+        private async Task<bool> ValidateAndAdoptFarmerByNameAsync()
+        {
+            if (_isValidatingLookup || (CurrentMode != FormMode.New && CurrentMode != FormMode.Edit))
+                return false;
+
+            string enteredName = txt_Farmer_Name?.Text?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(enteredName))
+            {
+                if (txt_Farmer_ID != null) txt_Farmer_ID.Clear();
+                return false;
+            }
+
+            if (HasActualGridRows())
                 return true;
-            }
 
-            if (txt_Farmer_Name != null) txt_Farmer_Name.Clear();
-
-            if (showNotFoundDialog)
+            _isValidatingLookup = true;
+            try
             {
-                string msg = info.Exists && !info.IsFarmer
-                    ? $"المورد [{info.FarmerName}] ليس مُصنّفاً كمزارع (Is_Farmer = 0). يرجى اختيار مزارع معتمد."
-                    : $"رقم المزارع [{enteredId}] غير موجود في دليل المزارعين. يمكنك الضغط على (F9) للبحث.";
+                var match = await _lookupRepo.ResolveFarmerAsync(enteredName, requireIsFarmerFlag: true);
+                if (match.Status == LookupMatchStatus.ExactMatch)
+                {
+                    if (txt_Farmer_ID != null) txt_Farmer_ID.Text = match.Code;
+                    if (txt_Farmer_Name != null) txt_Farmer_Name.Text = match.Name;
+                    return true;
+                }
+                if (match.Status == LookupMatchStatus.Ambiguous)
+                {
+                    OpenFarmerSearch();
+                    return !string.IsNullOrWhiteSpace(txt_Farmer_ID?.Text);
+                }
 
-                MessageBox.Show(msg, "تحقق من المزارع", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txt_Farmer_ID?.Focus();
-                txt_Farmer_ID?.SelectAll();
+                if (txt_Farmer_ID != null) txt_Farmer_ID.Clear();
+                if (txt_Farmer_Name != null) txt_Farmer_Name.Clear();
+                return FailValidation(txt_Farmer_Name, match.WarningMessage, "تحقق من المزارع");
             }
+            finally
+            {
+                _isValidatingLookup = false;
+            }
+        }
 
-            return false;
+        private async void Dgv_InvoiceDetails_CellEndEdit(object sender, DataGridViewCellEventArgs e)
+        {
+            if (_isBusy || _isCalculatingTotals || _isValidatingLookup || e.RowIndex < 0 || e.ColumnIndex < 0 || dgv_InvoiceDetails == null)
+                return;
+            if (CurrentMode != FormMode.New && CurrentMode != FormMode.Edit)
+                return;
+
+            var row = dgv_InvoiceDetails.Rows[e.RowIndex];
+            var meta = GetLineMeta(row);
+            if (row.IsNewRow || meta.IsImportedFromEvaluation) return;
+
+            string colName = dgv_InvoiceDetails.Columns[e.ColumnIndex].Name;
+            if (colName != "Col_Item_ID" && colName != "Col_Unit_ID")
+                return;
+
+            string entered = row.Cells[e.ColumnIndex].Value?.ToString()?.Trim() ?? string.Empty;
+            _isValidatingLookup = true;
+            try
+            {
+                if (colName == "Col_Item_ID")
+                {
+                    if (string.IsNullOrWhiteSpace(entered))
+                    {
+                        _isCalculatingTotals = true;
+                        SetRowItemAndUnitDisplay(row, 0, string.Empty, 0, string.Empty);
+                        _isCalculatingTotals = false;
+                        return;
+                    }
+                    var match = await _lookupRepo.ResolveItemAsync(entered);
+                    if (match.Status == LookupMatchStatus.ExactMatch)
+                    {
+                        _isCalculatingTotals = true;
+                        bool changed = meta.ItemId != match.NumericId;
+                        SetRowItemAndUnitDisplay(row, match.NumericId, match.Name, changed ? 0 : meta.UnitId, changed ? string.Empty : row.Cells["Col_Unit_ID"].Value?.ToString());
+                        _isCalculatingTotals = false;
+                    }
+                    else if (match.Status == LookupMatchStatus.Ambiguous)
+                    {
+                        Dgv_InvoiceDetails_OnF9Pressed(sender, e);
+                    }
+                    else
+                    {
+                        _isCalculatingTotals = true;
+                        SetRowItemAndUnitDisplay(row, 0, string.Empty, 0, string.Empty);
+                        _isCalculatingTotals = false;
+                        FailGridValidation(dgv_InvoiceDetails, e.RowIndex, "Col_Item_ID", match.WarningMessage, "تحقق من الصنف");
+                    }
+                }
+                else if (colName == "Col_Unit_ID")
+                {
+                    if (string.IsNullOrWhiteSpace(entered))
+                    {
+                        _isCalculatingTotals = true;
+                        SetRowItemAndUnitDisplay(row, meta.ItemId, row.Cells["Col_Item_ID"].Value?.ToString(), 0, string.Empty);
+                        _isCalculatingTotals = false;
+                        return;
+                    }
+                    var match = await _lookupRepo.ResolveUnitAsync(meta.ItemId, entered);
+                    if (match.Status == LookupMatchStatus.ExactMatch)
+                    {
+                        _isCalculatingTotals = true;
+                        SetRowItemAndUnitDisplay(row, meta.ItemId, row.Cells["Col_Item_ID"].Value?.ToString(), match.NumericId, match.Name);
+                        _isCalculatingTotals = false;
+                    }
+                    else if (match.Status == LookupMatchStatus.Ambiguous)
+                    {
+                        Dgv_InvoiceDetails_OnF9Pressed(sender, e);
+                    }
+                    else
+                    {
+                        _isCalculatingTotals = true;
+                        SetRowItemAndUnitDisplay(row, meta.ItemId, row.Cells["Col_Item_ID"].Value?.ToString(), 0, string.Empty);
+                        _isCalculatingTotals = false;
+                        string targetCol = meta.ItemId <= 0 ? "Col_Item_ID" : "Col_Unit_ID";
+                        FailGridValidation(dgv_InvoiceDetails, e.RowIndex, targetCol, match.WarningMessage, "تحقق من الوحدة");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _isCalculatingTotals = false;
+                GlobalExceptionHandler.LogError(ex, "FarmerInvoiceForm.Dgv_InvoiceDetails_CellEndEdit");
+            }
+            finally
+            {
+                _isValidatingLookup = false;
+            }
         }
 
         private void Dgv_InvoiceDetails_CellDoubleClick(object sender, DataGridViewCellEventArgs e)

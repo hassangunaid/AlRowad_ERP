@@ -22,16 +22,18 @@ namespace AlRowad_ERP.Forms
     {
         private readonly AuctionReceiptRepository _receiptRepo = new AuctionReceiptRepository();
         private readonly AuctionBuyerInvoiceRepository _invoiceRepo = new AuctionBuyerInvoiceRepository();
+        private readonly DirectLookupRepository _lookupRepo = new DirectLookupRepository();
 
         private AuctionPolicyDefaultsDto _defaults = new AuctionPolicyDefaultsDto();
-        private List<CodeNameLookupDto> _buyers = new List<CodeNameLookupDto>();
         private List<AuctionAvailableSaleLineDto> _gridLines = new List<AuctionAvailableSaleLineDto>();
 
         private int _currentInvoiceId;
         private byte[] _currentRowVersion;
         private bool _currentIsJournalPosted;
-        private bool _isLoadingLookups;
         private bool _isRecalculating;
+        private bool _isValidatingLookup;
+        private string _lastVerifiedBuyerId = string.Empty;
+        private string _lastVerifiedBuyerName = string.Empty;
 
         public AuctionSalesDetails()
         {
@@ -51,7 +53,14 @@ namespace AlRowad_ERP.Forms
         private void WireEvents()
         {
             Load += AuctionSalesDetails_Load;
-            chkShowAllCustomers.CheckedChanged += async (s, e) => await ReloadBuyersAsync();
+
+            txtBuyerId.Leave += async (s, e) => await ValidateBuyerFieldAsync(txtBuyerId);
+            txtBuyerName.Leave += async (s, e) => await ValidateBuyerFieldAsync(txtBuyerName);
+            txtBuyerId.KeyDown += BuyerTextBox_KeyDown;
+            txtBuyerName.KeyDown += BuyerTextBox_KeyDown;
+            txtBuyerId.DoubleClick += (s, e) => OpenBuyerSearch(txtBuyerId.Text.Trim());
+            txtBuyerName.DoubleClick += (s, e) => OpenBuyerSearch(txtBuyerName.Text.Trim());
+
             btnLoadUnbilled.Click += async (s, e) => await LoadUnbilledLinesAsync();
             dgvAvailable.CellValueChanged += (s, e) =>
             {
@@ -79,7 +88,7 @@ namespace AlRowad_ERP.Forms
         private async void AuctionSalesDetails_Load(object sender, EventArgs e)
         {
             ApplyNumericFormats();
-            await LoadReferenceDataAsync();
+            await LoadPolicyAsync();
             ChangeFormMode(FormMode.View);
         }
 
@@ -102,65 +111,127 @@ namespace AlRowad_ERP.Forms
             txtFinalNetAmount.ApplyFormatting();
         }
 
-        private async Task LoadReferenceDataAsync()
+        private async Task LoadPolicyAsync()
         {
-            if (_isLoadingLookups) return;
-            _isLoadingLookups = true;
             try
             {
                 _defaults = await _receiptRepo.GetAuctionPolicyDefaultsAsync();
-                _buyers = await _receiptRepo.GetBuyersLookupAsync(!chkShowAllCustomers.Checked);
-                BindBuyerCombo(null);
             }
             catch (Exception ex)
             {
-                GlobalExceptionHandler.LogError(ex, "AuctionSalesDetails.LoadReferenceDataAsync");
+                GlobalExceptionHandler.LogError(ex, "AuctionSalesDetails.LoadPolicyAsync");
                 MessageBox.Show(ErrorCatalog.FormatUserMessage(ErrorCatalog.Resolve(ex)), "تنبيه تحميل", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        #region الكتابة المباشرة + الفحص الفوري + F9 للمشتري
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.F9 && (CurrentMode == FormMode.New || CurrentMode == FormMode.Edit))
+            {
+                if (txtBuyerId.Focused || txtBuyerName.Focused)
+                {
+                    OpenBuyerSearch(txtBuyerName.Focused ? txtBuyerName.Text.Trim() : txtBuyerId.Text.Trim());
+                    return true;
+                }
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        private async void BuyerTextBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                if (await ValidateBuyerFieldAsync(sender as TextBox))
+                    btnLoadUnbilled.Focus();
+            }
+        }
+
+        private void OpenBuyerSearch(string filterText)
+        {
+            if (CurrentMode != FormMode.New && CurrentMode != FormMode.Edit) return;
+            bool onlyAuction = !chkShowAllCustomers.Checked;
+            string title = onlyAuction ? "دليل مشتري الحراج (F9)" : "دليل العملاء (F9)";
+            using (var search = new UniversalSearchForm(title, _lookupRepo.GetBuyersSearchQuery(onlyAuction, filterText)))
+            {
+                if (search.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(search.المعرف_المختار))
+                {
+                    SetVerifiedBuyer(search.المعرف_المختار.Trim(), search.الاسم_المختار?.Trim() ?? string.Empty);
+                }
+            }
+        }
+
+        private void SetVerifiedBuyer(string id, string name)
+        {
+            _lastVerifiedBuyerId = id;
+            _lastVerifiedBuyerName = name;
+            txtBuyerId.Text = id;
+            txtBuyerName.Text = name;
+        }
+
+        private bool ShouldSkipLeaveValidation()
+        {
+            if (_isValidatingLookup || (CurrentMode != FormMode.New && CurrentMode != FormMode.Edit))
+                return true;
+            if (MainToolBar != null && MainToolBar.ContainsFocus)
+                return true;
+            return false;
+        }
+
+        private async Task<bool> ValidateBuyerFieldAsync(TextBox sourceBox)
+        {
+            if (ShouldSkipLeaveValidation() || sourceBox == null) return true;
+            string entered = sourceBox.Text.Trim();
+            if (string.IsNullOrWhiteSpace(entered))
+            {
+                _lastVerifiedBuyerId = string.Empty;
+                _lastVerifiedBuyerName = string.Empty;
+                txtBuyerId.Clear();
+                txtBuyerName.Clear();
+                return true;
+            }
+
+            if (sourceBox == txtBuyerId && string.Equals(entered, _lastVerifiedBuyerId, StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (sourceBox == txtBuyerName && string.Equals(entered, _lastVerifiedBuyerName, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            _isValidatingLookup = true;
+            try
+            {
+                var match = await _lookupRepo.ResolveBuyerAsync(entered, !chkShowAllCustomers.Checked);
+                if (match.Status == LookupMatchStatus.ExactMatch)
+                {
+                    SetVerifiedBuyer(match.Code, match.Name);
+                    return true;
+                }
+                if (match.Status == LookupMatchStatus.Ambiguous)
+                {
+                    OpenBuyerSearch(entered);
+                    return !string.IsNullOrWhiteSpace(_lastVerifiedBuyerId);
+                }
+
+                _lastVerifiedBuyerId = string.Empty;
+                _lastVerifiedBuyerName = string.Empty;
+                txtBuyerId.Clear();
+                txtBuyerName.Clear();
+                return FailValidation(sourceBox, match.WarningMessage, "تحقق من المشتري");
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.LogError(ex, "AuctionSalesDetails.ValidateBuyerFieldAsync");
+                return false;
             }
             finally
             {
-                _isLoadingLookups = false;
+                _isValidatingLookup = false;
             }
         }
 
-        private void BindBuyerCombo(string preserveBuyerId)
-        {
-            cmbBuyer.DataSource = null;
-            cmbBuyer.DataSource = _buyers;
-            cmbBuyer.DisplayMember = "Name";
-            cmbBuyer.ValueMember = "Code";
-            if (!string.IsNullOrWhiteSpace(preserveBuyerId) &&
-                _buyers.Any(b => string.Equals(b.Code, preserveBuyerId, StringComparison.OrdinalIgnoreCase)))
-            {
-                cmbBuyer.SelectedValue = preserveBuyerId;
-            }
-            else
-            {
-                cmbBuyer.SelectedIndex = -1;
-            }
-        }
-
-        private async Task ReloadBuyersAsync()
-        {
-            if (_isLoadingLookups) return;
-            string current = cmbBuyer.SelectedValue?.ToString();
-            try
-            {
-                var fetched = await _receiptRepo.GetBuyersLookupAsync(!chkShowAllCustomers.Checked);
-                if (!string.IsNullOrWhiteSpace(current) &&
-                    !fetched.Any(b => string.Equals(b.Code, current, StringComparison.OrdinalIgnoreCase)))
-                {
-                    var old = _buyers.FirstOrDefault(b => string.Equals(b.Code, current, StringComparison.OrdinalIgnoreCase));
-                    fetched.Add(old ?? new CodeNameLookupDto { Code = current, Name = current });
-                }
-                _buyers = fetched;
-                BindBuyerCombo(current);
-            }
-            catch (Exception ex)
-            {
-                GlobalExceptionHandler.LogError(ex, "AuctionSalesDetails.ReloadBuyersAsync");
-            }
-        }
+        #endregion
 
         protected override void LockControls(Control parent, bool isReadOnly)
         {
@@ -176,6 +247,8 @@ namespace AlRowad_ERP.Forms
             bool editing = CurrentMode == FormMode.New || CurrentMode == FormMode.Edit;
             bool allowBuyerFeeOverride = editing && _defaults != null && _defaults.AllowOverrideInInvoice;
 
+            txtBuyerId.ReadOnly = !editing;
+            txtBuyerName.ReadOnly = !editing;
             chkShowAllCustomers.Enabled = true;
             btnLoadUnbilled.Enabled = editing;
             numBuyerFee.ReadOnly = !allowBuyerFeeOverride;
@@ -202,11 +275,14 @@ namespace AlRowad_ERP.Forms
             _currentInvoiceId = 0;
             _currentRowVersion = null;
             _currentIsJournalPosted = false;
+            _lastVerifiedBuyerId = string.Empty;
+            _lastVerifiedBuyerName = string.Empty;
             CurrentDocumentStatus = DocumentStatus.Draft;
 
             _gridLines.Clear();
             dgvAvailable.Rows.Clear();
-            cmbBuyer.SelectedIndex = -1;
+            txtBuyerId.Clear();
+            txtBuyerName.Clear();
             dtpInvoiceDate.DateValue = DateTime.Today;
             txtNotes.Clear();
 
@@ -232,6 +308,8 @@ namespace AlRowad_ERP.Forms
             {
                 GlobalExceptionHandler.LogError(ex, "AuctionSalesDetails.OnNew");
             }
+
+            txtBuyerId.Focus();
         }
 
         public override async void OnEdit()
@@ -276,16 +354,15 @@ namespace AlRowad_ERP.Forms
 
         private async Task LoadUnbilledLinesAsync()
         {
-            string buyerId = cmbBuyer.SelectedValue?.ToString();
-            if (string.IsNullOrWhiteSpace(buyerId))
+            if (string.IsNullOrWhiteSpace(_lastVerifiedBuyerId))
             {
-                MessageBox.Show("يرجى اختيار المشتري أولاً ثم النقر على تحميل السطور.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                FailValidation(txtBuyerId, "يرجى إدخال أو اختيار المشتري أولاً (F9) ثم تحميل السطور.");
                 return;
             }
 
             try
             {
-                var available = await _invoiceRepo.GetAvailableSaleLinesAsync(buyerId, !chkShowAllCustomers.Checked);
+                var available = await _invoiceRepo.GetAvailableSaleLinesAsync(_lastVerifiedBuyerId, !chkShowAllCustomers.Checked);
                 _gridLines = available;
                 RenderGridLines();
                 RecalculateSelectedTotals(overrideBuyerFee: false);
@@ -302,11 +379,10 @@ namespace AlRowad_ERP.Forms
 
         private async Task AppendAvailableLinesForCurrentBuyerAsync()
         {
-            string buyerId = cmbBuyer.SelectedValue?.ToString();
-            if (string.IsNullOrWhiteSpace(buyerId)) return;
+            if (string.IsNullOrWhiteSpace(_lastVerifiedBuyerId)) return;
             try
             {
-                var available = await _invoiceRepo.GetAvailableSaleLinesAsync(buyerId, false);
+                var available = await _invoiceRepo.GetAvailableSaleLinesAsync(_lastVerifiedBuyerId, false);
                 var existingIds = new HashSet<int>(_gridLines.Select(g => g.DetailId));
                 foreach (var item in available)
                 {
@@ -332,12 +408,6 @@ namespace AlRowad_ERP.Forms
                     return;
                 }
 
-                if (!_buyers.Any(b => string.Equals(b.Code, dto.BuyerId, StringComparison.OrdinalIgnoreCase)))
-                {
-                    _buyers.Add(new CodeNameLookupDto { Code = dto.BuyerId, Name = string.IsNullOrWhiteSpace(dto.BuyerName) ? dto.BuyerId : dto.BuyerName });
-                    BindBuyerCombo(dto.BuyerId);
-                }
-
                 _currentInvoiceId = dto.InvoiceId;
                 _currentRowVersion = dto.RowVersion;
                 _currentIsJournalPosted = dto.IsJournalPosted;
@@ -345,7 +415,7 @@ namespace AlRowad_ERP.Forms
 
                 txtInvoiceCode.Text = dto.InvoiceCode;
                 dtpInvoiceDate.DateValue = dto.InvoiceDate;
-                cmbBuyer.SelectedValue = dto.BuyerId;
+                SetVerifiedBuyer(dto.BuyerId, dto.BuyerName);
                 txtNotes.Text = dto.Notes;
 
                 _gridLines = dto.Details.Select(d => new AuctionAvailableSaleLineDto
@@ -490,28 +560,20 @@ namespace AlRowad_ERP.Forms
 
         protected override bool ValidateFields(Control parent)
         {
-            if (cmbBuyer.SelectedValue == null || string.IsNullOrWhiteSpace(cmbBuyer.SelectedValue.ToString()))
-            {
-                MessageBox.Show("يرجى اختيار المشتري أولاً.", "بيانات ناقصة", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
-            }
+            if (string.IsNullOrWhiteSpace(_lastVerifiedBuyerId))
+                return FailValidation(txtBuyerId, "يرجى إدخال أو اختيار المشتري عبر الكتابة المباشرة أو (F9).");
+
             var selected = GetSelectedLines();
             if (selected.Count == 0)
-            {
-                MessageBox.Show("يرجى اختيار سطر حراج واحد على الأقل.", "بيانات ناقصة", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
-            }
+                return FailValidation(dgvAvailable.Rows.Count > 0 ? (Control)dgvAvailable : btnLoadUnbilled, "يرجى اختيار سطر حراج واحد على الأقل للتجميع.");
+
             var modes = new HashSet<string>(selected.Select(s => s.SettlementMode ?? AuctionSettlementModes.Aggregated), StringComparer.OrdinalIgnoreCase);
             if (modes.Count > 1)
-            {
-                MessageBox.Show("لا يمكن خلط سطور من الوضع المجمّع (AGGREGATED) مع سطور من الوضع المنفصل (SEPARATE) في نفس فاتورة المشتري.", "قيد رقابي", MessageBoxButtons.OK, MessageBoxIcon.Stop);
-                return false;
-            }
+                return FailValidation(dgvAvailable, "لا يمكن خلط سطور من الوضع المجمّع (AGGREGATED) مع سطور من الوضع المنفصل (SEPARATE) في نفس فاتورة المشتري.", "قيد رقابي");
+
             if (selected.Any(s => string.Equals(s.SettlementMode, AuctionSettlementModes.Separate, StringComparison.OrdinalIgnoreCase) && !s.IsSettledToFarmer))
-            {
-                MessageBox.Show("توجد سطور في الوضع المنفصل لم تتم تسويتها للمزارع بعد. يرجى تسويتها أولاً من شاشة تسوية المزارعين.", "قيد رقابي", MessageBoxButtons.OK, MessageBoxIcon.Stop);
-                return false;
-            }
+                return FailValidation(dgvAvailable, "توجد سطور في الوضع المنفصل لم تتم تسويتها للمزارع بعد. يرجى تسويتها أولاً من شاشة تسوية المزارعين.", "قيد رقابي");
+
             return ValidateFinancialPeriodBeforeSave(dtpInvoiceDate.DateValue);
         }
 
@@ -523,7 +585,7 @@ namespace AlRowad_ERP.Forms
                 InvoiceId = _currentInvoiceId,
                 InvoiceCode = txtInvoiceCode.Text.Trim(),
                 InvoiceDate = dtpInvoiceDate.DateValue,
-                BuyerId = cmbBuyer.SelectedValue?.ToString() ?? string.Empty,
+                BuyerId = _lastVerifiedBuyerId,
                 CommissionAmount = numBuyerFee.DecimalValue,
                 ExtraCharges = numExtraCharges.DecimalValue,
                 Notes = txtNotes.Text.Trim(),
@@ -561,6 +623,8 @@ namespace AlRowad_ERP.Forms
             _currentInvoiceId = 0;
             _currentRowVersion = null;
             _currentIsJournalPosted = false;
+            _lastVerifiedBuyerId = string.Empty;
+            _lastVerifiedBuyerName = string.Empty;
             _gridLines.Clear();
             dgvAvailable.Rows.Clear();
             lblJournalInfo.Text = "القيد المحاسبي: غير مرتبط بعد";

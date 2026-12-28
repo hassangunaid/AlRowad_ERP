@@ -828,22 +828,13 @@ namespace AlRowad_ERP.Forms
                     : meta.GrossTotal;
 
                 if (actPrice < 0m || actualTotal < 0m || netAmt < 0m)
-                {
-                    MessageBox.Show($"السطر ({rowNum}): السعر أو الإجمالي أو الصافي لا يمكن أن يكون سالباً.", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return false;
-                }
+                    return FailGridValidation(dgv_Details, i, "Col_Actual_Price", $"السطر ({rowNum}): السعر أو الإجمالي أو الصافي لا يمكن أن يكون سالباً.", "تحقق من السطر");
 
                 if (countDisc < 0m || countDisc > qty)
-                {
-                    MessageBox.Show($"السطر ({rowNum}): خصم العدد ({countDisc:N2}) يجب أن يكون بين 0 والكمية ({qty:N2}).", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return false;
-                }
+                    return FailGridValidation(dgv_Details, i, "Col_Discount_Value", $"السطر ({rowNum}): خصم العدد ({countDisc:N2}) يجب أن يكون بين 0 والكمية ({qty:N2}).", "تحقق من السطر");
 
                 if (agencyDisc < 0m || zakatAmt < 0m)
-                {
-                    MessageBox.Show($"السطر ({rowNum}): لا يمكن إدخال قيم سالبة للوكالة أو الزكاة.", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return false;
-                }
+                    return FailGridValidation(dgv_Details, i, agencyDisc < 0m ? "Col_Agency_Discount" : "Col_Zakat_Amount", $"السطر ({rowNum}): لا يمكن إدخال قيم سالبة للوكالة أو الزكاة.", "تحقق من السطر");
 
                 decimal netQty = Math.Round(qty - countDisc, 2, MidpointRounding.AwayFromZero);
                 decimal effectiveGross = actualTotal > 0m
@@ -851,22 +842,13 @@ namespace AlRowad_ERP.Forms
                     : Math.Round(netQty * actPrice, 2, MidpointRounding.AwayFromZero);
 
                 if (netQty <= 0m && (actualTotal > 0m || netAmt > 0m))
-                {
-                    MessageBox.Show($"السطر ({rowNum}): لا يمكن إدخال إجمالي أو صافي عندما تكون الكمية الصافية صفراً.", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return false;
-                }
+                    return FailGridValidation(dgv_Details, i, "Col_Discount_Value", $"السطر ({rowNum}): لا يمكن إدخال إجمالي أو صافي عندما تكون الكمية الصافية صفراً.", "تحقق من السطر");
 
                 if (effectiveGross == 0m && (agencyDisc > 0m || zakatAmt > 0m))
-                {
-                    MessageBox.Show($"السطر ({rowNum}): لا يمكن إدخال خصم وكالة أو زكاة دون إدخال السعر الفعلي أو الإجمالي.", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return false;
-                }
+                    return FailGridValidation(dgv_Details, i, "Col_Actual_Price", $"السطر ({rowNum}): لا يمكن إدخال خصم وكالة أو زكاة دون إدخال السعر الفعلي أو الإجمالي.", "تحقق من السطر");
 
                 if (effectiveGross > 0m && (agencyDisc + zakatAmt) > effectiveGross)
-                {
-                    MessageBox.Show($"السطر ({rowNum}): مجموع الوكالة والزكاة ({(agencyDisc + zakatAmt):N2}) يتجاوز إجمالي السطر ({effectiveGross:N2}).", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Stop);
-                    return false;
-                }
+                    return FailGridValidation(dgv_Details, i, "Col_Agency_Discount", $"السطر ({rowNum}): مجموع الوكالة والزكاة ({(agencyDisc + zakatAmt):N2}) يتجاوز إجمالي السطر ({effectiveGross:N2}).", "تحقق من السطر");
             }
 
             return true;

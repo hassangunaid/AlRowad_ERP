@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
@@ -99,6 +99,132 @@ namespace AlRowad_ERP.Forms
                 OpenItemSearch(e.RowIndex, searchText);
             else if (colName == "Col_Unit_ID" || colName == "Col_Unit_Name")
                 OpenUnitSearch(e.RowIndex, searchText);
+        }
+
+        private async void Dgv_Details_CellEndEdit(object sender, DataGridViewCellEventArgs e)
+        {
+            if (_isBusy || _isHandlingGridCalculation || _isValidatingLookup || e.RowIndex < 0 || e.ColumnIndex < 0 || dgv_Details == null)
+                return;
+            if (CurrentMode != FormMode.New && CurrentMode != FormMode.Edit)
+                return;
+
+            var row = dgv_Details.Rows[e.RowIndex];
+            if (row.IsNewRow || GetRowMeta(row).IsInvoiced) return;
+
+            string colName = dgv_Details.Columns[e.ColumnIndex].Name;
+            if (colName != "Col_Farmer_Name" && colName != "Col_Item_Name" && colName != "Col_Unit_Name")
+                return;
+
+            string entered = row.Cells[e.ColumnIndex].Value?.ToString()?.Trim() ?? string.Empty;
+            _isValidatingLookup = true;
+            try
+            {
+                if (colName == "Col_Farmer_Name")
+                {
+                    if (string.IsNullOrWhiteSpace(entered))
+                    {
+                        row.Cells["Col_Farmer_ID"].Value = string.Empty;
+                        return;
+                    }
+                    var match = await _lookupRepo.ResolveFarmerAsync(entered, requireIsFarmerFlag: true);
+                    if (match.Status == LookupMatchStatus.ExactMatch)
+                    {
+                        _isHandlingGridCalculation = true;
+                        row.Cells["Col_Farmer_ID"].Value = match.Code;
+                        row.Cells["Col_Farmer_Name"].Value = match.Name;
+                        _isHandlingGridCalculation = false;
+                    }
+                    else if (match.Status == LookupMatchStatus.Ambiguous)
+                    {
+                        OpenFarmerSearch(e.RowIndex, entered);
+                    }
+                    else
+                    {
+                        _isHandlingGridCalculation = true;
+                        row.Cells["Col_Farmer_ID"].Value = string.Empty;
+                        row.Cells["Col_Farmer_Name"].Value = string.Empty;
+                        _isHandlingGridCalculation = false;
+                        FailGridValidation(dgv_Details, e.RowIndex, "Col_Farmer_Name", match.WarningMessage, "تحقق من المزارع");
+                    }
+                }
+                else if (colName == "Col_Item_Name")
+                {
+                    if (string.IsNullOrWhiteSpace(entered))
+                    {
+                        row.Cells["Col_Item_ID"].Value = null;
+                        row.Cells["Col_Unit_ID"].Value = null;
+                        if (dgv_Details.Columns.Contains("Col_Unit_Name"))
+                            row.Cells["Col_Unit_Name"].Value = string.Empty;
+                        return;
+                    }
+                    var match = await _lookupRepo.ResolveItemAsync(entered);
+                    if (match.Status == LookupMatchStatus.ExactMatch)
+                    {
+                        string oldItemId = row.Cells["Col_Item_ID"].Value?.ToString()?.Trim() ?? string.Empty;
+                        _isHandlingGridCalculation = true;
+                        row.Cells["Col_Item_ID"].Value = match.NumericId;
+                        row.Cells["Col_Item_Name"].Value = match.Name;
+                        if (!string.Equals(oldItemId, match.NumericId.ToString(), StringComparison.OrdinalIgnoreCase))
+                        {
+                            row.Cells["Col_Unit_ID"].Value = null;
+                            if (dgv_Details.Columns.Contains("Col_Unit_Name"))
+                                row.Cells["Col_Unit_Name"].Value = string.Empty;
+                        }
+                        _isHandlingGridCalculation = false;
+                    }
+                    else if (match.Status == LookupMatchStatus.Ambiguous)
+                    {
+                        OpenItemSearch(e.RowIndex, entered);
+                    }
+                    else
+                    {
+                        _isHandlingGridCalculation = true;
+                        row.Cells["Col_Item_ID"].Value = null;
+                        row.Cells["Col_Item_Name"].Value = string.Empty;
+                        _isHandlingGridCalculation = false;
+                        FailGridValidation(dgv_Details, e.RowIndex, "Col_Item_Name", match.WarningMessage, "تحقق من الصنف");
+                    }
+                }
+                else if (colName == "Col_Unit_Name")
+                {
+                    if (string.IsNullOrWhiteSpace(entered))
+                    {
+                        row.Cells["Col_Unit_ID"].Value = null;
+                        return;
+                    }
+                    int.TryParse(row.Cells["Col_Item_ID"].Value?.ToString(), out int itemId);
+                    var match = await _lookupRepo.ResolveUnitAsync(itemId, entered);
+                    if (match.Status == LookupMatchStatus.ExactMatch)
+                    {
+                        _isHandlingGridCalculation = true;
+                        row.Cells["Col_Unit_ID"].Value = match.NumericId;
+                        row.Cells["Col_Unit_Name"].Value = match.Name;
+                        _isHandlingGridCalculation = false;
+                    }
+                    else if (match.Status == LookupMatchStatus.Ambiguous)
+                    {
+                        OpenUnitSearch(e.RowIndex, entered);
+                    }
+                    else
+                    {
+                        _isHandlingGridCalculation = true;
+                        row.Cells["Col_Unit_ID"].Value = null;
+                        row.Cells["Col_Unit_Name"].Value = string.Empty;
+                        _isHandlingGridCalculation = false;
+                        string targetCol = itemId <= 0 ? "Col_Item_Name" : "Col_Unit_Name";
+                        FailGridValidation(dgv_Details, e.RowIndex, targetCol, match.WarningMessage, "تحقق من الوحدة");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _isHandlingGridCalculation = false;
+                GlobalExceptionHandler.LogError(ex, "ShipmentReceiptForm.Dgv_Details_CellEndEdit");
+            }
+            finally
+            {
+                _isValidatingLookup = false;
+            }
         }
 
         private void OpenFarmerSearch(int rowIndex, string searchText)
