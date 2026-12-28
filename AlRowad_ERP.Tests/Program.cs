@@ -682,7 +682,6 @@ namespace AlRowad_ERP.Tests
         {
             var candidates = new List<QuickScreenItemDto>
             {
-                new QuickScreenItemDto { PermissionCode = "Frm_VendorMaintenanceLogin", ModuleName = "إدارة النظام", DisplayName = "دخول الصيانة" },
                 new QuickScreenItemDto { PermissionCode = "Frm_VendorMaintenanceConsole", ModuleName = "إدارة النظام", DisplayName = "وحدة الصيانة" },
                 new QuickScreenItemDto { PermissionCode = "Frm_VendorRestoreConfirm", ModuleName = "إدارة النظام", DisplayName = "تأكيد الاستعادة" },
                 new QuickScreenItemDto { PermissionCode = "FrmBackupSettings", ModuleName = "إدارة النظام", DisplayName = "النسخ الاحتياطي" },

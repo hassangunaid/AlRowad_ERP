@@ -28,7 +28,6 @@ namespace AlRowad_ERP.Forms
             this.checkBox1 = new System.Windows.Forms.CheckBox();
             this.button1 = new System.Windows.Forms.Button();
             this.button2 = new System.Windows.Forms.Button();
-            this.btnMaintenance = new System.Windows.Forms.Button();
             this.SuspendLayout();
             // 
             // label1
@@ -145,26 +144,9 @@ namespace AlRowad_ERP.Forms
             this.button2.Text = "الغاء";
             this.button2.UseVisualStyleBackColor = true;
             // 
-            // btnMaintenance (صيانة النظام - الدعم الفني)
-            // 
-            this.btnMaintenance.BackColor = System.Drawing.Color.FromArgb(44, 62, 80);
-            this.btnMaintenance.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnMaintenance.FlatAppearance.BorderSize = 0;
-            this.btnMaintenance.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnMaintenance.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
-            this.btnMaintenance.ForeColor = System.Drawing.Color.White;
-            this.btnMaintenance.Location = new System.Drawing.Point(16, 404);
-            this.btnMaintenance.Name = "btnMaintenance";
-            this.btnMaintenance.Size = new System.Drawing.Size(210, 28);
-            this.btnMaintenance.TabIndex = 8;
-            this.btnMaintenance.Tag = "THEME_IGNORE";
-            this.btnMaintenance.Text = "صيانة النظام (الدعم الفني)";
-            this.btnMaintenance.UseVisualStyleBackColor = false;
-            // 
             // LongUesr
             // 
             this.ClientSize = new System.Drawing.Size(878, 444);
-            this.Controls.Add(this.btnMaintenance);
             this.Controls.Add(this.Name_User);
             this.Controls.Add(this.label5);
             this.Controls.Add(this.button2);
@@ -198,6 +180,5 @@ namespace AlRowad_ERP.Forms
         private System.Windows.Forms.TextBox textBox4;
         private System.Windows.Forms.Button button1;
         private System.Windows.Forms.Button button2;
-        private System.Windows.Forms.Button btnMaintenance;
     }
 }

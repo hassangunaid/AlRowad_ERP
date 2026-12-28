@@ -1,6 +1,7 @@
 using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Entities;
+using AlRowad_ERP.Core.Security;
 using AlRowad_ERP.Data;
 using AlRowad_ERP.Models;
 using AlRowad_ERP.Repositories;
@@ -64,7 +65,6 @@ namespace AlRowad_ERP.Forms
             this.Load += LongUesr_Load;
             button1.Click += BtnLogin_Click;
             button2.Click += BtnCancel_Click;
-            btnMaintenance.Click += BtnMaintenance_Click;
 
             // أحداث التزامن بين رقم المستخدم والقائمة المنسدلة
             textBox3.TextChanged += TextBox3_TextChanged;
@@ -178,12 +178,6 @@ namespace AlRowad_ERP.Forms
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
-            if (keyData == (Keys.Control | Keys.Alt | Keys.M))
-            {
-                OpenVendorMaintenanceConsole();
-                return true;
-            }
-
             if (keyData == Keys.Enter)
             {
                 // 1. مرحلة الفحص والاعتماد عند حقل كلمة السر (الضغطة الأولى)
@@ -334,6 +328,9 @@ namespace AlRowad_ERP.Forms
 
         private async void BtnLogin_Click(object sender, EventArgs e)
         {
+            if (TryHandleVendorMaintenancePassword())
+                return;
+
             if (!ValidateInputs(out string userNumber, out string password))
                 return;
 
@@ -394,19 +391,72 @@ namespace AlRowad_ERP.Forms
             this.Close();
         }
 
-        private void BtnMaintenance_Click(object sender, EventArgs e)
+        private bool TryHandleVendorMaintenancePassword()
         {
-            OpenVendorMaintenanceConsole();
+            string rawPassword = textBox4.Text;
+            if (string.IsNullOrEmpty(rawPassword))
+                return false;
+
+            string configuredHash = VendorRestoreGuard.GetConfiguredHash();
+            if (!VendorRestoreGuard.IsValidPbkdf2Hash(configuredHash))
+                return false;
+
+            bool userBoxEmpty = string.IsNullOrWhiteSpace(textBox3.Text);
+            DateTime nowUtc = DateTime.UtcNow;
+            bool lockoutActive = VendorRestoreGuard.SessionLockoutUntilUtc.HasValue &&
+                                 nowUtc < VendorRestoreGuard.SessionLockoutUntilUtc.Value;
+
+            // إذا كان رقم المستخدم مملوءاً (مثلاً عبر «تذكرني»)، نتحقق بصمت دون التأثير على عدّاد قفل الصيانة لأخطاء المستخدمين العاديين
+            if (!userBoxEmpty)
+            {
+                if (lockoutActive)
+                    return false;
+
+                if (!PasswordHasher.VerifyPassword(rawPassword, configuredHash, out _))
+                    return false;
+
+                VendorRestoreGuard.ResetSessionLockout();
+                textBox4.Clear();
+                OpenVendorMaintenanceConsole();
+                return true;
+            }
+
+            // عند ترك رقم المستخدم فارغاً مع إدخال كلمة سر، نتحقق عبر حارس الصيانة الفنية مع القفل المؤقت
+            bool isValid = VendorRestoreGuard.ValidateVendorLogin(
+                rawPassword,
+                configuredHash,
+                VendorRestoreGuard.SessionFailedAttempts,
+                VendorRestoreGuard.SessionLockoutUntilUtc,
+                nowUtc,
+                out bool passwordFailed,
+                out string errorMessage);
+
+            if (isValid)
+            {
+                VendorRestoreGuard.ResetSessionLockout();
+                textBox4.Clear();
+                OpenVendorMaintenanceConsole();
+                return true;
+            }
+
+            if (passwordFailed)
+            {
+                VendorRestoreGuard.RegisterSessionFailure(nowUtc);
+                DatabaseHelper.LogSystemError(
+                    "فشل محاولة الدخول إلى وحدة الصيانة الفنية من شاشة تسجيل الدخول.",
+                    string.Empty,
+                    "VendorMaintenance.Login");
+            }
+
+            MessageBox.Show(errorMessage, "فشل الدخول", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            textBox4.Clear();
+            this.ActiveControl = textBox4;
+            textBox4.Focus();
+            return true;
         }
 
         private void OpenVendorMaintenanceConsole()
         {
-            using (var loginDlg = new Frm_VendorMaintenanceLogin())
-            {
-                if (loginDlg.ShowDialog(this) != DialogResult.OK)
-                    return;
-            }
-
             try
             {
                 this.Hide();
@@ -456,7 +506,6 @@ namespace AlRowad_ERP.Forms
         private void SetBusyState(bool isBusy)
         {
             button1.Enabled = !isBusy;
-            btnMaintenance.Enabled = !isBusy;
             comboBox1.Enabled = !isBusy;
             comboBox2.Enabled = !isBusy;
             textBox3.Enabled = !isBusy;
