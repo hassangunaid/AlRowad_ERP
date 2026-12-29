@@ -130,14 +130,13 @@ namespace AlRowad_ERP.Data
 
         public async Task<string> GetNextReceiptCodeAsync(SqlTransaction trans = null)
         {
-            string prefix = $"AUC-{DateTime.Today.Year}-";
             object obj = await DatabaseHelper.ExecuteScalarAsync($@"
-                SELECT ISNULL(MAX(TRY_CAST(RIGHT(Receipt_Code, 4) AS INT)), 0) + 1
+                SELECT ISNULL(MAX(TRY_CAST(Receipt_Code AS INT)), 0) + 1
                 FROM {SystemConstants.Tables.Auction_Receipt_Headers} WITH (UPDLOCK, HOLDLOCK)
-                WHERE Receipt_Code LIKE @Prefix + N'%';",
-                new[] { new SqlParameter("@Prefix", SqlDbType.NVarChar, 30) { Value = prefix } }, trans);
+                WHERE TRY_CAST(Receipt_Code AS INT) IS NOT NULL;",
+                null, trans);
             int seq = obj != null && obj != DBNull.Value ? Convert.ToInt32(obj) : 1;
-            return $"{prefix}{seq:0000}";
+            return seq.ToString();
         }
 
         public async Task<AuctionReceiptDetailsDto> GetReceiptDetailsAsync(int receiptId)
