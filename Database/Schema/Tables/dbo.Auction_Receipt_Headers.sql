@@ -20,6 +20,8 @@ CREATE TABLE [dbo].[Auction_Receipt_Headers] (
     [Updated_At] [datetime] NULL,
     [Is_Deleted] [bit] NOT NULL CONSTRAINT [DF_AuctionReceipt_IsDeleted] DEFAULT ((0)),
     [RowVersion] rowversion NOT NULL,
+    [Ledger_Journal_ID] [int] NULL,
+    [Settlement_Mode] [nvarchar](20) NOT NULL CONSTRAINT [DF_AuctionReceipt_SettlementMode] DEFAULT (N'AGGREGATED'),
     CONSTRAINT [PK__Auction___38B787CC9821F9FA] PRIMARY KEY CLUSTERED ([Receipt_ID] ASC),
     CONSTRAINT [UQ__Auction___A7C4C0E230CE19B2] UNIQUE NONCLUSTERED ([Receipt_Code] ASC)
 );

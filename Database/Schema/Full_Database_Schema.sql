@@ -164,6 +164,7 @@ CREATE TABLE [dbo].[Agency_Settings] (
     [Farmer_Commission_Type] [nvarchar](20) NOT NULL CONSTRAINT [DF_Agency_Farmer_Comm_Type] DEFAULT (N'PERCENT'),
     [Buyer_Fee_Type] [nvarchar](20) NOT NULL CONSTRAINT [DF_Agency_Buyer_Fee_Type] DEFAULT (N'FIXED'),
     [Office_Service_Fee_Type] [nvarchar](20) NOT NULL CONSTRAINT [DF_Agency_Office_Fee_Type] DEFAULT (N'FIXED'),
+    [Auction_Clearing_Acc_ID] [nvarchar](100) NULL,
     CONSTRAINT [PK__Agency_S__754E0AB4E3E001B3] PRIMARY KEY CLUSTERED ([Agency_ID] ASC)
 );
 END;
@@ -236,6 +237,8 @@ CREATE TABLE [dbo].[Auction_Receipt_Headers] (
     [Updated_At] [datetime] NULL,
     [Is_Deleted] [bit] NOT NULL CONSTRAINT [DF_AuctionReceipt_IsDeleted] DEFAULT ((0)),
     [RowVersion] rowversion NOT NULL,
+    [Ledger_Journal_ID] [int] NULL,
+    [Settlement_Mode] [nvarchar](20) NOT NULL CONSTRAINT [DF_AuctionReceipt_SettlementMode] DEFAULT (N'AGGREGATED'),
     CONSTRAINT [PK__Auction___38B787CC9821F9FA] PRIMARY KEY CLUSTERED ([Receipt_ID] ASC),
     CONSTRAINT [UQ__Auction___A7C4C0E230CE19B2] UNIQUE NONCLUSTERED ([Receipt_Code] ASC)
 );
@@ -1198,6 +1201,9 @@ IF OBJECT_ID(N'dbo.FK_BuyerInv_Journal', N'F') IS NULL
 GO
 IF OBJECT_ID(N'dbo.FK_AuctionReceipt_Farmer', N'F') IS NULL
     ALTER TABLE [dbo].[Auction_Receipt_Headers] WITH CHECK ADD CONSTRAINT [FK_AuctionReceipt_Farmer] FOREIGN KEY ([Farmer_ID]) REFERENCES [dbo].[Suppliers] ([Supp_ID]);
+GO
+IF OBJECT_ID(N'dbo.FK_AuctionReceipt_Journal', N'F') IS NULL
+    ALTER TABLE [dbo].[Auction_Receipt_Headers] WITH CHECK ADD CONSTRAINT [FK_AuctionReceipt_Journal] FOREIGN KEY ([Ledger_Journal_ID]) REFERENCES [dbo].[Journal_Entries] ([Journal_ID]);
 GO
 IF OBJECT_ID(N'dbo.FK_AuctionSales_Buyer', N'F') IS NULL
     ALTER TABLE [dbo].[Auction_Sales_Details] WITH CHECK ADD CONSTRAINT [FK_AuctionSales_Buyer] FOREIGN KEY ([Buyer_ID]) REFERENCES [dbo].[Customers] ([Cust_ID]);

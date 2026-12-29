@@ -50,6 +50,9 @@ GO
 IF OBJECT_ID(N'dbo.FK_AuctionReceipt_Farmer', N'F') IS NULL
     ALTER TABLE [dbo].[Auction_Receipt_Headers] WITH CHECK ADD CONSTRAINT [FK_AuctionReceipt_Farmer] FOREIGN KEY ([Farmer_ID]) REFERENCES [dbo].[Suppliers] ([Supp_ID]);
 GO
+IF OBJECT_ID(N'dbo.FK_AuctionReceipt_Journal', N'F') IS NULL
+    ALTER TABLE [dbo].[Auction_Receipt_Headers] WITH CHECK ADD CONSTRAINT [FK_AuctionReceipt_Journal] FOREIGN KEY ([Ledger_Journal_ID]) REFERENCES [dbo].[Journal_Entries] ([Journal_ID]);
+GO
 IF OBJECT_ID(N'dbo.FK_AuctionSales_Buyer', N'F') IS NULL
     ALTER TABLE [dbo].[Auction_Sales_Details] WITH CHECK ADD CONSTRAINT [FK_AuctionSales_Buyer] FOREIGN KEY ([Buyer_ID]) REFERENCES [dbo].[Customers] ([Cust_ID]);
 GO

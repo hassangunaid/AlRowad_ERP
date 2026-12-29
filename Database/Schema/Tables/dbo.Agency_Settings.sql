@@ -53,6 +53,7 @@ CREATE TABLE [dbo].[Agency_Settings] (
     [Farmer_Commission_Type] [nvarchar](20) NOT NULL CONSTRAINT [DF_Agency_Farmer_Comm_Type] DEFAULT (N'PERCENT'),
     [Buyer_Fee_Type] [nvarchar](20) NOT NULL CONSTRAINT [DF_Agency_Buyer_Fee_Type] DEFAULT (N'FIXED'),
     [Office_Service_Fee_Type] [nvarchar](20) NOT NULL CONSTRAINT [DF_Agency_Office_Fee_Type] DEFAULT (N'FIXED'),
+    [Auction_Clearing_Acc_ID] [nvarchar](100) NULL,
     CONSTRAINT [PK__Agency_S__754E0AB4E3E001B3] PRIMARY KEY CLUSTERED ([Agency_ID] ASC)
 );
 END;
