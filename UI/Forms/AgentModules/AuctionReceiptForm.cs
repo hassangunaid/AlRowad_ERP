@@ -21,19 +21,19 @@ namespace AlRowad_ERP.Forms
     public partial class AuctionReceiptForm : BaseEntryForm
     {
         private readonly AuctionReceiptRepository _repo = new AuctionReceiptRepository();
+        private readonly ShipmentReceiptRepository _shipmentRepo = new ShipmentReceiptRepository();
+        private readonly DirectLookupRepository _lookupRepo = new DirectLookupRepository();
         private AuctionPolicyDefaultsDto _defaults = new AuctionPolicyDefaultsDto();
-        private List<CodeNameLookupDto> _farmers = new List<CodeNameLookupDto>();
-        private List<CodeNameLookupDto> _buyers = new List<CodeNameLookupDto>();
-        private List<IntNameLookupDto> _items = new List<IntNameLookupDto>();
-        private List<IntNameLookupDto> _units = new List<IntNameLookupDto>();
 
         private int _currentReceiptId;
         private byte[] _currentRowVersion;
         private bool _currentIsSettled;
         private bool _currentHasBilledLines;
         private bool _hasSettlementColumns;
-        private bool _isLoadingLookups;
         private bool _isRecalculating;
+        private bool _isValidatingLookup;
+        private string _lastVerifiedFarmerId = string.Empty;
+        private string _lastVerifiedFarmerName = string.Empty;
 
         public AuctionReceiptForm()
         {
@@ -54,8 +54,18 @@ namespace AlRowad_ERP.Forms
         private void WireEvents()
         {
             Load += AuctionReceiptForm_Load;
-            chkShowAllCustomers.CheckedChanged += async (s, e) => await ReloadBuyersAsync();
+
+            txtFarmerId.Leave += async (s, e) => await ValidateFarmerFieldAsync(txtFarmerId);
+            txtFarmerName.Leave += async (s, e) => await ValidateFarmerFieldAsync(txtFarmerName);
+            txtFarmerId.KeyDown += FarmerTextBox_KeyDown;
+            txtFarmerName.KeyDown += FarmerTextBox_KeyDown;
+            txtFarmerId.DoubleClick += (s, e) => OpenHeaderFarmerSearch(txtFarmerId.Text.Trim());
+            txtFarmerName.DoubleClick += (s, e) => OpenHeaderFarmerSearch(txtFarmerName.Text.Trim());
+
             dgvLines.CellValueChanged += DgvLines_CellValueChanged;
+            dgvLines.CellEndEdit += DgvLines_CellEndEdit;
+            dgvLines.CellDoubleClick += DgvLines_CellDoubleClick;
+            dgvLines.OnF9Pressed += DgvLines_OnF9Pressed;
             dgvLines.DefaultValuesNeeded += DgvLines_DefaultValuesNeeded;
             dgvLines.UserDeletingRow += DgvLines_UserDeletingRow;
             dgvLines.RowsRemoved += (s, e) => UpdateFooterTotals();
@@ -84,7 +94,7 @@ namespace AlRowad_ERP.Forms
         private async void AuctionReceiptForm_Load(object sender, EventArgs e)
         {
             ApplyNumericFormats();
-            await LoadReferenceDataAsync();
+            await LoadPolicyAsync();
             ChangeFormMode(FormMode.View);
         }
 
@@ -102,77 +112,18 @@ namespace AlRowad_ERP.Forms
             colNetToFarmer.DefaultCellStyle.Format = amtFmt;
         }
 
-        private async Task LoadReferenceDataAsync()
+        private async Task LoadPolicyAsync()
         {
-            if (_isLoadingLookups) return;
-            _isLoadingLookups = true;
             try
             {
                 _hasSettlementColumns = await _repo.HasSettlementColumnsAsync();
                 _defaults = await _repo.GetAuctionPolicyDefaultsAsync();
-                _farmers = await _repo.GetFarmersLookupAsync();
-                _items = await _repo.GetItemsLookupAsync();
-                _units = await _repo.GetUnitsLookupAsync();
-                _buyers = await _repo.GetBuyersLookupAsync(!chkShowAllCustomers.Checked);
-
-                cmbFarmer.DataSource = _farmers;
-                cmbFarmer.DisplayMember = "Name";
-                cmbFarmer.ValueMember = "Code";
-                cmbFarmer.SelectedIndex = -1;
-
-                colItem.DataSource = _items;
-                colItem.DisplayMember = "Name";
-                colItem.ValueMember = "Id";
-
-                colUnit.DataSource = _units;
-                colUnit.DisplayMember = "Name";
-                colUnit.ValueMember = "Id";
-
-                BindBuyerColumn();
                 ApplyOverridePolicyToGrid();
             }
             catch (Exception ex)
             {
-                GlobalExceptionHandler.LogError(ex, "AuctionReceiptForm.LoadReferenceDataAsync");
+                GlobalExceptionHandler.LogError(ex, "AuctionReceiptForm.LoadPolicyAsync");
                 MessageBox.Show(ErrorCatalog.FormatUserMessage(ErrorCatalog.Resolve(ex)), "تنبيه تحميل البيانات", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-            finally
-            {
-                _isLoadingLookups = false;
-            }
-        }
-
-        private void BindBuyerColumn()
-        {
-            colBuyer.DataSource = null;
-            colBuyer.DataSource = _buyers;
-            colBuyer.DisplayMember = "Name";
-            colBuyer.ValueMember = "Code";
-        }
-
-        private async Task ReloadBuyersAsync()
-        {
-            if (_isLoadingLookups) return;
-            try
-            {
-                var fetched = await _repo.GetBuyersLookupAsync(!chkShowAllCustomers.Checked);
-                foreach (DataGridViewRow row in dgvLines.Rows)
-                {
-                    if (row.IsNewRow) continue;
-                    string existingId = row.Cells[colBuyer.Index].Value?.ToString();
-                    if (!string.IsNullOrWhiteSpace(existingId) &&
-                        !fetched.Any(b => string.Equals(b.Code, existingId, StringComparison.OrdinalIgnoreCase)))
-                    {
-                        var old = _buyers.FirstOrDefault(b => string.Equals(b.Code, existingId, StringComparison.OrdinalIgnoreCase));
-                        fetched.Add(old ?? new CodeNameLookupDto { Code = existingId, Name = existingId });
-                    }
-                }
-                _buyers = fetched;
-                BindBuyerColumn();
-            }
-            catch (Exception ex)
-            {
-                GlobalExceptionHandler.LogError(ex, "AuctionReceiptForm.ReloadBuyersAsync");
             }
         }
 
@@ -188,7 +139,7 @@ namespace AlRowad_ERP.Forms
             string handText = _defaults.HandlingFeeValue > 0m
                 ? $"{_defaults.HandlingFeeValue:N2}{(_defaults.HandlingFeeType == "PERCENT" ? "%" : " ثابت")}"
                 : "0";
-            lblPolicyHint.Text = $"وكالة الرعوي ({commText}) | الخصم الإضافي ({handText}) | {(allowOverride ? "التعديل اليدوي مسموح" : "مقفول من الإعدادات")}  •  الإضافة مباشرة بآخر سطر، والحذف والتكرار عبر الزر الأيمن.";
+            lblPolicyHint.Text = $"وكالة الرعوي ({commText}) | الخصم الإضافي ({handText}) • كتابة مباشرة أو (F9) للمزارع والصنف والوحدة والمشتري • الحذف والتكرار بالزر الأيمن.";
         }
 
         protected override void LockControls(Control parent, bool isReadOnly)
@@ -207,6 +158,8 @@ namespace AlRowad_ERP.Forms
             txtNetPayable.BackColor = Color.FromArgb(236, 253, 245);
 
             bool editing = CurrentMode == FormMode.New || CurrentMode == FormMode.Edit;
+            txtFarmerId.ReadOnly = !editing;
+            txtFarmerName.ReadOnly = !editing;
             chkShowAllCustomers.Enabled = true;
             cmbSettlementMode.Enabled = editing && _hasSettlementColumns;
 
@@ -219,12 +172,310 @@ namespace AlRowad_ERP.Forms
             if (editing)
             {
                 Col_Serial.ReadOnly = true;
+                Col_Item_Name.ReadOnly = false;
+                Col_Unit_Name.ReadOnly = false;
+                Col_Buyer_Name.ReadOnly = false;
                 colTotalAmount.ReadOnly = true;
                 colNetToFarmer.ReadOnly = true;
                 colRowStatus.ReadOnly = true;
                 ApplyOverridePolicyToGrid();
             }
         }
+
+        #region الكتابة المباشرة + الفحص الفوري + F9 (المزارع / الصنف / الوحدة / المشتري)
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.F9 && (CurrentMode == FormMode.New || CurrentMode == FormMode.Edit))
+            {
+                if (txtFarmerId.Focused || txtFarmerName.Focused)
+                {
+                    OpenHeaderFarmerSearch(txtFarmerName.Focused ? txtFarmerName.Text.Trim() : txtFarmerId.Text.Trim());
+                    return true;
+                }
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        private async void FarmerTextBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                if (await ValidateFarmerFieldAsync(sender as TextBox))
+                    txtVehicle.Focus();
+            }
+        }
+
+        private void OpenHeaderFarmerSearch(string filterText)
+        {
+            if (CurrentMode != FormMode.New && CurrentMode != FormMode.Edit) return;
+            using (var search = new UniversalSearchForm("دليل المزارعين (F9)", _lookupRepo.GetSuppliersSearchQuery(filterText)))
+            {
+                if (search.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(search.المعرف_المختار))
+                {
+                    SetVerifiedFarmer(search.المعرف_المختار.Trim(), search.الاسم_المختار?.Trim() ?? string.Empty);
+                }
+            }
+        }
+
+        private void SetVerifiedFarmer(string id, string name)
+        {
+            _lastVerifiedFarmerId = id;
+            _lastVerifiedFarmerName = name;
+            txtFarmerId.Text = id;
+            txtFarmerName.Text = name;
+        }
+
+        private bool ShouldSkipLeaveValidation()
+        {
+            if (_isValidatingLookup || (CurrentMode != FormMode.New && CurrentMode != FormMode.Edit))
+                return true;
+            if (MainToolBar != null && MainToolBar.ContainsFocus)
+                return true;
+            return false;
+        }
+
+        private async Task<bool> ValidateFarmerFieldAsync(TextBox sourceBox)
+        {
+            if (ShouldSkipLeaveValidation() || sourceBox == null) return true;
+            string entered = sourceBox.Text.Trim();
+            if (string.IsNullOrWhiteSpace(entered))
+            {
+                _lastVerifiedFarmerId = string.Empty;
+                _lastVerifiedFarmerName = string.Empty;
+                txtFarmerId.Clear();
+                txtFarmerName.Clear();
+                return true;
+            }
+
+            if (sourceBox == txtFarmerId && string.Equals(entered, _lastVerifiedFarmerId, StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (sourceBox == txtFarmerName && string.Equals(entered, _lastVerifiedFarmerName, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            _isValidatingLookup = true;
+            try
+            {
+                var match = await _lookupRepo.ResolveFarmerAsync(entered, requireIsFarmerFlag: false);
+                if (match.Status == LookupMatchStatus.ExactMatch)
+                {
+                    SetVerifiedFarmer(match.Code, match.Name);
+                    return true;
+                }
+                if (match.Status == LookupMatchStatus.Ambiguous)
+                {
+                    OpenHeaderFarmerSearch(entered);
+                    return !string.IsNullOrWhiteSpace(_lastVerifiedFarmerId);
+                }
+
+                _lastVerifiedFarmerId = string.Empty;
+                _lastVerifiedFarmerName = string.Empty;
+                txtFarmerId.Clear();
+                txtFarmerName.Clear();
+                return FailValidation(sourceBox, match.WarningMessage, "تحقق من المزارع");
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.LogError(ex, "AuctionReceiptForm.ValidateFarmerFieldAsync");
+                return false;
+            }
+            finally
+            {
+                _isValidatingLookup = false;
+            }
+        }
+
+        private void DgvLines_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
+        {
+            DgvLines_OnF9Pressed(sender, e);
+        }
+
+        private void DgvLines_OnF9Pressed(object sender, DataGridViewCellEventArgs e)
+        {
+            if ((CurrentMode != FormMode.New && CurrentMode != FormMode.Edit) || e.RowIndex < 0 || e.ColumnIndex < 0)
+                return;
+
+            var row = dgvLines.Rows[e.RowIndex];
+            if (row.Tag is bool isLocked && isLocked) return;
+
+            string colName = dgvLines.Columns[e.ColumnIndex].Name;
+            string text = dgvLines.IsCurrentCellInEditMode && dgvLines.EditingControl != null
+                ? dgvLines.EditingControl.Text.Trim()
+                : (row.Cells[e.ColumnIndex].Value?.ToString()?.Trim() ?? string.Empty);
+
+            if (dgvLines.IsCurrentCellInEditMode) dgvLines.EndEdit();
+
+            if (colName == "Col_Item_Name")
+                OpenGridItemSearch(e.RowIndex, text);
+            else if (colName == "Col_Unit_Name")
+                OpenGridUnitSearch(e.RowIndex, text);
+            else if (colName == "Col_Buyer_Name")
+                OpenGridBuyerSearch(e.RowIndex, text);
+        }
+
+        private void OpenGridItemSearch(int rowIndex, string filter)
+        {
+            using (var search = new UniversalSearchForm("دليل الأصناف (F9)", _shipmentRepo.GetItemsSearchQuery(filter)))
+            {
+                if (search.ShowDialog(this) == DialogResult.OK && int.TryParse(search.المعرف_المختار, out int itemId))
+                {
+                    ApplyGridItem(dgvLines.Rows[rowIndex], itemId, search.الاسم_المختار?.Trim() ?? string.Empty);
+                }
+            }
+        }
+
+        private void OpenGridUnitSearch(int rowIndex, string filter)
+        {
+            var row = dgvLines.Rows[rowIndex];
+            if (!int.TryParse(row.Cells[Col_Item_ID.Index].Value?.ToString(), out int itemId) || itemId <= 0)
+            {
+                FailGridValidation(dgvLines, rowIndex, "Col_Item_Name", "يرجى اختيار الصنف أولاً قبل اختيار الوحدة.");
+                return;
+            }
+            using (var search = new UniversalSearchForm("دليل وحدات الصنف (F9)", _shipmentRepo.GetItemUnitsSearchQuery(itemId, filter)))
+            {
+                if (search.ShowDialog(this) == DialogResult.OK && int.TryParse(search.المعرف_المختار, out int unitId))
+                {
+                    row.Cells[Col_Unit_ID.Index].Value = unitId;
+                    row.Cells[Col_Unit_Name.Index].Value = search.الاسم_المختار?.Trim() ?? string.Empty;
+                }
+            }
+        }
+
+        private void OpenGridBuyerSearch(int rowIndex, string filter)
+        {
+            bool onlyAuction = !chkShowAllCustomers.Checked;
+            string title = onlyAuction ? "دليل مشتري الحراج (F9)" : "دليل العملاء (F9)";
+            using (var search = new UniversalSearchForm(title, _lookupRepo.GetBuyersSearchQuery(onlyAuction, filter)))
+            {
+                if (search.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(search.المعرف_المختار))
+                {
+                    var row = dgvLines.Rows[rowIndex];
+                    row.Cells[Col_Buyer_ID.Index].Value = search.المعرف_المختار.Trim();
+                    row.Cells[Col_Buyer_Name.Index].Value = search.الاسم_المختار?.Trim() ?? string.Empty;
+                }
+            }
+        }
+
+        private void ApplyGridItem(DataGridViewRow row, int itemId, string itemName)
+        {
+            int.TryParse(row.Cells[Col_Item_ID.Index].Value?.ToString(), out int oldItemId);
+            _isRecalculating = true;
+            row.Cells[Col_Item_ID.Index].Value = itemId;
+            row.Cells[Col_Item_Name.Index].Value = itemName;
+            if (oldItemId != itemId)
+            {
+                row.Cells[Col_Unit_ID.Index].Value = null;
+                row.Cells[Col_Unit_Name.Index].Value = string.Empty;
+            }
+            _isRecalculating = false;
+        }
+
+        private async void DgvLines_CellEndEdit(object sender, DataGridViewCellEventArgs e)
+        {
+            if (_isRecalculating || _isValidatingLookup || e.RowIndex < 0 || e.ColumnIndex < 0) return;
+            if (CurrentMode != FormMode.New && CurrentMode != FormMode.Edit) return;
+
+            var row = dgvLines.Rows[e.RowIndex];
+            if (row.IsNewRow) return;
+
+            string colName = dgvLines.Columns[e.ColumnIndex].Name;
+            if (colName != "Col_Item_Name" && colName != "Col_Unit_Name" && colName != "Col_Buyer_Name")
+                return;
+
+            string entered = row.Cells[e.ColumnIndex].Value?.ToString()?.Trim() ?? string.Empty;
+            _isValidatingLookup = true;
+            try
+            {
+                if (colName == "Col_Item_Name")
+                {
+                    if (string.IsNullOrWhiteSpace(entered))
+                    {
+                        row.Cells[Col_Item_ID.Index].Value = null;
+                        row.Cells[Col_Unit_ID.Index].Value = null;
+                        row.Cells[Col_Unit_Name.Index].Value = string.Empty;
+                        return;
+                    }
+                    var match = await _lookupRepo.ResolveItemAsync(entered);
+                    if (match.Status == LookupMatchStatus.ExactMatch)
+                    {
+                        ApplyGridItem(row, match.NumericId, match.Name);
+                    }
+                    else if (match.Status == LookupMatchStatus.Ambiguous)
+                    {
+                        OpenGridItemSearch(e.RowIndex, entered);
+                    }
+                    else
+                    {
+                        row.Cells[Col_Item_ID.Index].Value = null;
+                        row.Cells[Col_Item_Name.Index].Value = string.Empty;
+                        FailGridValidation(dgvLines, e.RowIndex, "Col_Item_Name", match.WarningMessage, "تحقق من الصنف");
+                    }
+                }
+                else if (colName == "Col_Unit_Name")
+                {
+                    if (string.IsNullOrWhiteSpace(entered))
+                    {
+                        row.Cells[Col_Unit_ID.Index].Value = null;
+                        return;
+                    }
+                    int.TryParse(row.Cells[Col_Item_ID.Index].Value?.ToString(), out int itemId);
+                    var match = await _lookupRepo.ResolveUnitAsync(itemId, entered);
+                    if (match.Status == LookupMatchStatus.ExactMatch)
+                    {
+                        row.Cells[Col_Unit_ID.Index].Value = match.NumericId;
+                        row.Cells[Col_Unit_Name.Index].Value = match.Name;
+                    }
+                    else if (match.Status == LookupMatchStatus.Ambiguous)
+                    {
+                        OpenGridUnitSearch(e.RowIndex, entered);
+                    }
+                    else
+                    {
+                        row.Cells[Col_Unit_ID.Index].Value = null;
+                        row.Cells[Col_Unit_Name.Index].Value = string.Empty;
+                        string targetCol = itemId <= 0 ? "Col_Item_Name" : "Col_Unit_Name";
+                        FailGridValidation(dgvLines, e.RowIndex, targetCol, match.WarningMessage, "تحقق من الوحدة");
+                    }
+                }
+                else if (colName == "Col_Buyer_Name")
+                {
+                    if (string.IsNullOrWhiteSpace(entered))
+                    {
+                        row.Cells[Col_Buyer_ID.Index].Value = string.Empty;
+                        return;
+                    }
+                    var match = await _lookupRepo.ResolveBuyerAsync(entered, !chkShowAllCustomers.Checked);
+                    if (match.Status == LookupMatchStatus.ExactMatch)
+                    {
+                        row.Cells[Col_Buyer_ID.Index].Value = match.Code;
+                        row.Cells[Col_Buyer_Name.Index].Value = match.Name;
+                    }
+                    else if (match.Status == LookupMatchStatus.Ambiguous)
+                    {
+                        OpenGridBuyerSearch(e.RowIndex, entered);
+                    }
+                    else
+                    {
+                        row.Cells[Col_Buyer_ID.Index].Value = string.Empty;
+                        row.Cells[Col_Buyer_Name.Index].Value = string.Empty;
+                        FailGridValidation(dgvLines, e.RowIndex, "Col_Buyer_Name", match.WarningMessage, "تحقق من المشتري");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.LogError(ex, "AuctionReceiptForm.DgvLines_CellEndEdit");
+            }
+            finally
+            {
+                _isValidatingLookup = false;
+            }
+        }
+
+        #endregion
 
         public override async void OnNew()
         {
@@ -235,12 +486,15 @@ namespace AlRowad_ERP.Forms
             _currentRowVersion = null;
             _currentIsSettled = false;
             _currentHasBilledLines = false;
+            _lastVerifiedFarmerId = string.Empty;
+            _lastVerifiedFarmerName = string.Empty;
             CurrentDocumentStatus = DocumentStatus.Draft;
 
             dgvLines.Rows.Clear();
-            cmbFarmer.SelectedIndex = -1;
+            txtFarmerId.Clear();
+            txtFarmerName.Clear();
             cmbSettlementMode.SelectedValue = AuctionSettlementModes.Aggregated;
-            dtpReceiptDate.Value = DateTime.Today;
+            dtpReceiptDate.DateValue = DateTime.Today;
             txtVehicle.Clear();
             txtDriver.Clear();
             txtNotes.Clear();
@@ -257,6 +511,8 @@ namespace AlRowad_ERP.Forms
             {
                 GlobalExceptionHandler.LogError(ex, "AuctionReceiptForm.OnNew");
             }
+
+            txtFarmerId.Focus();
         }
 
         public override void OnEdit()
@@ -309,16 +565,6 @@ namespace AlRowad_ERP.Forms
                     return;
                 }
 
-                foreach (var line in dto.Lines)
-                {
-                    if (!string.IsNullOrWhiteSpace(line.BuyerId) &&
-                        !_buyers.Any(b => string.Equals(b.Code, line.BuyerId, StringComparison.OrdinalIgnoreCase)))
-                    {
-                        _buyers.Add(new CodeNameLookupDto { Code = line.BuyerId, Name = string.IsNullOrWhiteSpace(line.BuyerName) ? line.BuyerId : line.BuyerName });
-                    }
-                }
-                BindBuyerColumn();
-
                 _currentReceiptId = dto.ReceiptId;
                 _currentRowVersion = dto.RowVersion;
                 _currentIsSettled = dto.IsSettled;
@@ -326,8 +572,8 @@ namespace AlRowad_ERP.Forms
                 CurrentDocumentStatus = dto.IsJournalPosted ? DocumentStatus.Posted : DocumentStatus.Draft;
 
                 txtReceiptCode.Text = dto.ReceiptCode;
-                dtpReceiptDate.Value = dto.ReceiptDate;
-                cmbFarmer.SelectedValue = dto.FarmerId;
+                dtpReceiptDate.DateValue = dto.ReceiptDate;
+                SetVerifiedFarmer(dto.FarmerId, dto.FarmerName);
                 cmbSettlementMode.SelectedValue = string.IsNullOrWhiteSpace(dto.SettlementMode)
                     ? AuctionSettlementModes.Aggregated
                     : dto.SettlementMode;
@@ -341,9 +587,12 @@ namespace AlRowad_ERP.Forms
                 {
                     int idx = dgvLines.Rows.Add();
                     var row = dgvLines.Rows[idx];
-                    row.Cells[colItem.Index].Value = line.ItemId;
-                    row.Cells[colUnit.Index].Value = line.UnitId;
-                    row.Cells[colBuyer.Index].Value = line.BuyerId;
+                    row.Cells[Col_Item_ID.Index].Value = line.ItemId;
+                    row.Cells[Col_Item_Name.Index].Value = line.ItemName;
+                    row.Cells[Col_Unit_ID.Index].Value = line.UnitId;
+                    row.Cells[Col_Unit_Name.Index].Value = line.UnitName;
+                    row.Cells[Col_Buyer_ID.Index].Value = line.BuyerId;
+                    row.Cells[Col_Buyer_Name.Index].Value = line.BuyerName;
                     row.Cells[colQuantity.Index].Value = line.Quantity;
                     row.Cells[colUnitPrice.Index].Value = line.UnitPrice;
                     row.Cells[colTotalAmount.Index].Value = line.TotalAmount;
@@ -376,7 +625,6 @@ namespace AlRowad_ERP.Forms
 
         private void DgvLines_DefaultValuesNeeded(object sender, DataGridViewRowEventArgs e)
         {
-            if (_units.Count > 0) e.Row.Cells[colUnit.Index].Value = _units[0].Id;
             e.Row.Cells[colQuantity.Index].Value = 1m;
             e.Row.Cells[colUnitPrice.Index].Value = 0m;
             e.Row.Cells[colTotalAmount.Index].Value = 0m;
@@ -394,7 +642,6 @@ namespace AlRowad_ERP.Forms
                 e.Cancel = true;
                 return;
             }
-
             if (e.Row?.Tag is bool isLocked && isLocked)
             {
                 e.Cancel = true;
@@ -415,9 +662,12 @@ namespace AlRowad_ERP.Forms
             {
                 dgvLines.Rows.Insert(insertIndex, 1);
                 var copy = dgvLines.Rows[insertIndex];
-                copy.Cells[colItem.Index].Value = src.Cells[colItem.Index].Value;
-                copy.Cells[colUnit.Index].Value = src.Cells[colUnit.Index].Value;
-                copy.Cells[colBuyer.Index].Value = src.Cells[colBuyer.Index].Value;
+                copy.Cells[Col_Item_ID.Index].Value = src.Cells[Col_Item_ID.Index].Value;
+                copy.Cells[Col_Item_Name.Index].Value = src.Cells[Col_Item_Name.Index].Value;
+                copy.Cells[Col_Unit_ID.Index].Value = src.Cells[Col_Unit_ID.Index].Value;
+                copy.Cells[Col_Unit_Name.Index].Value = src.Cells[Col_Unit_Name.Index].Value;
+                copy.Cells[Col_Buyer_ID.Index].Value = src.Cells[Col_Buyer_ID.Index].Value;
+                copy.Cells[Col_Buyer_Name.Index].Value = src.Cells[Col_Buyer_Name.Index].Value;
                 copy.Cells[colQuantity.Index].Value = src.Cells[colQuantity.Index].Value;
                 copy.Cells[colUnitPrice.Index].Value = src.Cells[colUnitPrice.Index].Value;
                 copy.Cells[colTotalAmount.Index].Value = src.Cells[colTotalAmount.Index].Value;
@@ -473,7 +723,7 @@ namespace AlRowad_ERP.Forms
             catch (InvalidOperationException ex)
             {
                 _isRecalculating = false;
-                MessageBox.Show(ex.Message, "تنبيه تسعير", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                FailGridValidation(dgvLines, e.RowIndex, dgvLines.Columns[e.ColumnIndex].Name, ex.Message, "تنبيه تسعير");
             }
         }
 
@@ -503,19 +753,43 @@ namespace AlRowad_ERP.Forms
 
         protected override bool ValidateFields(Control parent)
         {
-            if (cmbFarmer.SelectedValue == null || string.IsNullOrWhiteSpace(cmbFarmer.SelectedValue.ToString()))
+            this.Validate();
+            dgvLines.EndEdit();
+
+            if (string.IsNullOrWhiteSpace(_lastVerifiedFarmerId))
+                return FailValidation(txtFarmerId, "يرجى إدخال أو اختيار المزارع (الرعوي) عبر الكتابة المباشرة أو (F9).");
+
+            int validLines = 0;
+            for (int i = 0; i < dgvLines.Rows.Count; i++)
             {
-                MessageBox.Show("يرجى اختيار المزارع (الرعوي) أولاً.", "بيانات ناقصة", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                cmbFarmer.Focus();
-                return false;
+                var row = dgvLines.Rows[i];
+                if (row.IsNewRow) continue;
+
+                int.TryParse(row.Cells[Col_Item_ID.Index].Value?.ToString(), out int itemId);
+                int.TryParse(row.Cells[Col_Unit_ID.Index].Value?.ToString(), out int unitId);
+                string buyerId = row.Cells[Col_Buyer_ID.Index].Value?.ToString()?.Trim() ?? string.Empty;
+                decimal qty = ParseDec(row.Cells[colQuantity.Index].Value);
+                decimal price = ParseDec(row.Cells[colUnitPrice.Index].Value);
+
+                if (itemId <= 0 && string.IsNullOrWhiteSpace(buyerId) && price == 0m) continue;
+
+                int rowNum = i + 1;
+                if (itemId <= 0) return FailGridValidation(dgvLines, i, "Col_Item_Name", $"السطر ({rowNum}): يرجى إدخال أو اختيار الصنف (F9).");
+                if (unitId <= 0) return FailGridValidation(dgvLines, i, "Col_Unit_Name", $"السطر ({rowNum}): يرجى إدخال أو اختيار الوحدة (F9).");
+                if (string.IsNullOrWhiteSpace(buyerId)) return FailGridValidation(dgvLines, i, "Col_Buyer_Name", $"السطر ({rowNum}): يرجى إدخال أو اختيار المشتري (F9).");
+                if (qty <= 0m) return FailGridValidation(dgvLines, i, "colQuantity", $"السطر ({rowNum}): الكمية يجب أن تكون أكبر من الصفر.");
+                if (price <= 0m) return FailGridValidation(dgvLines, i, "colUnitPrice", $"السطر ({rowNum}): سعر الوحدة يجب أن يكون أكبر من الصفر.");
+                validLines++;
             }
-            int dataRowCount = dgvLines.Rows.Cast<DataGridViewRow>().Count(r => !r.IsNewRow);
-            if (dataRowCount == 0)
+
+            if (validLines == 0)
             {
                 MessageBox.Show("يرجى إدخال سطر بيع واحد على الأقل في الجدول.", "بيانات ناقصة", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                RefocusGridCellAsync(dgvLines, 0, "Col_Item_Name");
                 return false;
             }
-            return ValidateFinancialPeriodBeforeSave(dtpReceiptDate.Value);
+
+            return ValidateFinancialPeriodBeforeSave(dtpReceiptDate.DateValue);
         }
 
         protected override async Task<bool> ExecuteSaveToDatabaseAsync(SqlTransaction transaction)
@@ -524,11 +798,15 @@ namespace AlRowad_ERP.Forms
             foreach (DataGridViewRow row in dgvLines.Rows)
             {
                 if (row.IsNewRow) continue;
+                int.TryParse(row.Cells[Col_Item_ID.Index].Value?.ToString(), out int itemId);
+                string buyerId = row.Cells[Col_Buyer_ID.Index].Value?.ToString()?.Trim() ?? string.Empty;
+                if (itemId <= 0 && string.IsNullOrWhiteSpace(buyerId)) continue;
+
                 lines.Add(new AuctionSaleLineDto
                 {
-                    ItemId = row.Cells[colItem.Index].Value != null ? Convert.ToInt32(row.Cells[colItem.Index].Value) : 0,
-                    UnitId = row.Cells[colUnit.Index].Value != null ? Convert.ToInt32(row.Cells[colUnit.Index].Value) : 0,
-                    BuyerId = row.Cells[colBuyer.Index].Value?.ToString() ?? string.Empty,
+                    ItemId = itemId,
+                    UnitId = row.Cells[Col_Unit_ID.Index].Value != null ? Convert.ToInt32(row.Cells[Col_Unit_ID.Index].Value) : 0,
+                    BuyerId = buyerId,
                     Quantity = ParseDec(row.Cells[colQuantity.Index].Value),
                     UnitPrice = ParseDec(row.Cells[colUnitPrice.Index].Value),
                     CommissionAmount = ParseDec(row.Cells[colCommissionAmount.Index].Value),
@@ -540,8 +818,8 @@ namespace AlRowad_ERP.Forms
             {
                 ReceiptId = _currentReceiptId,
                 ReceiptCode = txtReceiptCode.Text.Trim(),
-                ReceiptDate = dtpReceiptDate.Value,
-                FarmerId = cmbFarmer.SelectedValue?.ToString() ?? string.Empty,
+                ReceiptDate = dtpReceiptDate.DateValue,
+                FarmerId = _lastVerifiedFarmerId,
                 VehicleNumber = txtVehicle.Text.Trim(),
                 DriverName = txtDriver.Text.Trim(),
                 SettlementMode = cmbSettlementMode.SelectedValue?.ToString() ?? AuctionSettlementModes.Aggregated,
@@ -577,6 +855,8 @@ namespace AlRowad_ERP.Forms
             _currentRowVersion = null;
             _currentIsSettled = false;
             _currentHasBilledLines = false;
+            _lastVerifiedFarmerId = string.Empty;
+            _lastVerifiedFarmerName = string.Empty;
             dgvLines.Rows.Clear();
             UpdateFooterTotals();
             UpdateStatusBadge("عرض", Color.FromArgb(30, 58, 95));

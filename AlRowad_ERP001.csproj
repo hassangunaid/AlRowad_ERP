@@ -137,6 +137,7 @@
     <Compile Include="Core\CurrencyTafqeetHelper.cs" />
     <Compile Include="Data\AgentModules\AuctionReceiptRepository.cs" />
     <Compile Include="Data\AgentModules\AuctionBuyerInvoiceRepository.cs" />
+    <Compile Include="Data\AgentModules\DirectLookupRepository.cs" />
     <Compile Include="Data\AgentModules\FarmerInvoiceRepository.cs" />
     <Compile Include="Data\AgentModules\FarmerInvoiceRepository.Crud.cs">
       <DependentUpon>FarmerInvoiceRepository.cs</DependentUpon>

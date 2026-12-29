@@ -38,14 +38,13 @@ namespace AlRowad_ERP.Data
 
         public async Task<string> GetNextInvoiceCodeAsync(SqlTransaction trans = null)
         {
-            string prefix = $"ABI-{DateTime.Today.Year}-";
             object obj = await DatabaseHelper.ExecuteScalarAsync($@"
-                SELECT ISNULL(MAX(TRY_CAST(RIGHT(Invoice_Code, 4) AS INT)), 0) + 1
+                SELECT ISNULL(MAX(TRY_CAST(Invoice_Code AS INT)), 0) + 1
                 FROM {SystemConstants.Tables.Auction_Buyer_Invoices_Header} WITH (UPDLOCK, HOLDLOCK)
-                WHERE Invoice_Code LIKE @Prefix + N'%';",
-                new[] { new SqlParameter("@Prefix", SqlDbType.NVarChar, 30) { Value = prefix } }, trans);
+                WHERE TRY_CAST(Invoice_Code AS INT) IS NOT NULL;",
+                null, trans);
             int seq = obj != null && obj != DBNull.Value ? Convert.ToInt32(obj) : 1;
-            return $"{prefix}{seq:0000}";
+            return seq.ToString();
         }
 
         public async Task<List<AuctionAvailableSaleLineDto>> GetAvailableSaleLinesAsync(string buyerId, bool auctionBuyersOnly)

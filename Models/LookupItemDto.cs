@@ -48,4 +48,20 @@ namespace AlRowad_ERP.Models
         public bool Is_Local_Currency { get; set; }
         public decimal Exchange_Rate { get; set; } = 1.0000m;
     }
+
+    public enum LookupMatchStatus
+    {
+        NotFound = 0,
+        ExactMatch = 1,
+        Ambiguous = 2
+    }
+
+    public sealed class DirectLookupMatchDto
+    {
+        public LookupMatchStatus Status { get; set; } = LookupMatchStatus.NotFound;
+        public string Code { get; set; } = string.Empty;
+        public int NumericId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string WarningMessage { get; set; } = string.Empty;
+    }
 }

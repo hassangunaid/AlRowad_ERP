@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
@@ -242,11 +242,7 @@ namespace AlRowad_ERP.Forms
         protected override bool ValidateMasterData()
         {
             if (string.IsNullOrWhiteSpace(txt_Driver_Name?.Text))
-            {
-                MessageBox.Show("يجب إدخال اسم السائق.", "منع الحفظ", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txt_Driver_Name?.Focus();
-                return false;
-            }
+                return FailValidation(txt_Driver_Name, "يجب إدخال اسم السائق.", "منع الحفظ");
             return true;
         }
 
@@ -280,50 +276,25 @@ namespace AlRowad_ERP.Forms
                 int rowNum = i + 1;
 
                 if (string.IsNullOrWhiteSpace(farmerId))
-                {
-                    MessageBox.Show($"السطر ({rowNum}): يرجى اختيار المزارع (اضغط F9 أو انقر نقراً مزدوجاً).", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return false;
-                }
+                    return FailGridValidation(dgv_Details, i, "Col_Farmer_Name", $"السطر ({rowNum}): يرجى إدخال أو اختيار المزارع (اضغط F9 أو انقر نقراً مزدوجاً).", "تحقق من السطر");
                 if (itemId <= 0)
-                {
-                    MessageBox.Show($"السطر ({rowNum}): يرجى اختيار الصنف (اضغط F9 أو انقر نقراً مزدوجاً).", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return false;
-                }
+                    return FailGridValidation(dgv_Details, i, "Col_Item_Name", $"السطر ({rowNum}): يرجى إدخال أو اختيار الصنف (اضغط F9 أو انقر نقراً مزدوجاً).", "تحقق من السطر");
                 if (unitId <= 0)
-                {
-                    MessageBox.Show($"السطر ({rowNum}): يرجى اختيار وحدة الصنف (اضغط F9 أو انقر نقراً مزدوجاً).", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return false;
-                }
+                    return FailGridValidation(dgv_Details, i, "Col_Unit_Name", $"السطر ({rowNum}): يرجى إدخال أو اختيار وحدة الصنف (اضغط F9 أو انقر نقراً مزدوجاً).", "تحقق من السطر");
                 if (qty <= 0m)
-                {
-                    MessageBox.Show($"السطر ({rowNum}): يجب أن تكون الكمية أكبر من الصفر.", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return false;
-                }
+                    return FailGridValidation(dgv_Details, i, "Col_Quantity", $"السطر ({rowNum}): يجب أن تكون الكمية أكبر من الصفر.", "تحقق من السطر");
                 if (disc < 0m || disc > qty)
-                {
-                    MessageBox.Show($"السطر ({rowNum}): الخصم التقديري ({disc:N2}) يجب أن يكون بين 0 وكمية السطر ({qty:N2}).", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return false;
-                }
+                    return FailGridValidation(dgv_Details, i, "Col_Estimated_Discount", $"السطر ({rowNum}): الخصم التقديري ({disc:N2}) يجب أن يكون بين 0 وكمية السطر ({qty:N2}).", "تحقق من السطر");
                 if (price < 0m || estTotal < 0m)
-                {
-                    MessageBox.Show($"السطر ({rowNum}): السعر والإجمالي التقديري لا يمكن أن يكونا سالبين.", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return false;
-                }
+                    return FailGridValidation(dgv_Details, i, "Col_Estimated_Price", $"السطر ({rowNum}): السعر والإجمالي التقديري لا يمكن أن يكونا سالبين.", "تحقق من السطر");
                 if (qty - disc <= 0m && estTotal > 0m)
-                {
-                    MessageBox.Show($"السطر ({rowNum}): لا يمكن إدخال إجمالي تقديري بينما صافي الكمية يساوي صفراً.", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return false;
-                }
+                    return FailGridValidation(dgv_Details, i, "Col_Estimated_Total", $"السطر ({rowNum}): لا يمكن إدخال إجمالي تقديري بينما صافي الكمية يساوي صفراً.", "تحقق من السطر");
 
                 validLines++;
             }
 
             if (validLines == 0)
-            {
-                MessageBox.Show("لا يمكن حفظ حمولة فارغة؛ يرجى إدخال سطر واحد مكتمل على الأقل.", "منع الحفظ", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                dgv_Details.Focus();
-                return false;
-            }
+                return FailGridValidation(dgv_Details, 0, "Col_Farmer_Name", "لا يمكن حفظ حمولة فارغة؛ يرجى إدخال سطر واحد مكتمل على الأقل.", "منع الحفظ");
 
             return true;
         }

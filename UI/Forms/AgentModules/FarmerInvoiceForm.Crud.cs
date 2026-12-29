@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
@@ -210,11 +210,7 @@ namespace AlRowad_ERP.Forms
         protected override bool ValidateMasterData()
         {
             if (string.IsNullOrWhiteSpace(txt_Farmer_ID?.Text))
-            {
-                MessageBox.Show("يجب اختيار المزارع أولاً.", "منع الحفظ", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txt_Farmer_ID?.Focus();
-                return false;
-            }
+                return FailValidation(txt_Farmer_ID, "يجب إدخال أو اختيار المزارع أولاً (كتابة مباشرة أو F9).", "منع الحفظ");
 
             if (dtp_Invoice_Date != null && !ValidateFinancialPeriodBeforeSave(dtp_Invoice_Date.DateValue))
                 return false;
@@ -234,11 +230,10 @@ namespace AlRowad_ERP.Forms
 
             decimal officeDisc = ParseDecimal(txt_Office_Discount?.Text);
             decimal otherDisc = ParseDecimal(txt_Other_Discount?.Text);
-            if (officeDisc < 0m || otherDisc < 0m)
-            {
-                MessageBox.Show("قيم خدمات المكتب والخصم الآخر لا يمكن أن تكون سالبة.", "تحقق من الخصومات", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
-            }
+            if (officeDisc < 0m)
+                return FailValidation(txt_Office_Discount, "قيمة خدمات المكتب لا يمكن أن تكون سالبة.", "تحقق من الخصومات");
+            if (otherDisc < 0m)
+                return FailValidation(txt_Other_Discount, "قيمة الخصم الآخر لا يمكن أن تكون سالبة.", "تحقق من الخصومات");
 
             bool hasGrossCol = dgv_InvoiceDetails.Columns.Contains("Col_Line_Gross");
             int validLines = 0;
@@ -264,52 +259,28 @@ namespace AlRowad_ERP.Forms
 
                 int rowNum = i + 1;
                 if (itemId <= 0)
-                {
-                    MessageBox.Show($"السطر ({rowNum}): يرجى اختيار الصنف (اضغط F9 أو انقر نقراً مزدوجاً).", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return false;
-                }
+                    return FailGridValidation(dgv_InvoiceDetails, i, "Col_Item_ID", $"السطر ({rowNum}): يرجى إدخال أو اختيار الصنف (اضغط F9 أو انقر نقراً مزدوجاً).", "تحقق من السطر");
                 if (unitId <= 0)
-                {
-                    MessageBox.Show($"السطر ({rowNum}): يرجى اختيار الوحدة (اضغط F9 أو انقر نقراً مزدوجاً).", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return false;
-                }
+                    return FailGridValidation(dgv_InvoiceDetails, i, "Col_Unit_ID", $"السطر ({rowNum}): يرجى إدخال أو اختيار الوحدة (اضغط F9 أو انقر نقراً مزدوجاً).", "تحقق من السطر");
                 if (qty <= 0m)
-                {
-                    MessageBox.Show($"السطر ({rowNum}): يجب أن تكون الكمية أكبر من الصفر.", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return false;
-                }
+                    return FailGridValidation(dgv_InvoiceDetails, i, "Col_Quantity", $"السطر ({rowNum}): يجب أن تكون الكمية أكبر من الصفر.", "تحقق من السطر");
                 if (countDisc < 0m || countDisc > qty)
-                {
-                    MessageBox.Show($"السطر ({rowNum}): خصم العدد يجب أن يكون بين 0 والكمية ({qty:N2}).", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return false;
-                }
+                    return FailGridValidation(dgv_InvoiceDetails, i, "Col_Discount_Value", $"السطر ({rowNum}): خصم العدد يجب أن يكون بين 0 والكمية ({qty:N2}).", "تحقق من السطر");
 
                 decimal netQty = Math.Round(qty - countDisc, 2, MidpointRounding.AwayFromZero);
                 if (netQty <= 0m)
-                {
-                    MessageBox.Show($"السطر ({rowNum}): صافي الكمية بعد الخصم يجب أن يكون أكبر من الصفر.", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return false;
-                }
+                    return FailGridValidation(dgv_InvoiceDetails, i, "Col_Discount_Value", $"السطر ({rowNum}): صافي الكمية بعد الخصم يجب أن يكون أكبر من الصفر.", "تحقق من السطر");
 
                 decimal lineGross = storedGross > 0m
                     ? Math.Round(storedGross, 2, MidpointRounding.AwayFromZero)
                     : Math.Round(netQty * price, 2, MidpointRounding.AwayFromZero);
 
                 if (price <= 0m && lineGross <= 0m)
-                {
-                    MessageBox.Show($"السطر ({rowNum}): يجب إدخال السعر الفعلي أو الإجمالي أكبر من الصفر.", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return false;
-                }
+                    return FailGridValidation(dgv_InvoiceDetails, i, "Col_Actual_Price", $"السطر ({rowNum}): يجب إدخال السعر الفعلي أو الإجمالي أكبر من الصفر.", "تحقق من السطر");
                 if (agencyDisc < 0m || zakatAmt < 0m)
-                {
-                    MessageBox.Show($"السطر ({rowNum}): قيم الوكالة والزكاة لا يمكن أن تكون سالبة.", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return false;
-                }
+                    return FailGridValidation(dgv_InvoiceDetails, i, agencyDisc < 0m ? "Col_Agency_Discount" : "Col_Zakat_Amount", $"السطر ({rowNum}): قيم الوكالة والزكاة لا يمكن أن تكون سالبة.", "تحقق من السطر");
                 if (agencyDisc + zakatAmt > lineGross)
-                {
-                    MessageBox.Show($"السطر ({rowNum}): مجموع الوكالة والزكاة يتجاوز إجمالي السطر ({lineGross:N2}).", "تحقق من السطر", MessageBoxButtons.OK, MessageBoxIcon.Stop);
-                    return false;
-                }
+                    return FailGridValidation(dgv_InvoiceDetails, i, "Col_Agency_Discount", $"السطر ({rowNum}): مجموع الوكالة والزكاة يتجاوز إجمالي السطر ({lineGross:N2}).", "تحقق من السطر");
 
                 linesNetTotal += Math.Round(lineGross - agencyDisc - zakatAmt, 2, MidpointRounding.AwayFromZero);
                 validLines++;
