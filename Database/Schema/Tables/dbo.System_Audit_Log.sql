@@ -6,7 +6,7 @@ CREATE TABLE [dbo].[System_Audit_Log] (
     [Table_Name] [nvarchar](100) NOT NULL,
     [Record_ID] [nvarchar](100) NOT NULL,
     [Action_Type] [nvarchar](20) NOT NULL,
-    [User_ID] [int] NOT NULL,
+    [User_ID] [int] NULL,
     [Action_Timestamp] [datetime] NOT NULL CONSTRAINT [DF__System_Au__Actio__7E22B05D] DEFAULT (getdate()),
     [Old_Values] [nvarchar](MAX) NULL,
     [New_Values] [nvarchar](MAX) NULL,
