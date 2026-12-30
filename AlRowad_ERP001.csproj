@@ -187,27 +187,35 @@
     <Compile Include="Models\LookupItemDto.cs" />
     <Compile Include="UI\Forms\AgentModules\FarmerInvoiceForm.Crud.cs">
       <DependentUpon>FarmerInvoiceForm.cs</DependentUpon>
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="UI\Forms\AgentModules\FarmerInvoiceForm.SearchAndPrint.cs">
       <DependentUpon>FarmerInvoiceForm.cs</DependentUpon>
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="UI\Forms\Paymentvoucher.Crud.cs">
       <DependentUpon>Paymentvoucher.cs</DependentUpon>
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="UI\Forms\ReceiptVoucher.Crud.cs">
       <DependentUpon>ReceiptVoucher.cs</DependentUpon>
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="UI\Forms\AgentModules\ShipmentReceiptForm.Crud.cs">
       <DependentUpon>ShipmentReceiptForm.cs</DependentUpon>
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="UI\Forms\AgentModules\ShipmentReceiptForm.SearchAndPrint.cs">
       <DependentUpon>ShipmentReceiptForm.cs</DependentUpon>
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="UI\Forms\Accounts\Frm_OpeningBalances.Crud.cs">
       <DependentUpon>Frm_OpeningBalances.cs</DependentUpon>
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="UI\Forms\Items.Crud.cs">
       <DependentUpon>Items.cs</DependentUpon>
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="Models\UnitModel.cs" />
     <Compile Include="Reports\Data\ReportAccountRepository.cs" />
@@ -227,7 +235,6 @@
     <Compile Include="Services\MarketerLinePricingEngine.cs" />
     <Compile Include="Services\MarketerReportCoordinator.cs" />
     <Compile Include="Services\Reports\AccountStatementReportCoordinator.cs" />
-    
     <Compile Include="Services\Reports\ReportTemplateManagerService.cs" />
     <Compile Include="Services\UniversalSearchService.cs" />
     <Compile Include="UI\Controls\AlRowadAccountsGrid.cs">
@@ -297,9 +304,6 @@
     <Compile Include="UI\Reports\Frm_AccountStatementOptionsDialog.Designer.cs">
       <DependentUpon>Frm_AccountStatementOptionsDialog.cs</DependentUpon>
     </Compile>
-    
-    
-    
     <Compile Include="UI\Settings\Frm_CompanyInfo.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -409,6 +413,7 @@
     </Compile>
     <Compile Include="UI\Forms\AccountsForm.Crud.cs">
       <DependentUpon>AccountsForm.cs</DependentUpon>
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="UI\Forms\AccountsForm.Designer.cs">
       <DependentUpon>AccountsForm.cs</DependentUpon>

@@ -78,7 +78,7 @@
             // label4
             // 
             label4.AutoSize = true;
-            label4.Location = new System.Drawing.Point(341, 957);
+            label4.Location = new System.Drawing.Point(104, 848);
             label4.Name = "label4";
             label4.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             label4.Size = new System.Drawing.Size(107, 25);
@@ -88,7 +88,7 @@
             // label3
             // 
             label3.AutoSize = true;
-            label3.Location = new System.Drawing.Point(848, 913);
+            label3.Location = new System.Drawing.Point(611, 804);
             label3.Name = "label3";
             label3.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             label3.Size = new System.Drawing.Size(105, 25);
@@ -98,7 +98,7 @@
             // label2
             // 
             label2.AutoSize = true;
-            label2.Location = new System.Drawing.Point(848, 957);
+            label2.Location = new System.Drawing.Point(611, 848);
             label2.Name = "label2";
             label2.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             label2.Size = new System.Drawing.Size(105, 25);
@@ -108,7 +108,7 @@
             // label5
             // 
             label5.AutoSize = true;
-            label5.Location = new System.Drawing.Point(341, 913);
+            label5.Location = new System.Drawing.Point(104, 804);
             label5.Name = "label5";
             label5.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             label5.Size = new System.Drawing.Size(108, 25);
@@ -118,7 +118,7 @@
             // dtp_Receipt_Date
             // 
             this.dtp_Receipt_Date.DateValue = new System.DateTime(2026, 12, 9, 0, 0, 0, 0);
-            this.dtp_Receipt_Date.Location = new System.Drawing.Point(1098, 156);
+            this.dtp_Receipt_Date.Location = new System.Drawing.Point(499, 103);
             this.dtp_Receipt_Date.MaxLength = 10;
             this.dtp_Receipt_Date.Name = "dtp_Receipt_Date";
             this.dtp_Receipt_Date.Size = new System.Drawing.Size(184, 30);
@@ -128,16 +128,16 @@
             // 
             // txt_Shipment_ID
             // 
-            this.txt_Shipment_ID.Location = new System.Drawing.Point(189, 82);
+            this.txt_Shipment_ID.Location = new System.Drawing.Point(277, 103);
             this.txt_Shipment_ID.Name = "txt_Shipment_ID";
-            this.txt_Shipment_ID.Size = new System.Drawing.Size(99, 30);
+            this.txt_Shipment_ID.Size = new System.Drawing.Size(139, 30);
             this.txt_Shipment_ID.TabIndex = 2;
             this.txt_Shipment_ID.Visible = false;
             // 
             // رقم_المستند
             // 
             this.رقم_المستند.AutoSize = true;
-            this.رقم_المستند.Location = new System.Drawing.Point(98, 83);
+            this.رقم_المستند.Location = new System.Drawing.Point(188, 106);
             this.رقم_المستند.Name = "رقم_المستند";
             this.رقم_المستند.Size = new System.Drawing.Size(83, 25);
             this.رقم_المستند.TabIndex = 3;
@@ -146,7 +146,7 @@
             // Status_Code
             // 
             this.Status_Code.FormattingEnabled = true;
-            this.Status_Code.Location = new System.Drawing.Point(1359, 113);
+            this.Status_Code.Location = new System.Drawing.Point(1150, 98);
             this.Status_Code.Name = "Status_Code";
             this.Status_Code.Size = new System.Drawing.Size(160, 33);
             this.Status_Code.TabIndex = 4;
@@ -154,7 +154,7 @@
             // اسم_السائق
             // 
             this.اسم_السائق.AutoSize = true;
-            this.اسم_السائق.Location = new System.Drawing.Point(263, 120);
+            this.اسم_السائق.Location = new System.Drawing.Point(187, 149);
             this.اسم_السائق.Name = "اسم_السائق";
             this.اسم_السائق.Size = new System.Drawing.Size(80, 25);
             this.اسم_السائق.TabIndex = 5;
@@ -163,7 +163,7 @@
             // التاريخ
             // 
             this.التاريخ.AutoSize = true;
-            this.التاريخ.Location = new System.Drawing.Point(973, 159);
+            this.التاريخ.Location = new System.Drawing.Point(437, 107);
             this.التاريخ.Name = "التاريخ";
             this.التاريخ.Size = new System.Drawing.Size(56, 25);
             this.التاريخ.TabIndex = 6;
@@ -172,7 +172,7 @@
             // حالة_المستند
             // 
             this.حالة_المستند.AutoSize = true;
-            this.حالة_المستند.Location = new System.Drawing.Point(1262, 116);
+            this.حالة_المستند.Location = new System.Drawing.Point(1053, 101);
             this.حالة_المستند.Name = "حالة_المستند";
             this.حالة_المستند.Size = new System.Drawing.Size(89, 25);
             this.حالة_المستند.TabIndex = 7;
@@ -180,15 +180,15 @@
             // 
             // txt_Shipment_Code
             // 
-            this.txt_Shipment_Code.Location = new System.Drawing.Point(189, 83);
+            this.txt_Shipment_Code.Location = new System.Drawing.Point(277, 104);
             this.txt_Shipment_Code.Name = "txt_Shipment_Code";
-            this.txt_Shipment_Code.Size = new System.Drawing.Size(99, 30);
+            this.txt_Shipment_Code.Size = new System.Drawing.Size(139, 30);
             this.txt_Shipment_Code.TabIndex = 8;
             // 
             // رقم_لوحة_المركبة
             // 
             this.رقم_لوحة_المركبة.AutoSize = true;
-            this.رقم_لوحة_المركبة.Location = new System.Drawing.Point(973, 117);
+            this.رقم_لوحة_المركبة.Location = new System.Drawing.Point(709, 107);
             this.رقم_لوحة_المركبة.Name = "رقم_لوحة_المركبة";
             this.رقم_لوحة_المركبة.Size = new System.Drawing.Size(122, 25);
             this.رقم_لوحة_المركبة.TabIndex = 10;
@@ -196,22 +196,22 @@
             // 
             // txt_Vehicle_Number
             // 
-            this.txt_Vehicle_Number.Location = new System.Drawing.Point(1098, 114);
+            this.txt_Vehicle_Number.Location = new System.Drawing.Point(834, 104);
             this.txt_Vehicle_Number.Name = "txt_Vehicle_Number";
-            this.txt_Vehicle_Number.Size = new System.Drawing.Size(132, 30);
+            this.txt_Vehicle_Number.Size = new System.Drawing.Size(203, 30);
             this.txt_Vehicle_Number.TabIndex = 9;
             // 
             // txt_Notes
             // 
-            this.txt_Notes.Location = new System.Drawing.Point(351, 156);
+            this.txt_Notes.Location = new System.Drawing.Point(915, 146);
             this.txt_Notes.Name = "txt_Notes";
-            this.txt_Notes.Size = new System.Drawing.Size(592, 30);
+            this.txt_Notes.Size = new System.Drawing.Size(331, 30);
             this.txt_Notes.TabIndex = 12;
             // 
             // ملاحظات
             // 
             this.ملاحظات.AutoSize = true;
-            this.ملاحظات.Location = new System.Drawing.Point(138, 160);
+            this.ملاحظات.Location = new System.Drawing.Point(783, 149);
             this.ملاحظات.Name = "ملاحظات";
             this.ملاحظات.Size = new System.Drawing.Size(126, 25);
             this.ملاحظات.TabIndex = 11;
@@ -219,51 +219,51 @@
             // 
             // txt_UpdatedAt
             // 
-            this.txt_UpdatedAt.Location = new System.Drawing.Point(485, 954);
+            this.txt_UpdatedAt.Location = new System.Drawing.Point(248, 845);
             this.txt_UpdatedAt.Name = "txt_UpdatedAt";
             this.txt_UpdatedAt.Size = new System.Drawing.Size(336, 30);
             this.txt_UpdatedAt.TabIndex = 74;
             // 
             // txt_UpdatedBy
             // 
-            this.txt_UpdatedBy.Location = new System.Drawing.Point(963, 954);
+            this.txt_UpdatedBy.Location = new System.Drawing.Point(726, 845);
             this.txt_UpdatedBy.Name = "txt_UpdatedBy";
             this.txt_UpdatedBy.Size = new System.Drawing.Size(336, 30);
             this.txt_UpdatedBy.TabIndex = 73;
             // 
             // txt_CreatedBy
             // 
-            this.txt_CreatedBy.Location = new System.Drawing.Point(963, 910);
+            this.txt_CreatedBy.Location = new System.Drawing.Point(726, 801);
             this.txt_CreatedBy.Name = "txt_CreatedBy";
             this.txt_CreatedBy.Size = new System.Drawing.Size(336, 30);
             this.txt_CreatedBy.TabIndex = 72;
             // 
             // txt_CreatedAt
             // 
-            this.txt_CreatedAt.Location = new System.Drawing.Point(485, 910);
+            this.txt_CreatedAt.Location = new System.Drawing.Point(248, 801);
             this.txt_CreatedAt.Name = "txt_CreatedAt";
             this.txt_CreatedAt.Size = new System.Drawing.Size(336, 30);
             this.txt_CreatedAt.TabIndex = 71;
             // 
             // txt_Driver_Name
             // 
-            this.txt_Driver_Name.Location = new System.Drawing.Point(351, 117);
+            this.txt_Driver_Name.Location = new System.Drawing.Point(274, 146);
             this.txt_Driver_Name.Name = "txt_Driver_Name";
-            this.txt_Driver_Name.Size = new System.Drawing.Size(403, 30);
+            this.txt_Driver_Name.Size = new System.Drawing.Size(337, 30);
             this.txt_Driver_Name.TabIndex = 79;
             // 
             // txt_Driver_Phone
             // 
-            this.txt_Driver_Phone.Location = new System.Drawing.Point(762, 116);
+            this.txt_Driver_Phone.Location = new System.Drawing.Point(616, 146);
             this.txt_Driver_Phone.Name = "txt_Driver_Phone";
-            this.txt_Driver_Phone.Size = new System.Drawing.Size(181, 30);
+            this.txt_Driver_Phone.Size = new System.Drawing.Size(150, 30);
             this.txt_Driver_Phone.TabIndex = 80;
             // 
             // Total_Actual_Value
             // 
             this.Total_Actual_Value.BackColor = System.Drawing.Color.LightYellow;
             this.Total_Actual_Value.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold);
-            this.Total_Actual_Value.Location = new System.Drawing.Point(1328, 196);
+            this.Total_Actual_Value.Location = new System.Drawing.Point(1235, 741);
             this.Total_Actual_Value.Name = "Total_Actual_Value";
             this.Total_Actual_Value.ReadOnly = true;
             this.Total_Actual_Value.Size = new System.Drawing.Size(253, 35);
@@ -311,11 +311,11 @@
             this.Col_Net_Amount,
             this.Col_Notes});
             this.dgv_Details.EnableHeadersVisualStyles = false;
-            this.dgv_Details.Location = new System.Drawing.Point(65, 234);
+            this.dgv_Details.Location = new System.Drawing.Point(65, 192);
             this.dgv_Details.Name = "dgv_Details";
             this.dgv_Details.RowHeadersVisible = false;
             this.dgv_Details.RowHeadersWidth = 62;
-            this.dgv_Details.Size = new System.Drawing.Size(1536, 602);
+            this.dgv_Details.Size = new System.Drawing.Size(1536, 532);
             this.dgv_Details.TabIndex = 83;
             // 
             // Col_Serial
@@ -412,11 +412,11 @@
             // 
             // Col_Actual_Total
             // 
-            dataGridViewCellStyle9.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle9.BackColor = System.Drawing.Color.FromArgb(240, 249, 255);
-            dataGridViewCellStyle9.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Bold);
-            dataGridViewCellStyle9.Format = "N2";
-            this.Col_Actual_Total.DefaultCellStyle = dataGridViewCellStyle9;
+            dataGridViewCellStyle6.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle6.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(240)))), ((int)(((byte)(249)))), ((int)(((byte)(255)))));
+            dataGridViewCellStyle6.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Bold);
+            dataGridViewCellStyle6.Format = "N2";
+            this.Col_Actual_Total.DefaultCellStyle = dataGridViewCellStyle6;
             this.Col_Actual_Total.HeaderText = "الإجمالي [فعلي]";
             this.Col_Actual_Total.MinimumWidth = 8;
             this.Col_Actual_Total.Name = "Col_Actual_Total";
@@ -424,9 +424,9 @@
             // 
             // Col_Agency_Discount
             // 
-            dataGridViewCellStyle6.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle6.Format = "N2";
-            this.Col_Agency_Discount.DefaultCellStyle = dataGridViewCellStyle6;
+            dataGridViewCellStyle7.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle7.Format = "N2";
+            this.Col_Agency_Discount.DefaultCellStyle = dataGridViewCellStyle7;
             this.Col_Agency_Discount.HeaderText = "الوكالة";
             this.Col_Agency_Discount.MinimumWidth = 8;
             this.Col_Agency_Discount.Name = "Col_Agency_Discount";
@@ -434,9 +434,9 @@
             // 
             // Col_Zakat_Amount
             // 
-            dataGridViewCellStyle7.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle7.Format = "N2";
-            this.Col_Zakat_Amount.DefaultCellStyle = dataGridViewCellStyle7;
+            dataGridViewCellStyle8.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle8.Format = "N2";
+            this.Col_Zakat_Amount.DefaultCellStyle = dataGridViewCellStyle8;
             this.Col_Zakat_Amount.HeaderText = "الزكاة";
             this.Col_Zakat_Amount.MinimumWidth = 8;
             this.Col_Zakat_Amount.Name = "Col_Zakat_Amount";
@@ -444,11 +444,11 @@
             // 
             // Col_Net_Amount
             // 
-            dataGridViewCellStyle8.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle8.BackColor = System.Drawing.Color.LightYellow;
-            dataGridViewCellStyle8.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Bold);
-            dataGridViewCellStyle8.Format = "N2";
-            this.Col_Net_Amount.DefaultCellStyle = dataGridViewCellStyle8;
+            dataGridViewCellStyle9.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle9.BackColor = System.Drawing.Color.LightYellow;
+            dataGridViewCellStyle9.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Bold);
+            dataGridViewCellStyle9.Format = "N2";
+            this.Col_Net_Amount.DefaultCellStyle = dataGridViewCellStyle9;
             this.Col_Net_Amount.HeaderText = "الصافي";
             this.Col_Net_Amount.MinimumWidth = 8;
             this.Col_Net_Amount.Name = "Col_Net_Amount";
@@ -465,7 +465,7 @@
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1613, 1050);
+            this.ClientSize = new System.Drawing.Size(1613, 882);
             this.Controls.Add(this.AlRowadToolBar);
             this.Controls.Add(this.dgv_Details);
             this.Controls.Add(this.Total_Actual_Value);
@@ -496,6 +496,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.dgv_Details)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
+
         }
 
         #endregion
