@@ -90,6 +90,14 @@ namespace AlRowad_ERP.Core.Security
                 }
             }
 
+            discovered.Add(new DiscoveredScreenDto
+            {
+                PermissionCode = Core.Constants.SystemConstants.Permissions.AuctionEditAfterPartialBilling,
+                ModuleName = "إدارة الوكيل الوسيط",
+                DisplayName = "السماح بتعديل فاتورة الحراج بعد الإنزال منها (الأسطر غير المنزّلة فقط)",
+                SortOrder = 31
+            });
+
             return discovered
                 .GroupBy(s => s.PermissionCode, StringComparer.OrdinalIgnoreCase)
                 .Select(g => g.First())

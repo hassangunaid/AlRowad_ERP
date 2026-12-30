@@ -221,5 +221,10 @@ namespace AlRowad_ERP.Core.Constants
             public const int SalesRevenue = 4101;
             public const string GeneralLedger = "GL";
         }
+
+        public static class Permissions
+        {
+            public const string AuctionEditAfterPartialBilling = "AuctionReceipt_EditAfterBilling";
+        }
     }
 }

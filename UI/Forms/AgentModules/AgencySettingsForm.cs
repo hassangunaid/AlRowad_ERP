@@ -359,6 +359,15 @@ namespace AlRowad_ERP.Forms
             if (txt_UpdatedBy != null) txt_UpdatedBy.ReadOnly = true;
             if (txt_UpdatedAt != null) txt_UpdatedAt.ReadOnly = true;
 
+            foreach (var idTxt in GetAllLinkedAccountIdTextBoxes())
+            {
+                if (idTxt != null)
+                {
+                    idTxt.Enabled = true;
+                    idTxt.TabStop = !isReadOnly;
+                }
+            }
+
             // إعادة تثبيت التجميد الانتقائي للحسابات ذات الحركات في وضع التعديل
             if (!isReadOnly && CurrentMode == FormMode.Edit && _frozenAccountFields.Count > 0)
             {
@@ -367,6 +376,8 @@ namespace AlRowad_ERP.Forms
                     if (frozenTxt != null)
                     {
                         frozenTxt.ReadOnly = true;
+                        frozenTxt.Enabled = false;
+                        frozenTxt.TabStop = false;
                         frozenTxt.BackColor = SystemColors.Control;
                     }
                 }
@@ -752,17 +763,6 @@ namespace AlRowad_ERP.Forms
                 }
 
                 ChangeFormMode(FormMode.Edit);
-
-                if (_hasFinancialMovements)
-                {
-                    MessageBox.Show(
-                        _frozenAccountFields.Count > 0
-                            ? $"تم تجميد ({_frozenAccountFields.Count}) حساب ربط لوجود حركات مالية سابقة عليها؛ الحسابات غير المستخدمة وبقية السياسات متاحة للتعديل."
-                            : "توجد حركات وكالة مسجلة، وجميع حسابات الربط الحالية خالية من قيود مباشرة أو متاحة للتعديل وفق الضوابط الرقابية.",
-                        "النظام الرقابي",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information);
-                }
 
                 txt_Agency_Name?.Focus();
             }

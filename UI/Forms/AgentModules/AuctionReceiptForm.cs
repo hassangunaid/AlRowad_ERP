@@ -63,6 +63,7 @@ namespace AlRowad_ERP.Forms
             txtFarmerName.DoubleClick += (s, e) => OpenHeaderFarmerSearch(txtFarmerName.Text.Trim());
 
             dgvLines.CellValueChanged += DgvLines_CellValueChanged;
+            dgvLines.CellBeginEdit += DgvLines_CellBeginEdit;
             dgvLines.CellEndEdit += DgvLines_CellEndEdit;
             dgvLines.CellDoubleClick += DgvLines_CellDoubleClick;
             dgvLines.OnF9Pressed += DgvLines_OnF9Pressed;
@@ -158,10 +159,12 @@ namespace AlRowad_ERP.Forms
             txtNetPayable.BackColor = Color.FromArgb(236, 253, 245);
 
             bool editing = CurrentMode == FormMode.New || CurrentMode == FormMode.Edit;
-            txtFarmerId.ReadOnly = !editing;
-            txtFarmerName.ReadOnly = !editing;
+            bool lockHeaderForPartialBilling = editing && _currentHasBilledLines;
+            txtFarmerId.ReadOnly = !editing || lockHeaderForPartialBilling;
+            txtFarmerName.ReadOnly = !editing || lockHeaderForPartialBilling;
+            dtpReceiptDate.Enabled = editing && !lockHeaderForPartialBilling;
             chkShowAllCustomers.Enabled = true;
-            cmbSettlementMode.Enabled = editing && _hasSettlementColumns;
+            cmbSettlementMode.Enabled = editing && _hasSettlementColumns && !lockHeaderForPartialBilling;
 
             dgvLines.Enabled = true;
             dgvLines.ReadOnly = !editing;
@@ -527,9 +530,14 @@ namespace AlRowad_ERP.Forms
                 MessageBox.Show("لا يمكن تعديل فاتورة حراج بعد تسويتها للمزارع. قم بإلغاء التسوية أولاً من شاشة تسوية المزارعين.", "حظر رقابي", MessageBoxButtons.OK, MessageBoxIcon.Stop);
                 return;
             }
-            if (_currentHasBilledLines)
+            if (_currentHasBilledLines &&
+                !UserSession.HasPermission(SystemConstants.Permissions.AuctionEditAfterPartialBilling, PermissionAction.Edit))
             {
-                MessageBox.Show("لا يمكن تعديل فاتورة حراج تحتوي سطوراً تم تجميعها في فاتورة مشتري.", "حظر رقابي", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                MessageBox.Show(
+                    "لا يمكن تعديل فاتورة حراج تحتوي سطوراً تم تجميعها في فاتورة مشتري.\nتتطلب هذه العملية صلاحية «السماح بتعديل فاتورة الحراج بعد الإنزال منها (الأسطر غير المنزّلة فقط)».",
+                    "حظر رقابي",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Stop);
                 return;
             }
             base.OnEdit();
@@ -602,7 +610,14 @@ namespace AlRowad_ERP.Forms
                     row.Cells[colRowStatus.Index].Value = line.IsBilledToBuyer
                         ? "مجمّع لمشتري"
                         : (line.IsSettledToFarmer ? "مسوّى للمزارع" : "مفتوح");
-                    row.Tag = line.IsBilledToBuyer || line.IsSettledToFarmer;
+                    bool rowLocked = line.IsBilledToBuyer || line.IsSettledToFarmer;
+                    row.Tag = rowLocked;
+                    if (rowLocked)
+                    {
+                        row.ReadOnly = true;
+                        row.DefaultCellStyle.BackColor = Color.FromArgb(243, 244, 246);
+                        row.DefaultCellStyle.ForeColor = Color.FromArgb(107, 114, 128);
+                    }
                 }
                 _isRecalculating = false;
 
@@ -625,7 +640,7 @@ namespace AlRowad_ERP.Forms
 
         private void DgvLines_DefaultValuesNeeded(object sender, DataGridViewRowEventArgs e)
         {
-            e.Row.Cells[colQuantity.Index].Value = 1m;
+            e.Row.Cells[colQuantity.Index].Value = 0m;
             e.Row.Cells[colUnitPrice.Index].Value = 0m;
             e.Row.Cells[colTotalAmount.Index].Value = 0m;
             e.Row.Cells[colCommissionAmount.Index].Value = 0m;
@@ -633,6 +648,14 @@ namespace AlRowad_ERP.Forms
             e.Row.Cells[colNetToFarmer.Index].Value = 0m;
             e.Row.Cells[colRowStatus.Index].Value = "جديد";
             e.Row.Tag = false;
+        }
+
+        private void DgvLines_CellBeginEdit(object sender, DataGridViewCellCancelEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.RowIndex >= dgvLines.Rows.Count) return;
+            var row = dgvLines.Rows[e.RowIndex];
+            if (row.Tag is bool isLocked && isLocked)
+                e.Cancel = true;
         }
 
         private void DgvLines_UserDeletingRow(object sender, DataGridViewRowCancelEventArgs e)
@@ -760,29 +783,43 @@ namespace AlRowad_ERP.Forms
                 return FailValidation(txtFarmerId, "يرجى إدخال أو اختيار المزارع (الرعوي) عبر الكتابة المباشرة أو (F9).");
 
             int validLines = 0;
+            int lockedLines = 0;
             for (int i = 0; i < dgvLines.Rows.Count; i++)
             {
                 var row = dgvLines.Rows[i];
                 if (row.IsNewRow) continue;
+                if (row.Tag is bool isLocked && isLocked)
+                {
+                    lockedLines++;
+                    continue;
+                }
 
                 int.TryParse(row.Cells[Col_Item_ID.Index].Value?.ToString(), out int itemId);
+                string itemName = row.Cells[Col_Item_Name.Index].Value?.ToString()?.Trim() ?? string.Empty;
                 int.TryParse(row.Cells[Col_Unit_ID.Index].Value?.ToString(), out int unitId);
+                string unitName = row.Cells[Col_Unit_Name.Index].Value?.ToString()?.Trim() ?? string.Empty;
                 string buyerId = row.Cells[Col_Buyer_ID.Index].Value?.ToString()?.Trim() ?? string.Empty;
+                string buyerName = row.Cells[Col_Buyer_Name.Index].Value?.ToString()?.Trim() ?? string.Empty;
                 decimal qty = ParseDec(row.Cells[colQuantity.Index].Value);
                 decimal price = ParseDec(row.Cells[colUnitPrice.Index].Value);
 
-                if (itemId <= 0 && string.IsNullOrWhiteSpace(buyerId) && price == 0m) continue;
+                bool isCompletelyBlank = itemId <= 0 && string.IsNullOrWhiteSpace(itemName)
+                    && unitId <= 0 && string.IsNullOrWhiteSpace(unitName)
+                    && string.IsNullOrWhiteSpace(buyerId) && string.IsNullOrWhiteSpace(buyerName)
+                    && qty <= 0m && price <= 0m;
+                if (isCompletelyBlank) continue;
 
                 int rowNum = i + 1;
-                if (itemId <= 0) return FailGridValidation(dgvLines, i, "Col_Item_Name", $"السطر ({rowNum}): يرجى إدخال أو اختيار الصنف (F9).");
-                if (unitId <= 0) return FailGridValidation(dgvLines, i, "Col_Unit_Name", $"السطر ({rowNum}): يرجى إدخال أو اختيار الوحدة (F9).");
-                if (string.IsNullOrWhiteSpace(buyerId)) return FailGridValidation(dgvLines, i, "Col_Buyer_Name", $"السطر ({rowNum}): يرجى إدخال أو اختيار المشتري (F9).");
-                if (qty <= 0m) return FailGridValidation(dgvLines, i, "colQuantity", $"السطر ({rowNum}): الكمية يجب أن تكون أكبر من الصفر.");
-                if (price <= 0m) return FailGridValidation(dgvLines, i, "colUnitPrice", $"السطر ({rowNum}): سعر الوحدة يجب أن يكون أكبر من الصفر.");
+                string itemLabel = !string.IsNullOrWhiteSpace(itemName) ? $" (الصنف: {itemName})" : string.Empty;
+                if (itemId <= 0) return FailGridValidation(dgvLines, i, "Col_Item_Name", $"السطر ({rowNum}){itemLabel}: يرجى إدخال أو اختيار الصنف (F9).");
+                if (unitId <= 0) return FailGridValidation(dgvLines, i, "Col_Unit_Name", $"السطر ({rowNum}){itemLabel}: يرجى إدخال أو اختيار الوحدة (F9).");
+                if (string.IsNullOrWhiteSpace(buyerId)) return FailGridValidation(dgvLines, i, "Col_Buyer_Name", $"السطر ({rowNum}){itemLabel}: يرجى إدخال أو اختيار المشتري (F9).");
+                if (qty <= 0m) return FailGridValidation(dgvLines, i, "colQuantity", $"السطر ({rowNum}){itemLabel}: الكمية غير مدخلة أو تساوي صفراً.");
+                if (price <= 0m) return FailGridValidation(dgvLines, i, "colUnitPrice", $"السطر ({rowNum}){itemLabel}: سعر الوحدة غير مدخل أو يساوي صفراً.");
                 validLines++;
             }
 
-            if (validLines == 0)
+            if (validLines + lockedLines == 0)
             {
                 MessageBox.Show("يرجى إدخال سطر بيع واحد على الأقل في الجدول.", "بيانات ناقصة", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 RefocusGridCellAsync(dgvLines, 0, "Col_Item_Name");
@@ -798,6 +835,8 @@ namespace AlRowad_ERP.Forms
             foreach (DataGridViewRow row in dgvLines.Rows)
             {
                 if (row.IsNewRow) continue;
+                if (row.Tag is bool isLocked && isLocked) continue;
+
                 int.TryParse(row.Cells[Col_Item_ID.Index].Value?.ToString(), out int itemId);
                 string buyerId = row.Cells[Col_Buyer_ID.Index].Value?.ToString()?.Trim() ?? string.Empty;
                 if (itemId <= 0 && string.IsNullOrWhiteSpace(buyerId)) continue;
@@ -830,7 +869,8 @@ namespace AlRowad_ERP.Forms
             };
 
             bool isNew = CurrentMode == FormMode.New || _currentReceiptId <= 0;
-            var result = await _repo.SaveReceiptTransactionAsync(model, isNew, transaction);
+            bool allowPartialEdit = UserSession.HasPermission(SystemConstants.Permissions.AuctionEditAfterPartialBilling, PermissionAction.Edit);
+            var result = await _repo.SaveReceiptTransactionAsync(model, isNew, transaction, allowPartialEdit);
             _currentReceiptId = result.ReceiptId;
             txtReceiptCode.Text = result.ReceiptCode;
             return true;

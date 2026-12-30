@@ -251,7 +251,8 @@ namespace AlRowad_ERP.Data
         public async Task<(int ReceiptId, string ReceiptCode)> SaveReceiptTransactionAsync(
             AuctionReceiptSaveModel model,
             bool isNew,
-            SqlTransaction trans)
+            SqlTransaction trans,
+            bool allowEditWithBilledLines = false)
         {
             if (model == null) throw new ArgumentNullException(nameof(model));
             if (trans == null || trans.Connection == null) throw new ArgumentNullException(nameof(trans));
@@ -259,7 +260,9 @@ namespace AlRowad_ERP.Data
             string farmerId = model.FarmerId?.Trim() ?? string.Empty;
             if (string.IsNullOrWhiteSpace(farmerId))
                 throw new InvalidOperationException("يجب اختيار المزارع (الرعوي) أولاً.");
-            if (model.Lines == null || model.Lines.Count == 0)
+            if (model.Lines == null)
+                model.Lines = new List<AuctionSaleLineDto>();
+            if (isNew && model.Lines.Count == 0)
                 throw new InvalidOperationException("يجب إدخال سطر بيع واحد على الأقل في فاتورة الحراج.");
 
             string mode = string.Equals(model.SettlementMode, AuctionSettlementModes.Separate, StringComparison.OrdinalIgnoreCase)
@@ -371,17 +374,39 @@ namespace AlRowad_ERP.Data
                 if (Convert.ToBoolean(dtCur.Rows[0]["Is_Settled"]))
                     throw new InvalidOperationException("لا يمكن تعديل فاتورة حراج بعد تسويتها للمزارع. قم بإلغاء التسوية أولاً.");
 
-                object billedCnt = await DatabaseHelper.ExecuteScalarAsync($@"
-                    SELECT COUNT(1) FROM {SystemConstants.Tables.Auction_Sales_Details}
-                    WHERE Receipt_ID = @Id AND ISNULL(Is_Billed_To_Buyer, 0) = 1;",
+                DataTable dtLocked = await DatabaseHelper.GetTableAsync($@"
+                    SELECT COUNT(1) AS Locked_Count,
+                           SUM(CASE WHEN ISNULL(Is_Billed_To_Buyer, 0) = 1 THEN 1 ELSE 0 END) AS Billed_Count,
+                           ISNULL(SUM(Total_Amount), 0) AS Locked_Gross,
+                           ISNULL(SUM(Commission_Amount), 0) AS Locked_Comm,
+                           ISNULL(SUM(Handling_Fee), 0) AS Locked_Handling,
+                           ISNULL(SUM(Net_To_Farmer), 0) AS Locked_Net
+                    FROM {SystemConstants.Tables.Auction_Sales_Details}
+                    WHERE Receipt_ID = @Id
+                      AND (ISNULL(Is_Billed_To_Buyer, 0) = 1 OR ISNULL(Is_Settled_To_Farmer, 0) = 1);",
                     new[] { new SqlParameter("@Id", SqlDbType.Int) { Value = receiptId } }, trans);
-                if (billedCnt != null && Convert.ToInt32(billedCnt) > 0)
+
+                int lockedCount = (dtLocked != null && dtLocked.Rows.Count > 0) ? Convert.ToInt32(dtLocked.Rows[0]["Locked_Count"]) : 0;
+                int billedCount = (dtLocked != null && dtLocked.Rows.Count > 0) ? Convert.ToInt32(dtLocked.Rows[0]["Billed_Count"]) : 0;
+
+                if (billedCount > 0 && !allowEditWithBilledLines)
                     throw new InvalidOperationException("لا يمكن تعديل فاتورة حراج تحتوي سطوراً تم تجميعها في فاتورة مشتري بالفعل.");
+
+                if (lockedCount + model.Lines.Count == 0)
+                    throw new InvalidOperationException("يجب إدخال سطر بيع واحد على الأقل في فاتورة الحراج.");
+
+                if (lockedCount > 0)
+                {
+                    totalGross = Math.Round(totalGross + ToDec(dtLocked.Rows[0]["Locked_Gross"]), 2, MidpointRounding.AwayFromZero);
+                    totalComm = Math.Round(totalComm + ToDec(dtLocked.Rows[0]["Locked_Comm"]), 2, MidpointRounding.AwayFromZero);
+                    totalHandling = Math.Round(totalHandling + ToDec(dtLocked.Rows[0]["Locked_Handling"]), 2, MidpointRounding.AwayFromZero);
+                    netFarmer = Math.Round(netFarmer + ToDec(dtLocked.Rows[0]["Locked_Net"]), 2, MidpointRounding.AwayFromZero);
+                }
 
                 oldSnapshot = $"Code={ToStr(dtCur.Rows[0]["Receipt_Code"])}; Gross={ToDec(dtCur.Rows[0]["Total_Gross_Amount"]):N2}; Net={ToDec(dtCur.Rows[0]["Net_Payable_To_Farmer"]):N2}";
                 cleanCode = string.IsNullOrWhiteSpace(cleanCode) ? ToStr(dtCur.Rows[0]["Receipt_Code"]) : cleanCode;
 
-                string modeSet = hasCols ? ", Settlement_Mode = @Mode" : string.Empty;
+                string modeSet = (hasCols && lockedCount == 0) ? ", Settlement_Mode = @Mode" : string.Empty;
                 var updParams = new List<SqlParameter>
                 {
                     new SqlParameter("@Id", SqlDbType.Int) { Value = receiptId },
@@ -396,7 +421,7 @@ namespace AlRowad_ERP.Data
                     new SqlParameter("@Notes", SqlDbType.NVarChar, 300) { Value = ToDbStr(cleanNotes) },
                     new SqlParameter("@UserId", SqlDbType.Int) { Value = model.UserId > 0 ? (object)model.UserId : DBNull.Value }
                 };
-                if (hasCols) updParams.Add(new SqlParameter("@Mode", SqlDbType.NVarChar, 20) { Value = mode });
+                if (hasCols && lockedCount == 0) updParams.Add(new SqlParameter("@Mode", SqlDbType.NVarChar, 20) { Value = mode });
 
                 await DatabaseHelper.ExecuteNonQueryAsync($@"
                     UPDATE {SystemConstants.Tables.Auction_Receipt_Headers}
@@ -405,8 +430,11 @@ namespace AlRowad_ERP.Data
                         Net_Payable_To_Farmer = @Net, Notes = @Notes, Updated_By = @UserId, Updated_At = GETDATE(){modeSet}
                     WHERE Receipt_ID = @Id;", updParams.ToArray(), trans);
 
-                await DatabaseHelper.ExecuteNonQueryAsync(
-                    $"DELETE FROM {SystemConstants.Tables.Auction_Sales_Details} WHERE Receipt_ID = @Id;",
+                await DatabaseHelper.ExecuteNonQueryAsync($@"
+                    DELETE FROM {SystemConstants.Tables.Auction_Sales_Details}
+                    WHERE Receipt_ID = @Id
+                      AND ISNULL(Is_Billed_To_Buyer, 0) = 0
+                      AND ISNULL(Is_Settled_To_Farmer, 0) = 0;",
                     new[] { new SqlParameter("@Id", SqlDbType.Int) { Value = receiptId } }, trans);
             }
 
