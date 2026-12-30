@@ -295,7 +295,7 @@ namespace AlRowad_ERP.Forms
 
             lblJournalInfo.Text = "القيد المحاسبي: يُنشأ مسوّدة (Is_Posted = 0) عند الحفظ";
             lblJournalInfo.ForeColor = Color.FromArgb(30, 58, 95);
-            lblModeWarning.Text = "ملاحظة: لا يُسمح بخلط سطور مجمّعة ومنفصلة.";
+            lblModeWarning.Text = "اضغط «تحميل السطور غير المفوترة» لتجميع الحراجات حسب التاريخ أو المشتري أو الصنف.";
             lblModeWarning.ForeColor = Color.FromArgb(71, 85, 105);
 
             try
@@ -352,29 +352,39 @@ namespace AlRowad_ERP.Forms
             }
         }
 
-        private async Task LoadUnbilledLinesAsync()
+        private Task LoadUnbilledLinesAsync()
         {
-            if (string.IsNullOrWhiteSpace(_lastVerifiedBuyerId))
-            {
-                FailValidation(txtBuyerId, "يرجى إدخال أو اختيار المشتري أولاً (F9) ثم تحميل السطور.");
-                return;
-            }
-
             try
             {
-                var available = await _invoiceRepo.GetAvailableSaleLinesAsync(_lastVerifiedBuyerId, !chkShowAllCustomers.Checked);
-                _gridLines = available;
-                RenderGridLines();
-                RecalculateSelectedTotals(overrideBuyerFee: false);
+                var existingIds = _gridLines.Select(g => g.DetailId).ToList();
+                using (var picker = new AuctionUnbilledLinesPickerForm(_lastVerifiedBuyerId, chkShowAllCustomers.Checked, existingIds))
+                {
+                    if (picker.ShowDialog(this) != DialogResult.OK || picker.SelectedLines == null || picker.SelectedLines.Count == 0)
+                        return Task.CompletedTask;
 
-                if (available.Count == 0)
-                    MessageBox.Show("لا توجد سطور حراج غير مفوترة لهذا المشتري حالياً.", "لا توجد نتائج", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    if (string.IsNullOrWhiteSpace(_lastVerifiedBuyerId) && !string.IsNullOrWhiteSpace(picker.SelectedBuyerId))
+                        SetVerifiedBuyer(picker.SelectedBuyerId, picker.SelectedBuyerName);
+
+                    var existingSet = new HashSet<int>(existingIds);
+                    foreach (var line in picker.SelectedLines)
+                    {
+                        if (!existingSet.Contains(line.DetailId))
+                        {
+                            line.IsSelected = true;
+                            _gridLines.Add(line);
+                        }
+                    }
+
+                    RenderGridLines();
+                    RecalculateSelectedTotals(overrideBuyerFee: false);
+                }
             }
             catch (Exception ex)
             {
                 GlobalExceptionHandler.LogError(ex, "AuctionSalesDetails.LoadUnbilledLinesAsync");
                 MessageBox.Show(ErrorCatalog.FormatUserMessage(ErrorCatalog.Resolve(ex)), "خطأ تحميل", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+            return Task.CompletedTask;
         }
 
         private async Task AppendAvailableLinesForCurrentBuyerAsync()
