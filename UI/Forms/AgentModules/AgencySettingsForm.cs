@@ -253,6 +253,7 @@ namespace AlRowad_ERP.Forms
                 txt_AccFarmerID,
                 txt_AccBuyerID,
                 txt_AccOfficeID,
+                txt_AccAuctionClearingID,
                 txt_Acc_Marketer_Trading_ID,
                 txt_Acc_Marketer_Agency_Discount_ID,
                 txt_Acc_Marketer_Office_Discount_ID,
@@ -271,6 +272,7 @@ namespace AlRowad_ERP.Forms
                 txt_AccFarmerName,
                 txt_AccBuyerName,
                 txt_AccOfficeName,
+                txt_AccAuctionClearingName,
                 txt_Acc_Marketer_Trading_Name,
                 txt_Acc_Marketer_Agency_Discount_Name,
                 txt_Acc_Marketer_Office_Discount_Name,
@@ -288,6 +290,7 @@ namespace AlRowad_ERP.Forms
             if (txtId == txt_AccFarmerID) return txt_AccFarmerName;
             if (txtId == txt_AccBuyerID) return txt_AccBuyerName;
             if (txtId == txt_AccOfficeID) return txt_AccOfficeName;
+            if (txtId == txt_AccAuctionClearingID) return txt_AccAuctionClearingName;
             if (txtId == txt_Acc_Marketer_Trading_ID) return txt_Acc_Marketer_Trading_Name;
             if (txtId == txt_Acc_Marketer_Agency_Discount_ID) return txt_Acc_Marketer_Agency_Discount_Name;
             if (txtId == txt_Acc_Marketer_Office_Discount_ID) return txt_Acc_Marketer_Office_Discount_Name;
@@ -444,6 +447,9 @@ namespace AlRowad_ERP.Forms
             txt_AccOfficeID.Text = dto.AccOfficeId ?? string.Empty;
             txt_AccOfficeName.Text = dto.OfficeAccName ?? string.Empty;
 
+            txt_AccAuctionClearingID.Text = dto.AuctionClearingAccId ?? string.Empty;
+            txt_AccAuctionClearingName.Text = dto.AuctionClearingAccName ?? string.Empty;
+
             // تبويب الوكيل المسوّق
             txt_Marketer_Agency_Discount.Text = dto.MarketerAgencyDiscount.ToString("F2");
             SetComboTypeValue(cmb_Marketer_Agency_Disc_Type, dto.MarketerAgencyDiscountType, "PERCENT");
@@ -545,6 +551,7 @@ namespace AlRowad_ERP.Forms
                 OfficeFee = officeFee,
                 OfficeFeeType = GetComboTypeValue(cmb_Office_Fee_Type, "FIXED"),
                 AccOfficeId = txt_AccOfficeID?.Text?.Trim() ?? string.Empty,
+                AuctionClearingAccId = txt_AccAuctionClearingID?.Text?.Trim() ?? string.Empty,
 
                 AllowOverrideInInvoice = chk_AllowOverride != null && chk_AllowOverride.Checked,
 

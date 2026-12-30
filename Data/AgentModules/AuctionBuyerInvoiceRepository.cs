@@ -274,6 +274,7 @@ namespace AlRowad_ERP.Data
             var modesSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             decimal totalGross = 0m;
+            decimal totalQty = 0m;
             foreach (int srcId in sourceIds)
             {
                 DataTable dtSrc = await DatabaseHelper.GetTableAsync($@"
@@ -308,10 +309,12 @@ namespace AlRowad_ERP.Data
                     throw new InvalidOperationException(
                         $"السطر رقم ({srcId}) من حراج بالوضع المنفصل (SEPARATE) ولم تتم تسوية المزارع له بعد. يرجى تسويته أولاً من شاشة «تسوية المزارعين (الحراجات)».");
 
+                decimal lineQty = ToDec(r["Quantity"]);
                 decimal lineTotal = Math.Round(ToDec(r["Total_Amount"]), 2, MidpointRounding.AwayFromZero);
                 decimal lineComm = Math.Round(ToDec(r["Commission_Amount"]), 2, MidpointRounding.AwayFromZero);
                 decimal lineHand = Math.Round(ToDec(r["Handling_Fee"]), 2, MidpointRounding.AwayFromZero);
                 decimal lineNet = Math.Round(ToDec(r["Net_To_Farmer"]), 2, MidpointRounding.AwayFromZero);
+                totalQty += lineQty;
                 totalGross += lineTotal;
 
                 lockedLines.Add(new AuctionBuyerInvoiceDetailDto
@@ -320,7 +323,7 @@ namespace AlRowad_ERP.Data
                     SourceReceiptId = Convert.ToInt32(r["Receipt_ID"]),
                     ItemId = Convert.ToInt32(r["Item_ID"]),
                     UnitId = Convert.ToInt32(r["Unit_ID"]),
-                    Quantity = ToDec(r["Quantity"]),
+                    Quantity = lineQty,
                     UnitPrice = ToDec(r["Unit_Price"]),
                     TotalAmount = lineTotal,
                     FarmerId = ToStr(r["Farmer_ID"]),
@@ -344,7 +347,8 @@ namespace AlRowad_ERP.Data
                 model.ExtraCharges,
                 defaults,
                 overrideBuyerFee: defaults.AllowOverrideInInvoice,
-                manualBuyerFee: model.CommissionAmount);
+                manualBuyerFee: model.CommissionAmount,
+                totalQuantity: totalQty);
 
             object buyerAccObj = await DatabaseHelper.ExecuteScalarAsync(
                 $"SELECT Acc_ID FROM {SystemConstants.Tables.Customers} WHERE RTRIM(Cust_ID) = @BuyerId AND ISNULL({SystemConstants.Columns.Is_Deleted}, 0) = 0;",

@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.UI.Base;
 using System;
@@ -230,7 +230,8 @@ namespace AlRowad_ERP.Data
                         OR RTRIM(ISNULL(Handling_Payable_Account_ID, '')) = @AccID
                         OR RTRIM(ISNULL(Acc_Farmer_Commission, '')) = @AccID
                         OR RTRIM(ISNULL(Acc_Buyer_Fee, '')) = @AccID
-                        OR RTRIM(ISNULL(Acc_Additional_Discount, '')) = @AccID)",
+                        OR RTRIM(ISNULL(Acc_Additional_Discount, '')) = @AccID
+                        OR RTRIM(ISNULL({SystemConstants.Columns.Auction_Clearing_Acc_ID}, '')) = @AccID)",
                 new[] { MakeParam() }, trans);
             if (entitiesObj != null && entitiesObj != DBNull.Value && Convert.ToInt32(entitiesObj) > 0)
                 return (false, "منع أمني: هذا الحساب مربوط ببطاقة عميل أو مورد أو إعدادات الوكالة ولا يمكن حذفه.\nيمكنك فك الارتباط أولاً أو تفعيل خيار «إيقاف».");

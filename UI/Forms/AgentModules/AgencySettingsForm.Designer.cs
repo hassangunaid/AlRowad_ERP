@@ -1,4 +1,4 @@
-﻿namespace AlRowad_ERP.Forms
+namespace AlRowad_ERP.Forms
 {
     partial class AgencySettingsForm
     {
@@ -62,6 +62,9 @@
             this.cmb_Office_Fee_Type = new System.Windows.Forms.ComboBox();
             this.cmb_Buyer_Fee_Type = new System.Windows.Forms.ComboBox();
             this.cmb_Farmer_Comm_Type = new System.Windows.Forms.ComboBox();
+            this.lbl_AuctionClearing = new System.Windows.Forms.Label();
+            this.txt_AccAuctionClearingID = new System.Windows.Forms.TextBox();
+            this.txt_AccAuctionClearingName = new System.Windows.Forms.TextBox();
             this.tabPage3 = new System.Windows.Forms.TabPage();
             this.cmb_Marketer_Buyer_Commission_Type = new System.Windows.Forms.ComboBox();
             this.cmb_Marketer_Other_Disc_Type = new System.Windows.Forms.ComboBox();
@@ -413,6 +416,9 @@
             this.tabPage2.Controls.Add(this.cmb_Office_Fee_Type);
             this.tabPage2.Controls.Add(this.cmb_Buyer_Fee_Type);
             this.tabPage2.Controls.Add(this.cmb_Farmer_Comm_Type);
+            this.tabPage2.Controls.Add(this.lbl_AuctionClearing);
+            this.tabPage2.Controls.Add(this.txt_AccAuctionClearingID);
+            this.tabPage2.Controls.Add(this.txt_AccAuctionClearingName);
             this.tabPage2.Location = new System.Drawing.Point(4, 34);
             this.tabPage2.Margin = new System.Windows.Forms.Padding(4);
             this.tabPage2.Name = "tabPage2";
@@ -590,6 +596,32 @@
             this.cmb_Farmer_Comm_Type.Name = "cmb_Farmer_Comm_Type";
             this.cmb_Farmer_Comm_Type.Size = new System.Drawing.Size(125, 33);
             this.cmb_Farmer_Comm_Type.TabIndex = 31;
+            // 
+            // lbl_AuctionClearing
+            // 
+            this.lbl_AuctionClearing.AutoSize = true;
+            this.lbl_AuctionClearing.Location = new System.Drawing.Point(642, 355);
+            this.lbl_AuctionClearing.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            this.lbl_AuctionClearing.Name = "lbl_AuctionClearing";
+            this.lbl_AuctionClearing.Size = new System.Drawing.Size(218, 25);
+            this.lbl_AuctionClearing.TabIndex = 34;
+            this.lbl_AuctionClearing.Text = "حساب وسيط الحراجات (للوضع المنفصل)";
+            // 
+            // txt_AccAuctionClearingID
+            // 
+            this.txt_AccAuctionClearingID.Location = new System.Drawing.Point(434, 352);
+            this.txt_AccAuctionClearingID.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_AccAuctionClearingID.Name = "txt_AccAuctionClearingID";
+            this.txt_AccAuctionClearingID.Size = new System.Drawing.Size(201, 30);
+            this.txt_AccAuctionClearingID.TabIndex = 35;
+            // 
+            // txt_AccAuctionClearingName
+            // 
+            this.txt_AccAuctionClearingName.Location = new System.Drawing.Point(15, 352);
+            this.txt_AccAuctionClearingName.Margin = new System.Windows.Forms.Padding(4);
+            this.txt_AccAuctionClearingName.Name = "txt_AccAuctionClearingName";
+            this.txt_AccAuctionClearingName.Size = new System.Drawing.Size(415, 30);
+            this.txt_AccAuctionClearingName.TabIndex = 36;
             // 
             // tabPage3
             // 
@@ -1128,5 +1160,8 @@
         private System.Windows.Forms.ComboBox cmb_Farmer_Comm_Type;
         private System.Windows.Forms.ComboBox cmb_Buyer_Fee_Type;
         private System.Windows.Forms.ComboBox cmb_Office_Fee_Type;
+        private System.Windows.Forms.Label lbl_AuctionClearing;
+        private System.Windows.Forms.TextBox txt_AccAuctionClearingID;
+        private System.Windows.Forms.TextBox txt_AccAuctionClearingName;
     }
 }

@@ -760,6 +760,15 @@ namespace AlRowad_ERP.Tests
             var ov = AuctionPricingEngine.CalculateBuyerTotals(1000m, 15m, defaults, overrideBuyerFee: true, manualBuyerFee: 35m);
             AssertEqual(35m, ov.BuyerFeeAmount, "Override buyer fee");
             AssertEqual(1050m, ov.FinalNetAmount, "Override buyer net = 1000 + 35 + 15");
+
+            var fixedPerPkg = new AuctionPolicyDefaultsDto
+            {
+                BuyerFeeValue = 100m,
+                BuyerFeeType = "FIXED"
+            };
+            var pkgResult = AuctionPricingEngine.CalculateBuyerTotals(24000m, 0m, fixedPerPkg, overrideBuyerFee: false, manualBuyerFee: 0m, totalQuantity: 13m);
+            AssertEqual(1300m, pkgResult.BuyerFeeAmount, "Fixed buyer fee = 100 * 13 packages");
+            AssertEqual(25300m, pkgResult.FinalNetAmount, "Buyer pays 24000 + 1300");
         }
 
         private static void TestAuctionAggregatedJournal()
