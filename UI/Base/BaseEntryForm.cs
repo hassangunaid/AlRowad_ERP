@@ -911,8 +911,20 @@ namespace AlRowad_ERP.UI.Base
         {
             if (CurrentMode == FormMode.New || CurrentMode == FormMode.Edit)
             {
-                MessageBox.Show("تنبيه أمني: لا يمكنك إغلاق الشاشة وهي في وضع الإدخال أو التعديل.", "حظر الخروج", MessageBoxButtons.OK, MessageBoxIcon.Stop);
-                e.Cancel = true;
+                DialogResult result = MessageBox.Show(
+                    "الشاشة حالياً في وضع الإدخال أو التعديل ولم يتم حفظ التغييرات.\nهل تريد التراجع عن التغييرات ثم الخروج من الشاشة؟",
+                    "تأكيد التراجع والخروج",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning,
+                    MessageBoxDefaultButton.Button2);
+
+                if (result != DialogResult.Yes)
+                {
+                    e.Cancel = true;
+                    return;
+                }
+
+                ChangeFormMode(FormMode.View);
             }
         }
 

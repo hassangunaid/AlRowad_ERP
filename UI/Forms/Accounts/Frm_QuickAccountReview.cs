@@ -208,12 +208,20 @@ namespace AlRowad_ERP.Forms
         {
             if (_editingVoucher != null)
             {
-                MessageBox.Show(
-                    "تنبيه أمني: لا يمكنك إغلاق الشاشة أثناء تعديل سند قائم.\nيرجى حفظ التعديل أو النقر على «الغاء» أولاً.",
-                    "حظر الخروج",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Stop);
-                e.Cancel = true;
+                DialogResult result = MessageBox.Show(
+                    "أنت حالياً في وضع تعديل سند قائم ولم يتم حفظ التغييرات.\nهل تريد التراجع عن التعديل ثم الخروج من الشاشة؟",
+                    "تأكيد التراجع والخروج",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning,
+                    MessageBoxDefaultButton.Button2);
+
+                if (result != DialogResult.Yes)
+                {
+                    e.Cancel = true;
+                    return;
+                }
+
+                _editingVoucher = null;
             }
         }
 
