@@ -550,7 +550,7 @@ namespace AlRowad_ERP.Data
 
             await DatabaseHelper.ExecuteNonQueryAsync($@"
                 UPDATE {SystemConstants.Tables.Auction_Buyer_Invoices_Header}
-                SET Is_Deleted = 1, Updated_By = @UserId, Updated_At = GETDATE()
+                SET Is_Deleted = 1, Ledger_Journal_ID = NULL, Updated_By = @UserId, Updated_At = GETDATE()
                 WHERE Invoice_ID = @Id;",
                 new[]
                 {
