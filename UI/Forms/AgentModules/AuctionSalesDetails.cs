@@ -519,28 +519,10 @@ namespace AlRowad_ERP.Forms
         private void RecalculateSelectedTotals(bool overrideBuyerFee)
         {
             var selected = GetSelectedLines();
-            var modes = new HashSet<string>(selected.Select(s => s.SettlementMode ?? AuctionSettlementModes.Aggregated), StringComparer.OrdinalIgnoreCase);
-            bool hasUnsettledSeparate = selected.Any(s =>
-                string.Equals(s.SettlementMode, AuctionSettlementModes.Separate, StringComparison.OrdinalIgnoreCase) && !s.IsSettledToFarmer);
-
-            if (modes.Count > 1)
-            {
-                lblModeWarning.Text = "⚠ لا يمكن خلط سطور مجمّعة (AGGREGATED) مع منفصلة (SEPARATE).";
-                lblModeWarning.ForeColor = Color.FromArgb(185, 28, 28);
-            }
-            else if (hasUnsettledSeparate)
-            {
-                lblModeWarning.Text = "⚠ توجد سطور منفصلة لم تُسوَّ للمزارع بعد — سوّها أولاً.";
-                lblModeWarning.ForeColor = Color.FromArgb(185, 28, 28);
-            }
-            else
-            {
-                string modeLabel = modes.Count == 1
-                    ? (modes.First() == AuctionSettlementModes.Separate ? "منفصل (إقفال وسيط الحراجات)" : "مجمّع (قيد واحد)")
-                    : "اختر سطوراً للتجميع";
-                lblModeWarning.Text = $"السطور المختارة: {selected.Count} | النمط: {modeLabel}";
-                lblModeWarning.ForeColor = Color.FromArgb(21, 128, 61);
-            }
+            lblModeWarning.Text = selected.Count > 0
+                ? $"السطور المختارة: {selected.Count} | القيد: إقفال وسيط الحراجات"
+                : "اختر سطوراً للتجميع وإقفال وسيط الحراجات";
+            lblModeWarning.ForeColor = Color.FromArgb(21, 128, 61);
 
             decimal gross = selected.Sum(s => s.TotalAmount);
             decimal totalQty = selected.Sum(s => s.Quantity);
@@ -568,13 +550,6 @@ namespace AlRowad_ERP.Forms
             var selected = GetSelectedLines();
             if (selected.Count == 0)
                 return FailValidation(dgvAvailable.Rows.Count > 0 ? (Control)dgvAvailable : btnLoadUnbilled, "يرجى اختيار سطر حراج واحد على الأقل للتجميع.");
-
-            var modes = new HashSet<string>(selected.Select(s => s.SettlementMode ?? AuctionSettlementModes.Aggregated), StringComparer.OrdinalIgnoreCase);
-            if (modes.Count > 1)
-                return FailValidation(dgvAvailable, "لا يمكن خلط سطور من الوضع المجمّع (AGGREGATED) مع سطور من الوضع المنفصل (SEPARATE) في نفس فاتورة المشتري.", "قيد رقابي");
-
-            if (selected.Any(s => string.Equals(s.SettlementMode, AuctionSettlementModes.Separate, StringComparison.OrdinalIgnoreCase) && !s.IsSettledToFarmer))
-                return FailValidation(dgvAvailable, "توجد سطور في الوضع المنفصل لم تتم تسويتها للمزارع بعد. يرجى تسويتها أولاً من شاشة تسوية المزارعين.", "قيد رقابي");
 
             return ValidateFinancialPeriodBeforeSave(dtpInvoiceDate.DateValue);
         }

@@ -265,15 +265,22 @@ namespace AlRowad_ERP.Data
             if (isNew && model.Lines.Count == 0)
                 throw new InvalidOperationException("يجب إدخال سطر بيع واحد على الأقل في فاتورة الحراج.");
 
-            string mode = string.Equals(model.SettlementMode, AuctionSettlementModes.Separate, StringComparison.OrdinalIgnoreCase)
-                ? AuctionSettlementModes.Separate
-                : AuctionSettlementModes.Aggregated;
+            string mode = AuctionSettlementModes.Separate;
 
             bool hasCols = await HasSettlementColumnsAsync(trans);
-            if (mode == AuctionSettlementModes.Separate && !hasCols)
-                throw new InvalidOperationException("الوضع المنفصل (SEPARATE) يتطلب تشغيل الترحيل 006_Add_Auction_Settlement_Columns.sql أولاً.");
+            if (!hasCols)
+                throw new InvalidOperationException("النظام الموحّد للحراجات يتطلب تشغيل الترحيل 006_Add_Auction_Settlement_Columns.sql أولاً.");
 
             var defaults = await GetAuctionPolicyDefaultsAsync(trans);
+            if (string.IsNullOrWhiteSpace(defaults.ClearingAccId))
+                throw new InvalidOperationException("يرجى ربط «حساب وسيط الحراجات (Auction_Clearing_Acc_ID)» في تبويب تهيئة الحراجات بشاشة إعدادات الوكلاء قبل حفظ فاتورة الحراج.");
+
+            object farmerAccObj = await DatabaseHelper.ExecuteScalarAsync(
+                $"SELECT Acc_ID FROM {SystemConstants.Tables.Suppliers} WHERE RTRIM(Supp_ID) = @FarmerId AND ISNULL({SystemConstants.Columns.Is_Deleted}, 0) = 0;",
+                new[] { new SqlParameter("@FarmerId", SqlDbType.NVarChar, 50) { Value = farmerId } }, trans);
+            string farmerAccId = ToStr(farmerAccObj);
+            if (string.IsNullOrWhiteSpace(farmerAccId))
+                throw new InvalidOperationException("المزارع المحدد غير مربوط بحساب مالي نشط في دليل الحسابات.");
             decimal totalGross = 0m, totalComm = 0m, totalHandling = 0m, netFarmer = 0m;
 
             for (int i = 0; i < model.Lines.Count; i++)
@@ -316,15 +323,13 @@ namespace AlRowad_ERP.Data
             if (cleanNotes.Length > 300) cleanNotes = cleanNotes.Substring(0, 300);
 
             int receiptId = model.ReceiptId;
+            int existingJournalId = 0;
             string oldSnapshot = string.Empty;
 
             if (isNew)
             {
                 if (string.IsNullOrWhiteSpace(cleanCode))
                     cleanCode = await GetNextReceiptCodeAsync(trans);
-
-                string modeCol = hasCols ? ", Settlement_Mode" : string.Empty;
-                string modeVal = hasCols ? ", @Mode" : string.Empty;
 
                 var insertParams = new List<SqlParameter>
                 {
@@ -338,19 +343,19 @@ namespace AlRowad_ERP.Data
                     CreateDecParam("@Handling", totalHandling),
                     CreateDecParam("@Net", netFarmer),
                     new SqlParameter("@Notes", SqlDbType.NVarChar, 300) { Value = ToDbStr(cleanNotes) },
-                    new SqlParameter("@UserId", SqlDbType.Int) { Value = model.UserId > 0 ? (object)model.UserId : DBNull.Value }
+                    new SqlParameter("@UserId", SqlDbType.Int) { Value = model.UserId > 0 ? (object)model.UserId : DBNull.Value },
+                    new SqlParameter("@Mode", SqlDbType.NVarChar, 20) { Value = mode }
                 };
-                if (hasCols) insertParams.Add(new SqlParameter("@Mode", SqlDbType.NVarChar, 20) { Value = mode });
 
                 object idObj = await DatabaseHelper.ExecuteScalarAsync($@"
                     INSERT INTO {SystemConstants.Tables.Auction_Receipt_Headers}
                         (Receipt_Code, Receipt_Date, Farmer_ID, Vehicle_Number, Driver_Name, Is_Settled,
                          Total_Gross_Amount, Total_Commission_Amount, Total_Handling_Fee, Net_Payable_To_Farmer,
-                         Notes, Created_By, Created_At, Is_Deleted{modeCol})
+                         Notes, Created_By, Created_At, Is_Deleted, Settlement_Mode)
                     VALUES
-                        (@Code, @Date, @FarmerId, @Vehicle, @Driver, 0,
+                        (@Code, @Date, @FarmerId, @Vehicle, @Driver, 1,
                          @Gross, @Comm, @Handling, @Net,
-                         @Notes, @UserId, GETDATE(), 0{modeVal});
+                         @Notes, @UserId, GETDATE(), 0, @Mode);
                     SELECT CAST(SCOPE_IDENTITY() AS INT);", insertParams.ToArray(), trans);
 
                 receiptId = Convert.ToInt32(idObj);
@@ -358,10 +363,11 @@ namespace AlRowad_ERP.Data
             else
             {
                 DataTable dtCur = await DatabaseHelper.GetTableAsync($@"
-                    SELECT RowVersion, Receipt_Code, ISNULL(Is_Settled, 0) AS Is_Settled,
-                           ISNULL(Total_Gross_Amount, 0) AS Total_Gross_Amount, ISNULL(Net_Payable_To_Farmer, 0) AS Net_Payable_To_Farmer
-                    FROM {SystemConstants.Tables.Auction_Receipt_Headers} WITH (UPDLOCK, HOLDLOCK)
-                    WHERE Receipt_ID = @Id AND ISNULL({SystemConstants.Columns.Is_Deleted}, 0) = 0;",
+                    SELECT H.RowVersion, H.Receipt_Code, H.Ledger_Journal_ID, ISNULL(J.Is_Posted, 0) AS Is_Journal_Posted,
+                           ISNULL(H.Total_Gross_Amount, 0) AS Total_Gross_Amount, ISNULL(H.Net_Payable_To_Farmer, 0) AS Net_Payable_To_Farmer
+                    FROM {SystemConstants.Tables.Auction_Receipt_Headers} H WITH (UPDLOCK, HOLDLOCK)
+                    LEFT JOIN dbo.Journal_Entries J ON H.Ledger_Journal_ID = J.Journal_ID
+                    WHERE H.Receipt_ID = @Id AND ISNULL(H.{SystemConstants.Columns.Is_Deleted}, 0) = 0;",
                     new[] { new SqlParameter("@Id", SqlDbType.Int) { Value = receiptId } }, trans);
 
                 if (dtCur == null || dtCur.Rows.Count == 0)
@@ -371,31 +377,33 @@ namespace AlRowad_ERP.Data
                 if (model.RowVersion != null && !RowVersionsEqual(model.RowVersion, liveRv))
                     throw new InvalidOperationException("تضارب تزامن: تم تعديل فاتورة الحراج من مستخدم آخر. يرجى إعادة التحميل.");
 
-                if (Convert.ToBoolean(dtCur.Rows[0]["Is_Settled"]))
-                    throw new InvalidOperationException("لا يمكن تعديل فاتورة حراج بعد تسويتها للمزارع. قم بإلغاء التسوية أولاً.");
+                if (Convert.ToBoolean(dtCur.Rows[0]["Is_Journal_Posted"]))
+                    throw new InvalidOperationException("لا يمكن تعديل فاتورة حراج قيدها مُرحّل. يرجى فك ترحيل القيد أولاً.");
+
+                existingJournalId = dtCur.Rows[0]["Ledger_Journal_ID"] != DBNull.Value
+                    ? Convert.ToInt32(dtCur.Rows[0]["Ledger_Journal_ID"])
+                    : 0;
 
                 DataTable dtLocked = await DatabaseHelper.GetTableAsync($@"
-                    SELECT COUNT(1) AS Locked_Count,
-                           SUM(CASE WHEN ISNULL(Is_Billed_To_Buyer, 0) = 1 THEN 1 ELSE 0 END) AS Billed_Count,
+                    SELECT COUNT(1) AS Billed_Count,
                            ISNULL(SUM(Total_Amount), 0) AS Locked_Gross,
                            ISNULL(SUM(Commission_Amount), 0) AS Locked_Comm,
                            ISNULL(SUM(Handling_Fee), 0) AS Locked_Handling,
                            ISNULL(SUM(Net_To_Farmer), 0) AS Locked_Net
                     FROM {SystemConstants.Tables.Auction_Sales_Details}
                     WHERE Receipt_ID = @Id
-                      AND (ISNULL(Is_Billed_To_Buyer, 0) = 1 OR ISNULL(Is_Settled_To_Farmer, 0) = 1);",
+                      AND ISNULL(Is_Billed_To_Buyer, 0) = 1;",
                     new[] { new SqlParameter("@Id", SqlDbType.Int) { Value = receiptId } }, trans);
 
-                int lockedCount = (dtLocked != null && dtLocked.Rows.Count > 0) ? Convert.ToInt32(dtLocked.Rows[0]["Locked_Count"]) : 0;
                 int billedCount = (dtLocked != null && dtLocked.Rows.Count > 0) ? Convert.ToInt32(dtLocked.Rows[0]["Billed_Count"]) : 0;
 
                 if (billedCount > 0 && !allowEditWithBilledLines)
                     throw new InvalidOperationException("لا يمكن تعديل فاتورة حراج تحتوي سطوراً تم تجميعها في فاتورة مشتري بالفعل.");
 
-                if (lockedCount + model.Lines.Count == 0)
+                if (billedCount + model.Lines.Count == 0)
                     throw new InvalidOperationException("يجب إدخال سطر بيع واحد على الأقل في فاتورة الحراج.");
 
-                if (lockedCount > 0)
+                if (billedCount > 0)
                 {
                     totalGross = Math.Round(totalGross + ToDec(dtLocked.Rows[0]["Locked_Gross"]), 2, MidpointRounding.AwayFromZero);
                     totalComm = Math.Round(totalComm + ToDec(dtLocked.Rows[0]["Locked_Comm"]), 2, MidpointRounding.AwayFromZero);
@@ -406,7 +414,6 @@ namespace AlRowad_ERP.Data
                 oldSnapshot = $"Code={ToStr(dtCur.Rows[0]["Receipt_Code"])}; Gross={ToDec(dtCur.Rows[0]["Total_Gross_Amount"]):N2}; Net={ToDec(dtCur.Rows[0]["Net_Payable_To_Farmer"]):N2}";
                 cleanCode = string.IsNullOrWhiteSpace(cleanCode) ? ToStr(dtCur.Rows[0]["Receipt_Code"]) : cleanCode;
 
-                string modeSet = (hasCols && lockedCount == 0) ? ", Settlement_Mode = @Mode" : string.Empty;
                 var updParams = new List<SqlParameter>
                 {
                     new SqlParameter("@Id", SqlDbType.Int) { Value = receiptId },
@@ -419,22 +426,22 @@ namespace AlRowad_ERP.Data
                     CreateDecParam("@Handling", totalHandling),
                     CreateDecParam("@Net", netFarmer),
                     new SqlParameter("@Notes", SqlDbType.NVarChar, 300) { Value = ToDbStr(cleanNotes) },
-                    new SqlParameter("@UserId", SqlDbType.Int) { Value = model.UserId > 0 ? (object)model.UserId : DBNull.Value }
+                    new SqlParameter("@UserId", SqlDbType.Int) { Value = model.UserId > 0 ? (object)model.UserId : DBNull.Value },
+                    new SqlParameter("@Mode", SqlDbType.NVarChar, 20) { Value = mode }
                 };
-                if (hasCols && lockedCount == 0) updParams.Add(new SqlParameter("@Mode", SqlDbType.NVarChar, 20) { Value = mode });
 
                 await DatabaseHelper.ExecuteNonQueryAsync($@"
                     UPDATE {SystemConstants.Tables.Auction_Receipt_Headers}
                     SET Receipt_Date = @Date, Farmer_ID = @FarmerId, Vehicle_Number = @Vehicle, Driver_Name = @Driver,
                         Total_Gross_Amount = @Gross, Total_Commission_Amount = @Comm, Total_Handling_Fee = @Handling,
-                        Net_Payable_To_Farmer = @Net, Notes = @Notes, Updated_By = @UserId, Updated_At = GETDATE(){modeSet}
+                        Net_Payable_To_Farmer = @Net, Notes = @Notes, Is_Settled = 1, Settlement_Mode = @Mode,
+                        Updated_By = @UserId, Updated_At = GETDATE()
                     WHERE Receipt_ID = @Id;", updParams.ToArray(), trans);
 
                 await DatabaseHelper.ExecuteNonQueryAsync($@"
                     DELETE FROM {SystemConstants.Tables.Auction_Sales_Details}
                     WHERE Receipt_ID = @Id
-                      AND ISNULL(Is_Billed_To_Buyer, 0) = 0
-                      AND ISNULL(Is_Settled_To_Farmer, 0) = 0;",
+                      AND ISNULL(Is_Billed_To_Buyer, 0) = 0;",
                     new[] { new SqlParameter("@Id", SqlDbType.Int) { Value = receiptId } }, trans);
             }
 
@@ -448,7 +455,7 @@ namespace AlRowad_ERP.Data
                     VALUES
                         (@ReceiptId, @ItemId, @UnitId, @BuyerId, @Qty, @Price,
                          @CommRate, @CommAmt, @Handling, @Net,
-                         0, 0, @UserId, GETDATE());",
+                         1, 0, @UserId, GETDATE());",
                     new[]
                     {
                         new SqlParameter("@ReceiptId", SqlDbType.Int) { Value = receiptId },
@@ -465,7 +472,85 @@ namespace AlRowad_ERP.Data
                     }, trans);
             }
 
-            string newSnapshot = $"Code={cleanCode}; Farmer={farmerId}; Mode={mode}; Gross={totalGross:N2}; Comm={totalComm:N2}; Handling={totalHandling:N2}; Net={netFarmer:N2}; Lines={model.Lines.Count}";
+            // توليد أو تحديث قيد المزارع التلقائي (مسوّدة Is_Posted = 0) مقابل حساب وسيط الحراجات
+            var jLines = AuctionPricingEngine.BuildSeparateFarmerSettlementJournalLines(
+                cleanCode,
+                defaults.ClearingAccId,
+                farmerAccId,
+                totalGross,
+                totalComm,
+                totalHandling,
+                defaults.FarmerCommissionAccId,
+                defaults.HandlingFeeAccId);
+
+            int localCurId = await GetLocalCurrencyIdAsync(trans);
+            int journalId = existingJournalId;
+            if (journalId <= 0)
+            {
+                object jObj = await DatabaseHelper.ExecuteScalarAsync(@"
+                    INSERT INTO dbo.Journal_Entries
+                        (Entry_Date, Description, Reference_No, Entry_Type, Is_Posted, Display_Doc_No)
+                    VALUES
+                        (@Date, @Desc, @RefNo, 1, 0, @DocNo);
+                    SELECT CAST(SCOPE_IDENTITY() AS INT);",
+                    new[]
+                    {
+                        new SqlParameter("@Date", SqlDbType.DateTime) { Value = model.ReceiptDate },
+                        new SqlParameter("@Desc", SqlDbType.NVarChar, 500) { Value = $"قيد مزارع حراج فوري رقم {cleanCode}" },
+                        new SqlParameter("@RefNo", SqlDbType.NVarChar, 50) { Value = cleanCode },
+                        new SqlParameter("@DocNo", SqlDbType.NVarChar, 50) { Value = cleanCode }
+                    }, trans);
+                journalId = Convert.ToInt32(jObj);
+            }
+            else
+            {
+                await DatabaseHelper.ExecuteNonQueryAsync(@"
+                    UPDATE dbo.Journal_Entries
+                    SET Entry_Date = @Date, Description = @Desc, Reference_No = @RefNo, Display_Doc_No = @DocNo
+                    WHERE Journal_ID = @JId AND ISNULL(Is_Posted, 0) = 0;",
+                    new[]
+                    {
+                        new SqlParameter("@JId", SqlDbType.Int) { Value = journalId },
+                        new SqlParameter("@Date", SqlDbType.DateTime) { Value = model.ReceiptDate },
+                        new SqlParameter("@Desc", SqlDbType.NVarChar, 500) { Value = $"قيد مزارع حراج فوري رقم {cleanCode}" },
+                        new SqlParameter("@RefNo", SqlDbType.NVarChar, 50) { Value = cleanCode },
+                        new SqlParameter("@DocNo", SqlDbType.NVarChar, 50) { Value = cleanCode }
+                    }, trans);
+
+                await DatabaseHelper.ExecuteNonQueryAsync(
+                    $"DELETE FROM {SystemConstants.Tables.Journal_Details} WHERE Journal_ID = @JId;",
+                    new[] { new SqlParameter("@JId", SqlDbType.Int) { Value = journalId } }, trans);
+            }
+
+            foreach (var jl in jLines)
+            {
+                await DatabaseHelper.ExecuteNonQueryAsync($@"
+                    INSERT INTO {SystemConstants.Tables.Journal_Details}
+                        (Journal_ID, Acc_ID, Debit, Credit, Description, Cur_ID, Exchange_Rate, Foreign_Debit, Foreign_Credit)
+                    VALUES
+                        (@JId, @AccId, @Debit, @Credit, @Desc, @CurId, 1.0000, @Debit, @Credit);",
+                    new[]
+                    {
+                        new SqlParameter("@JId", SqlDbType.Int) { Value = journalId },
+                        new SqlParameter("@AccId", SqlDbType.NVarChar, 100) { Value = jl.AccountId },
+                        new SqlParameter("@Debit", SqlDbType.Decimal) { Precision = 18, Scale = 2, Value = jl.Debit },
+                        new SqlParameter("@Credit", SqlDbType.Decimal) { Precision = 18, Scale = 2, Value = jl.Credit },
+                        new SqlParameter("@Desc", SqlDbType.NVarChar, 250) { Value = jl.Description },
+                        new SqlParameter("@CurId", SqlDbType.Int) { Value = localCurId }
+                    }, trans);
+            }
+
+            await DatabaseHelper.ExecuteNonQueryAsync($@"
+                UPDATE {SystemConstants.Tables.Auction_Receipt_Headers}
+                SET Is_Settled = 1, Ledger_Journal_ID = @JId
+                WHERE Receipt_ID = @Id;",
+                new[]
+                {
+                    new SqlParameter("@JId", SqlDbType.Int) { Value = journalId },
+                    new SqlParameter("@Id", SqlDbType.Int) { Value = receiptId }
+                }, trans);
+
+            string newSnapshot = $"Code={cleanCode}; Farmer={farmerId}; Mode={mode}; Gross={totalGross:N2}; Comm={totalComm:N2}; Handling={totalHandling:N2}; Net={netFarmer:N2}; Lines={model.Lines.Count}; Journal={journalId}";
             DatabaseHelper.LogAuditTransaction(
                 trans,
                 SystemConstants.Tables.Auction_Receipt_Headers,
@@ -473,7 +558,7 @@ namespace AlRowad_ERP.Data
                 isNew ? "INSERT" : "UPDATE",
                 oldSnapshot,
                 newSnapshot,
-                "حفظ فاتورة حراج فوري",
+                "حفظ فاتورة حراج فوري مع قيد المزارع التلقائي (مسوّدة)",
                 model.UserId > 0 ? (int?)model.UserId : null);
 
             return (receiptId, cleanCode);
@@ -484,9 +569,10 @@ namespace AlRowad_ERP.Data
             if (trans == null || trans.Connection == null) throw new ArgumentNullException(nameof(trans));
 
             DataTable dt = await DatabaseHelper.GetTableAsync($@"
-                SELECT Receipt_Code, RowVersion, ISNULL(Is_Settled, 0) AS Is_Settled
-                FROM {SystemConstants.Tables.Auction_Receipt_Headers} WITH (UPDLOCK, HOLDLOCK)
-                WHERE Receipt_ID = @Id AND ISNULL({SystemConstants.Columns.Is_Deleted}, 0) = 0;",
+                SELECT H.Receipt_Code, H.RowVersion, H.Ledger_Journal_ID, ISNULL(J.Is_Posted, 0) AS Is_Posted
+                FROM {SystemConstants.Tables.Auction_Receipt_Headers} H WITH (UPDLOCK, HOLDLOCK)
+                LEFT JOIN dbo.Journal_Entries J ON H.Ledger_Journal_ID = J.Journal_ID
+                WHERE H.Receipt_ID = @Id AND ISNULL(H.{SystemConstants.Columns.Is_Deleted}, 0) = 0;",
                 new[] { new SqlParameter("@Id", SqlDbType.Int) { Value = receiptId } }, trans);
 
             if (dt == null || dt.Rows.Count == 0)
@@ -496,8 +582,8 @@ namespace AlRowad_ERP.Data
             if (expectedRowVersion != null && !RowVersionsEqual(expectedRowVersion, liveRv))
                 throw new InvalidOperationException("تضارب تزامن: تم تعديل الفاتورة من مستخدم آخر.");
 
-            if (Convert.ToBoolean(dt.Rows[0]["Is_Settled"]))
-                throw new InvalidOperationException("لا يمكن حذف فاتورة حراج بعد تسويتها للمزارع. قم بإلغاء التسوية أولاً.");
+            if (Convert.ToBoolean(dt.Rows[0]["Is_Posted"]))
+                throw new InvalidOperationException("لا يمكن حذف فاتورة حراج قيدها مُرحّل. يرجى فك الترحيل أولاً.");
 
             object billedCnt = await DatabaseHelper.ExecuteScalarAsync($@"
                 SELECT COUNT(1) FROM {SystemConstants.Tables.Auction_Sales_Details}
@@ -506,9 +592,11 @@ namespace AlRowad_ERP.Data
             if (billedCnt != null && Convert.ToInt32(billedCnt) > 0)
                 throw new InvalidOperationException("لا يمكن حذف فاتورة حراج تحتوي سطوراً تم تجميعها في فاتورة مشتري.");
 
+            int? journalId = dt.Rows[0]["Ledger_Journal_ID"] != DBNull.Value ? (int?)Convert.ToInt32(dt.Rows[0]["Ledger_Journal_ID"]) : null;
+
             await DatabaseHelper.ExecuteNonQueryAsync($@"
                 UPDATE {SystemConstants.Tables.Auction_Receipt_Headers}
-                SET Is_Deleted = 1, Updated_By = @UserId, Updated_At = GETDATE()
+                SET Is_Deleted = 1, Is_Settled = 0, Ledger_Journal_ID = NULL, Updated_By = @UserId, Updated_At = GETDATE()
                 WHERE Receipt_ID = @Id;",
                 new[]
                 {
@@ -516,14 +604,24 @@ namespace AlRowad_ERP.Data
                     new SqlParameter("@UserId", SqlDbType.Int) { Value = userId > 0 ? (object)userId : DBNull.Value }
                 }, trans);
 
+            if (journalId.HasValue && journalId.Value > 0)
+            {
+                await DatabaseHelper.ExecuteNonQueryAsync(
+                    $"DELETE FROM {SystemConstants.Tables.Journal_Details} WHERE Journal_ID = @JId;",
+                    new[] { new SqlParameter("@JId", SqlDbType.Int) { Value = journalId.Value } }, trans);
+                await DatabaseHelper.ExecuteNonQueryAsync(
+                    "DELETE FROM dbo.Journal_Entries WHERE Journal_ID = @JId AND ISNULL(Is_Posted, 0) = 0;",
+                    new[] { new SqlParameter("@JId", SqlDbType.Int) { Value = journalId.Value } }, trans);
+            }
+
             DatabaseHelper.LogAuditTransaction(
                 trans,
                 SystemConstants.Tables.Auction_Receipt_Headers,
                 receiptId.ToString(),
                 "SOFT_DELETE",
-                $"Code={ToStr(dt.Rows[0]["Receipt_Code"])}",
+                $"Code={ToStr(dt.Rows[0]["Receipt_Code"])}; Journal={journalId}",
                 "Is_Deleted=1",
-                "حذف منطقي لفاتورة حراج فوري",
+                "حذف منطقي لفاتورة حراج فوري وحذف قيدها المسوّدة",
                 userId > 0 ? (int?)userId : null);
         }
 
