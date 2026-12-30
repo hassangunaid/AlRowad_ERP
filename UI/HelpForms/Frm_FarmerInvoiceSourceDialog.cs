@@ -299,15 +299,21 @@ namespace AlRowad_ERP.Forms
                         if (r.Tag is FarmerInvoiceDetailDto dto && GetRowGroupKey(r) == gh.GroupKey)
                         {
                             r.Cells["Col_Select"].Value = isChecked;
-                            if (isChecked) _selectedDetailIds.Add(dto.Source_Shipment_Detail_ID);
-                            else _selectedDetailIds.Remove(dto.Source_Shipment_Detail_ID);
+                            if (dto.Source_Shipment_Detail_ID.HasValue)
+                            {
+                                if (isChecked) _selectedDetailIds.Add(dto.Source_Shipment_Detail_ID.Value);
+                                else _selectedDetailIds.Remove(dto.Source_Shipment_Detail_ID.Value);
+                            }
                         }
                     }
                 }
                 else if (row.Tag is FarmerInvoiceDetailDto dto)
                 {
-                    if (isChecked) _selectedDetailIds.Add(dto.Source_Shipment_Detail_ID);
-                    else _selectedDetailIds.Remove(dto.Source_Shipment_Detail_ID);
+                    if (dto.Source_Shipment_Detail_ID.HasValue)
+                    {
+                        if (isChecked) _selectedDetailIds.Add(dto.Source_Shipment_Detail_ID.Value);
+                        else _selectedDetailIds.Remove(dto.Source_Shipment_Detail_ID.Value);
+                    }
 
                     string gKey = GetRowGroupKey(row);
                     if (!string.IsNullOrEmpty(gKey))
@@ -391,10 +397,10 @@ namespace AlRowad_ERP.Forms
                 {
                     if (row.IsNewRow) continue;
                     row.Cells["Col_Select"].Value = isChecked;
-                    if (row.Tag is FarmerInvoiceDetailDto dto)
+                    if (row.Tag is FarmerInvoiceDetailDto dto && dto.Source_Shipment_Detail_ID.HasValue)
                     {
-                        if (isChecked) _selectedDetailIds.Add(dto.Source_Shipment_Detail_ID);
-                        else _selectedDetailIds.Remove(dto.Source_Shipment_Detail_ID);
+                        if (isChecked) _selectedDetailIds.Add(dto.Source_Shipment_Detail_ID.Value);
+                        else _selectedDetailIds.Remove(dto.Source_Shipment_Detail_ID.Value);
                     }
                 }
                 UpdateSummary();
