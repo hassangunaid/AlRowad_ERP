@@ -32,7 +32,8 @@ namespace AlRowad_ERP.Services
             AuctionPolicyDefaultsDto defaults,
             bool overrideAmounts = false,
             decimal manualCommission = 0m,
-            decimal manualHandlingFee = 0m)
+            decimal manualHandlingFee = 0m,
+            decimal manualZakat = 0m)
         {
             decimal cleanQty = quantity < 0m ? 0m : Math.Round(quantity, 4, MidpointRounding.AwayFromZero);
             decimal cleanPrice = unitPrice < 0m ? 0m : Math.Round(unitPrice, 4, MidpointRounding.AwayFromZero);
@@ -41,11 +42,13 @@ namespace AlRowad_ERP.Services
             decimal commissionRate = 0m;
             decimal commissionAmount;
             decimal handlingFee;
+            decimal zakatAmount;
 
             if (overrideAmounts)
             {
                 commissionAmount = manualCommission < 0m ? 0m : Math.Round(manualCommission, 2, MidpointRounding.AwayFromZero);
                 handlingFee = manualHandlingFee < 0m ? 0m : Math.Round(manualHandlingFee, 2, MidpointRounding.AwayFromZero);
+                zakatAmount = manualZakat < 0m ? 0m : Math.Round(manualZakat, 2, MidpointRounding.AwayFromZero);
                 commissionRate = gross > 0m ? Math.Round((commissionAmount / gross) * 100m, 2, MidpointRounding.AwayFromZero) : 0m;
             }
             else if (defaults != null)
@@ -53,19 +56,21 @@ namespace AlRowad_ERP.Services
                 bool isPercent = string.Equals(defaults.FarmerCommissionType?.Trim(), "PERCENT", StringComparison.OrdinalIgnoreCase);
                 commissionRate = isPercent ? Math.Round(Math.Max(0m, defaults.FarmerCommissionValue), 2, MidpointRounding.AwayFromZero) : 0m;
                 commissionAmount = CalculateConfiguredAmount(gross, defaults.FarmerCommissionValue, defaults.FarmerCommissionType);
-                handlingFee = CalculateConfiguredAmount(gross, defaults.HandlingFeeValue, defaults.HandlingFeeType);
+                zakatAmount = CalculateConfiguredAmount(gross, defaults.ZakatValue, defaults.ZakatType);
+                handlingFee = 0m;
             }
             else
             {
                 commissionAmount = 0m;
+                zakatAmount = 0m;
                 handlingFee = 0m;
             }
 
-            if (commissionAmount + handlingFee > gross && gross > 0m)
+            if (commissionAmount + zakatAmount + handlingFee > gross && gross > 0m)
                 throw new InvalidOperationException(
-                    $"مجموع وكالة الرعوي والخصم الإضافي ({(commissionAmount + handlingFee):N2}) يتجاوز إجمالي السطر ({gross:N2}).");
+                    $"مجموع الاستقطاعات ({(commissionAmount + zakatAmount + handlingFee):N2}) يتجاوز إجمالي السطر ({gross:N2}).");
 
-            decimal netToFarmer = Math.Round(gross - commissionAmount - handlingFee, 2, MidpointRounding.AwayFromZero);
+            decimal netToFarmer = Math.Round(gross - commissionAmount - zakatAmount - handlingFee, 2, MidpointRounding.AwayFromZero);
             if (netToFarmer < 0m) netToFarmer = 0m;
 
             return new AuctionLinePricingResult
@@ -74,6 +79,7 @@ namespace AlRowad_ERP.Services
                 CommissionRate = commissionRate,
                 CommissionAmount = commissionAmount,
                 HandlingFee = handlingFee,
+                ZakatAmount = zakatAmount,
                 NetToFarmer = netToFarmer
             };
         }
@@ -243,7 +249,9 @@ namespace AlRowad_ERP.Services
             decimal totalCommission,
             decimal totalHandling,
             string farmerCommissionAccId,
-            string handlingFeeAccId)
+            string handlingFeeAccId,
+            decimal totalZakat = 0m,
+            string zakatAccId = null)
         {
             if (string.IsNullOrWhiteSpace(clearingAccId))
                 throw new InvalidOperationException("الوضع المنفصل يتطلب ربط «حساب وسيط الحراجات (Auction_Clearing_Acc_ID)» في Agency_Settings.");
@@ -253,16 +261,19 @@ namespace AlRowad_ERP.Services
             decimal grossR = Math.Round(totalGross, 2, MidpointRounding.AwayFromZero);
             decimal commR = Math.Round(Math.Max(0m, totalCommission), 2, MidpointRounding.AwayFromZero);
             decimal handlingR = Math.Round(Math.Max(0m, totalHandling), 2, MidpointRounding.AwayFromZero);
-            decimal netFarmer = Math.Round(grossR - commR - handlingR, 2, MidpointRounding.AwayFromZero);
+            decimal zakatR = Math.Round(Math.Max(0m, totalZakat), 2, MidpointRounding.AwayFromZero);
+            decimal netFarmer = Math.Round(grossR - commR - handlingR - zakatR, 2, MidpointRounding.AwayFromZero);
 
             if (grossR <= 0m)
                 throw new InvalidOperationException("إجمالي الحراج يجب أن يكون أكبر من الصفر.");
             if (netFarmer < 0m)
-                throw new InvalidOperationException("إجمالي العمولات يتجاوز إجمالي الحراج.");
+                throw new InvalidOperationException("إجمالي العمولات والزكاة والخصم الإضافي يتجاوز إجمالي الحراج.");
             if (commR > 0m && string.IsNullOrWhiteSpace(farmerCommissionAccId))
                 throw new InvalidOperationException("يوجد مبلغ وكالة رعوي ولم يتم ربط «حساب وكالة الرعوي (الحراجات)».");
             if (handlingR > 0m && string.IsNullOrWhiteSpace(handlingFeeAccId))
                 throw new InvalidOperationException("يوجد خصم إضافي/تحميل ولم يتم ربط «حساب الخصم الإضافي (الحراجات)».");
+            if (zakatR > 0m && string.IsNullOrWhiteSpace(zakatAccId))
+                throw new InvalidOperationException("يوجد مبلغ زكاة ولم يتم ربط «حساب الزكاة» في إعدادات نظام الوكلاء.");
 
             var lines = new List<AuctionJournalLineDto>
             {
@@ -294,6 +305,17 @@ namespace AlRowad_ERP.Services
                     Debit = 0m,
                     Credit = commR,
                     Description = $"وكالة الرعوي عن حراج رقم {receiptCode}"
+                });
+            }
+
+            if (zakatR > 0m)
+            {
+                lines.Add(new AuctionJournalLineDto
+                {
+                    AccountId = zakatAccId.Trim(),
+                    Debit = 0m,
+                    Credit = zakatR,
+                    Description = $"زكاة عن حراج رقم {receiptCode}"
                 });
             }
 

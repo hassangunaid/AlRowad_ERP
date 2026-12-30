@@ -23,6 +23,10 @@ namespace AlRowad_ERP.Models
         public string HandlingFeeType { get; set; } = "FIXED";
         public string HandlingFeeAccId { get; set; } = string.Empty;
 
+        public decimal ZakatValue { get; set; }
+        public string ZakatType { get; set; } = "PERCENT";
+        public string ZakatAccId { get; set; } = string.Empty;
+
         public string ClearingAccId { get; set; } = string.Empty;
         public bool AllowOverrideInInvoice { get; set; }
     }
@@ -43,6 +47,7 @@ namespace AlRowad_ERP.Models
         public decimal CommissionRate { get; set; }
         public decimal CommissionAmount { get; set; }
         public decimal HandlingFee { get; set; }
+        public decimal ZakatAmount { get; set; }
         public decimal NetToFarmer { get; set; }
         public bool IsSettledToFarmer { get; set; }
         public bool IsBilledToBuyer { get; set; }
@@ -60,6 +65,7 @@ namespace AlRowad_ERP.Models
         public string SettlementMode { get; set; } = AuctionSettlementModes.Aggregated;
         public decimal TotalGrossAmount { get; set; }
         public decimal TotalCommissionAmount { get; set; }
+        public decimal TotalZakatAmount { get; set; }
         public decimal TotalHandlingFee { get; set; }
         public decimal NetPayableToFarmer { get; set; }
         public string Notes { get; set; } = string.Empty;
@@ -83,13 +89,16 @@ namespace AlRowad_ERP.Models
         public bool IsJournalPosted { get; set; }
         public decimal TotalGrossAmount { get; set; }
         public decimal TotalCommissionAmount { get; set; }
+        public decimal TotalZakatAmount { get; set; }
         public decimal TotalHandlingFee { get; set; }
         public decimal NetPayableToFarmer { get; set; }
         public string Notes { get; set; } = string.Empty;
         public byte[] RowVersion { get; set; }
         public int? CreatedBy { get; set; }
+        public string CreatedByName { get; set; } = string.Empty;
         public DateTime? CreatedAt { get; set; }
         public int? UpdatedBy { get; set; }
+        public string UpdatedByName { get; set; } = string.Empty;
         public DateTime? UpdatedAt { get; set; }
         public List<AuctionSaleLineDto> Lines { get; set; } = new List<AuctionSaleLineDto>();
     }
@@ -175,8 +184,10 @@ namespace AlRowad_ERP.Models
         public string Notes { get; set; } = string.Empty;
         public byte[] RowVersion { get; set; }
         public int? CreatedBy { get; set; }
+        public string CreatedByName { get; set; } = string.Empty;
         public DateTime? CreatedAt { get; set; }
         public int? UpdatedBy { get; set; }
+        public string UpdatedByName { get; set; } = string.Empty;
         public DateTime? UpdatedAt { get; set; }
         public List<AuctionBuyerInvoiceDetailDto> Details { get; set; } = new List<AuctionBuyerInvoiceDetailDto>();
     }
@@ -213,6 +224,7 @@ namespace AlRowad_ERP.Models
         public decimal CommissionRate { get; set; }
         public decimal CommissionAmount { get; set; }
         public decimal HandlingFee { get; set; }
+        public decimal ZakatAmount { get; set; }
         public decimal NetToFarmer { get; set; }
     }
 

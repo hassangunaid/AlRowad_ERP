@@ -61,6 +61,11 @@ namespace AlRowad_ERP.Forms
             txtFarmerName.KeyDown += FarmerTextBox_KeyDown;
             txtFarmerId.DoubleClick += (s, e) => OpenHeaderFarmerSearch(txtFarmerId.Text.Trim());
             txtFarmerName.DoubleClick += (s, e) => OpenHeaderFarmerSearch(txtFarmerName.Text.Trim());
+            txtTotalHandling.Leave += (s, e) =>
+            {
+                if (!_isRecalculating && (CurrentMode == FormMode.New || CurrentMode == FormMode.Edit))
+                    UpdateFooterTotals(useManualHeaderHandling: true);
+            };
 
             dgvLines.CellValueChanged += DgvLines_CellValueChanged;
             dgvLines.CellBeginEdit += DgvLines_CellBeginEdit;
@@ -110,7 +115,7 @@ namespace AlRowad_ERP.Forms
             colUnitPrice.DefaultCellStyle.Format = priceFmt;
             colTotalAmount.DefaultCellStyle.Format = amtFmt;
             colCommissionAmount.DefaultCellStyle.Format = amtFmt;
-            colHandlingFee.DefaultCellStyle.Format = amtFmt;
+            colZakatAmount.DefaultCellStyle.Format = amtFmt;
             colNetToFarmer.DefaultCellStyle.Format = amtFmt;
         }
 
@@ -133,33 +138,50 @@ namespace AlRowad_ERP.Forms
         {
             bool allowOverride = _defaults != null && _defaults.AllowOverrideInInvoice;
             colCommissionAmount.ReadOnly = !allowOverride;
-            colHandlingFee.ReadOnly = !allowOverride;
+            colZakatAmount.ReadOnly = !allowOverride;
 
-            string commText = _defaults.FarmerCommissionValue > 0m
+            string commText = _defaults != null && _defaults.FarmerCommissionValue > 0m
                 ? $"{_defaults.FarmerCommissionValue:N2}{(_defaults.FarmerCommissionType == "PERCENT" ? "%" : " ثابت")}"
                 : "0";
-            string handText = _defaults.HandlingFeeValue > 0m
+            string zakatText = _defaults != null && _defaults.ZakatValue > 0m
+                ? $"{_defaults.ZakatValue:N2}{(_defaults.ZakatType == "PERCENT" ? "%" : " ثابت")}"
+                : "0";
+            string handText = _defaults != null && _defaults.HandlingFeeValue > 0m
                 ? $"{_defaults.HandlingFeeValue:N2}{(_defaults.HandlingFeeType == "PERCENT" ? "%" : " ثابت")}"
                 : "0";
-            lblPolicyHint.Text = $"وكالة الرعوي ({commText}) | الخصم الإضافي ({handText}) • كتابة مباشرة أو (F9) للمزارع والصنف والوحدة والمشتري • الحذف والتكرار بالزر الأيمن.";
+            lblPolicyHint.Text = $"وكالة الرعوي ({commText}) | الزكاة ({zakatText}) | الخصم الإضافي للإجمالي ({handText}) • كتابة مباشرة أو (F9) • الحذف والتكرار بالزر الأيمن.";
         }
 
         protected override void LockControls(Control parent, bool isReadOnly)
         {
             base.LockControls(parent, isReadOnly);
 
+            bool editing = CurrentMode == FormMode.New || CurrentMode == FormMode.Edit;
+            bool allowOverride = _defaults != null && _defaults.AllowOverrideInInvoice;
+
             txtReceiptCode.ReadOnly = true;
             txtTotalGross.ReadOnly = true;
             txtTotalCommission.ReadOnly = true;
-            txtTotalHandling.ReadOnly = true;
+            txtTotalZakat.ReadOnly = true;
+            txtTotalHandling.ReadOnly = !(editing && allowOverride);
             txtNetPayable.ReadOnly = true;
-            txtReceiptCode.BackColor = Color.FromArgb(245, 247, 250);
-            txtTotalGross.BackColor = Color.FromArgb(245, 247, 250);
-            txtTotalCommission.BackColor = Color.FromArgb(245, 247, 250);
-            txtTotalHandling.BackColor = Color.FromArgb(245, 247, 250);
-            txtNetPayable.BackColor = Color.FromArgb(236, 253, 245);
+            txtCreatedBy.ReadOnly = true;
+            txtCreatedAt.ReadOnly = true;
+            txtUpdatedBy.ReadOnly = true;
+            txtUpdatedAt.ReadOnly = true;
 
-            bool editing = CurrentMode == FormMode.New || CurrentMode == FormMode.Edit;
+            Color roBack = Color.FromArgb(245, 247, 250);
+            txtReceiptCode.BackColor = roBack;
+            txtTotalGross.BackColor = roBack;
+            txtTotalCommission.BackColor = roBack;
+            txtTotalZakat.BackColor = roBack;
+            txtTotalHandling.BackColor = (editing && allowOverride) ? Color.White : roBack;
+            txtNetPayable.BackColor = Color.FromArgb(236, 253, 245);
+            txtCreatedBy.BackColor = roBack;
+            txtCreatedAt.BackColor = roBack;
+            txtUpdatedBy.BackColor = roBack;
+            txtUpdatedAt.BackColor = roBack;
+
             bool lockHeaderForPartialBilling = editing && _currentHasBilledLines;
             txtFarmerId.ReadOnly = !editing || lockHeaderForPartialBilling;
             txtFarmerName.ReadOnly = !editing || lockHeaderForPartialBilling;
@@ -502,6 +524,8 @@ namespace AlRowad_ERP.Forms
             txtVehicle.Clear();
             txtDriver.Clear();
             txtNotes.Clear();
+            txtTotalHandling.Text = SystemSettingsHelper.Format(0m, NumericCategory.AccountingAmount);
+            ClearAuditFields();
             UpdateStatusBadge("جديد (لم يُحفظ بعد)", Color.FromArgb(30, 58, 95));
             UpdateFooterTotals();
 
@@ -604,7 +628,7 @@ namespace AlRowad_ERP.Forms
                     row.Cells[colUnitPrice.Index].Value = line.UnitPrice;
                     row.Cells[colTotalAmount.Index].Value = line.TotalAmount;
                     row.Cells[colCommissionAmount.Index].Value = line.CommissionAmount;
-                    row.Cells[colHandlingFee.Index].Value = line.HandlingFee;
+                    row.Cells[colZakatAmount.Index].Value = line.ZakatAmount;
                     row.Cells[colNetToFarmer.Index].Value = line.NetToFarmer;
                     row.Cells[colRowStatus.Index].Value = line.IsBilledToBuyer ? "مجمّع لمشتري" : "مفتوح";
                     bool rowLocked = line.IsBilledToBuyer;
@@ -618,7 +642,13 @@ namespace AlRowad_ERP.Forms
                 }
                 _isRecalculating = false;
 
-                UpdateFooterTotals();
+                txtTotalHandling.Text = SystemSettingsHelper.Format(dto.TotalHandlingFee, NumericCategory.AccountingAmount);
+                txtCreatedBy.Text = dto.CreatedByName ?? string.Empty;
+                txtCreatedAt.Text = dto.CreatedAt.ToString("dd/MM/yyyy HH:mm");
+                txtUpdatedBy.Text = dto.UpdatedByName ?? string.Empty;
+                txtUpdatedAt.Text = dto.UpdatedAt.HasValue ? dto.UpdatedAt.Value.ToString("dd/MM/yyyy HH:mm") : string.Empty;
+
+                UpdateFooterTotals(useManualHeaderHandling: true);
                 string statusText = dto.IsSettled
                     ? $"مسوّى للمزارع{(dto.LedgerJournalId.HasValue ? $" | قيد #{dto.LedgerJournalId}" : string.Empty)}{(dto.IsJournalPosted ? " (مرحّل)" : " (مسوّدة)")}"
                     : (_currentHasBilledLines ? "مجمّع لمشتري" : "مفتوح (غير مسوّى)");
@@ -641,7 +671,7 @@ namespace AlRowad_ERP.Forms
             e.Row.Cells[colUnitPrice.Index].Value = 0m;
             e.Row.Cells[colTotalAmount.Index].Value = 0m;
             e.Row.Cells[colCommissionAmount.Index].Value = 0m;
-            e.Row.Cells[colHandlingFee.Index].Value = 0m;
+            e.Row.Cells[colZakatAmount.Index].Value = 0m;
             e.Row.Cells[colNetToFarmer.Index].Value = 0m;
             e.Row.Cells[colRowStatus.Index].Value = "جديد";
             e.Row.Tag = false;
@@ -692,7 +722,7 @@ namespace AlRowad_ERP.Forms
                 copy.Cells[colUnitPrice.Index].Value = src.Cells[colUnitPrice.Index].Value;
                 copy.Cells[colTotalAmount.Index].Value = src.Cells[colTotalAmount.Index].Value;
                 copy.Cells[colCommissionAmount.Index].Value = src.Cells[colCommissionAmount.Index].Value;
-                copy.Cells[colHandlingFee.Index].Value = src.Cells[colHandlingFee.Index].Value;
+                copy.Cells[colZakatAmount.Index].Value = src.Cells[colZakatAmount.Index].Value;
                 copy.Cells[colNetToFarmer.Index].Value = src.Cells[colNetToFarmer.Index].Value;
                 copy.Cells[colRowStatus.Index].Value = "جديد";
                 copy.Tag = false;
@@ -711,7 +741,7 @@ namespace AlRowad_ERP.Forms
             if (e.ColumnIndex != colQuantity.Index &&
                 e.ColumnIndex != colUnitPrice.Index &&
                 e.ColumnIndex != colCommissionAmount.Index &&
-                e.ColumnIndex != colHandlingFee.Index)
+                e.ColumnIndex != colZakatAmount.Index)
                 return;
 
             var row = dgvLines.Rows[e.RowIndex];
@@ -719,7 +749,7 @@ namespace AlRowad_ERP.Forms
 
             decimal qty = ParseDec(row.Cells[colQuantity.Index].Value);
             decimal price = ParseDec(row.Cells[colUnitPrice.Index].Value);
-            bool manualEdit = (e.ColumnIndex == colCommissionAmount.Index || e.ColumnIndex == colHandlingFee.Index)
+            bool manualEdit = (e.ColumnIndex == colCommissionAmount.Index || e.ColumnIndex == colZakatAmount.Index)
                               && _defaults != null && _defaults.AllowOverrideInInvoice;
 
             try
@@ -730,12 +760,13 @@ namespace AlRowad_ERP.Forms
                     _defaults,
                     overrideAmounts: manualEdit,
                     manualCommission: ParseDec(row.Cells[colCommissionAmount.Index].Value),
-                    manualHandlingFee: ParseDec(row.Cells[colHandlingFee.Index].Value));
+                    manualHandlingFee: 0m,
+                    manualZakat: ParseDec(row.Cells[colZakatAmount.Index].Value));
 
                 _isRecalculating = true;
                 row.Cells[colTotalAmount.Index].Value = priced.GrossTotal;
                 row.Cells[colCommissionAmount.Index].Value = priced.CommissionAmount;
-                row.Cells[colHandlingFee.Index].Value = priced.HandlingFee;
+                row.Cells[colZakatAmount.Index].Value = priced.ZakatAmount;
                 row.Cells[colNetToFarmer.Index].Value = priced.NetToFarmer;
                 _isRecalculating = false;
                 UpdateFooterTotals();
@@ -747,22 +778,46 @@ namespace AlRowad_ERP.Forms
             }
         }
 
-        private void UpdateFooterTotals()
+        private void UpdateFooterTotals(bool useManualHeaderHandling = false)
         {
-            decimal gross = 0m, comm = 0m, hand = 0m, net = 0m;
+            decimal gross = 0m, comm = 0m, zakat = 0m;
             foreach (DataGridViewRow row in dgvLines.Rows)
             {
                 if (row.IsNewRow) continue;
                 gross += ParseDec(row.Cells[colTotalAmount.Index].Value);
                 comm += ParseDec(row.Cells[colCommissionAmount.Index].Value);
-                hand += ParseDec(row.Cells[colHandlingFee.Index].Value);
-                net += ParseDec(row.Cells[colNetToFarmer.Index].Value);
+                zakat += ParseDec(row.Cells[colZakatAmount.Index].Value);
             }
 
+            decimal headerHandling;
+            if (useManualHeaderHandling || (_defaults != null && _defaults.AllowOverrideInInvoice && ParseDec(txtTotalHandling.Text) > 0m))
+            {
+                headerHandling = Math.Max(0m, ParseDec(txtTotalHandling.Text));
+            }
+            else
+            {
+                headerHandling = _defaults != null
+                    ? AuctionPricingEngine.CalculateConfiguredAmount(gross, _defaults.HandlingFeeValue, _defaults.HandlingFeeType)
+                    : 0m;
+            }
+
+            decimal net = gross - comm - zakat - headerHandling;
+
+            _isRecalculating = true;
             txtTotalGross.Text = SystemSettingsHelper.Format(gross, NumericCategory.AccountingAmount);
             txtTotalCommission.Text = SystemSettingsHelper.Format(comm, NumericCategory.AccountingAmount);
-            txtTotalHandling.Text = SystemSettingsHelper.Format(hand, NumericCategory.AccountingAmount);
+            txtTotalZakat.Text = SystemSettingsHelper.Format(zakat, NumericCategory.AccountingAmount);
+            txtTotalHandling.Text = SystemSettingsHelper.Format(headerHandling, NumericCategory.AccountingAmount);
             txtNetPayable.Text = SystemSettingsHelper.Format(net, NumericCategory.AccountingAmount);
+            _isRecalculating = false;
+        }
+
+        private void ClearAuditFields()
+        {
+            txtCreatedBy.Clear();
+            txtCreatedAt.Clear();
+            txtUpdatedBy.Clear();
+            txtUpdatedAt.Clear();
         }
 
         private void UpdateStatusBadge(string text, Color foreColor)
@@ -846,7 +901,8 @@ namespace AlRowad_ERP.Forms
                     Quantity = ParseDec(row.Cells[colQuantity.Index].Value),
                     UnitPrice = ParseDec(row.Cells[colUnitPrice.Index].Value),
                     CommissionAmount = ParseDec(row.Cells[colCommissionAmount.Index].Value),
-                    HandlingFee = ParseDec(row.Cells[colHandlingFee.Index].Value)
+                    ZakatAmount = ParseDec(row.Cells[colZakatAmount.Index].Value),
+                    HandlingFee = 0m
                 });
             }
 
@@ -859,6 +915,7 @@ namespace AlRowad_ERP.Forms
                 VehicleNumber = txtVehicle.Text.Trim(),
                 DriverName = txtDriver.Text.Trim(),
                 SettlementMode = cmbSettlementMode.SelectedValue?.ToString() ?? AuctionSettlementModes.Aggregated,
+                TotalHandlingFee = Math.Max(0m, ParseDec(txtTotalHandling.Text)),
                 Notes = txtNotes.Text.Trim(),
                 UserId = GetEffectiveUserId(),
                 RowVersion = _currentRowVersion,
@@ -895,6 +952,8 @@ namespace AlRowad_ERP.Forms
             _lastVerifiedFarmerId = string.Empty;
             _lastVerifiedFarmerName = string.Empty;
             dgvLines.Rows.Clear();
+            txtTotalHandling.Text = SystemSettingsHelper.Format(0m, NumericCategory.AccountingAmount);
+            ClearAuditFields();
             UpdateFooterTotals();
             UpdateStatusBadge("عرض", Color.FromArgb(30, 58, 95));
             await base.OnAfterDeleteAsync();

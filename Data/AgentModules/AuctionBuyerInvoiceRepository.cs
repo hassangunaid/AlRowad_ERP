@@ -125,10 +125,14 @@ namespace AlRowad_ERP.Data
                        ISNULL(H.Final_Net_Amount, 0) AS Final_Net_Amount,
                        H.Ledger_Journal_ID, ISNULL(J.Is_Posted, 0) AS Is_Posted,
                        ISNULL(H.Notes, N'') AS Notes,
-                       H.RowVersion, H.Created_By, H.Created_At, H.Updated_By, H.Updated_At
+                       H.RowVersion, H.Created_By, H.Created_At, H.Updated_By, H.Updated_At,
+                       ISNULL(UC.Full_Name, UC.Username) AS Created_By_Name,
+                       ISNULL(UU.Full_Name, UU.Username) AS Updated_By_Name
                 FROM {SystemConstants.Tables.Auction_Buyer_Invoices_Header} H
                 LEFT JOIN {SystemConstants.Tables.Customers} C ON RTRIM(H.Buyer_ID) = RTRIM(C.Cust_ID)
                 LEFT JOIN dbo.Journal_Entries J ON H.Ledger_Journal_ID = J.Journal_ID
+                LEFT JOIN dbo.Users UC ON H.Created_By = UC.User_ID
+                LEFT JOIN dbo.Users UU ON H.Updated_By = UU.User_ID
                 WHERE H.Invoice_ID = @Id AND ISNULL(H.{SystemConstants.Columns.Is_Deleted}, 0) = 0;",
                 new[] { new SqlParameter("@Id", SqlDbType.Int) { Value = invoiceId } });
 
@@ -152,8 +156,10 @@ namespace AlRowad_ERP.Data
                 Notes = ToStr(h["Notes"]),
                 RowVersion = h["RowVersion"] != DBNull.Value ? (byte[])h["RowVersion"] : null,
                 CreatedBy = h["Created_By"] != DBNull.Value ? (int?)Convert.ToInt32(h["Created_By"]) : null,
+                CreatedByName = ToStr(h["Created_By_Name"]),
                 CreatedAt = h["Created_At"] != DBNull.Value ? (DateTime?)Convert.ToDateTime(h["Created_At"]) : null,
                 UpdatedBy = h["Updated_By"] != DBNull.Value ? (int?)Convert.ToInt32(h["Updated_By"]) : null,
+                UpdatedByName = ToStr(h["Updated_By_Name"]),
                 UpdatedAt = h["Updated_At"] != DBNull.Value ? (DateTime?)Convert.ToDateTime(h["Updated_At"]) : null
             };
 

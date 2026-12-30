@@ -713,15 +713,18 @@ namespace AlRowad_ERP.Tests
                 FarmerCommissionValue = 5m,
                 FarmerCommissionType = "PERCENT",
                 HandlingFeeValue = 25m,
-                HandlingFeeType = "FIXED"
+                HandlingFeeType = "FIXED",
+                ZakatValue = 2.5m,
+                ZakatType = "PERCENT"
             };
 
             var r = AuctionPricingEngine.CalculateSaleLine(10m, 200m, defaults);
             AssertEqual(2000m, r.GrossTotal, "Gross = 10 * 200");
             AssertEqual(5m, r.CommissionRate, "Commission rate = 5%");
             AssertEqual(100m, r.CommissionAmount, "Commission = 5% of 2000");
-            AssertEqual(25m, r.HandlingFee, "Fixed handling fee = 25");
-            AssertEqual(1875m, r.NetToFarmer, "Net = 2000 - 100 - 25");
+            AssertEqual(50m, r.ZakatAmount, "Zakat = 2.5% of 2000");
+            AssertEqual(0m, r.HandlingFee, "Per-line handling fee is 0 (moved to header)");
+            AssertEqual(1850m, r.NetToFarmer, "Net = 2000 - 100 - 50");
         }
 
         private static void TestAuctionSaleLineOverrideAndGuard()
