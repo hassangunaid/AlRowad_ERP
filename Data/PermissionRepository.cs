@@ -172,9 +172,10 @@ namespace AlRowad_ERP.Data
 
             foreach (DataRow row in dt.Rows)
             {
+                string code = row["Permission_Code"]?.ToString() ?? string.Empty;
                 items.Add(new UserPermissionDto
                 {
-                    PermissionCode = row["Permission_Code"]?.ToString() ?? string.Empty,
+                    PermissionCode = code,
                     ModuleName = row["Module_Name"]?.ToString() ?? string.Empty,
                     DisplayName = row["Display_Name"]?.ToString() ?? string.Empty,
                     SortOrder = row["Sort_Order"] != DBNull.Value ? Convert.ToInt32(row["Sort_Order"]) : 0,
@@ -182,7 +183,8 @@ namespace AlRowad_ERP.Data
                     CanAdd = row["Can_Add"] != DBNull.Value && Convert.ToBoolean(row["Can_Add"]),
                     CanEdit = row["Can_Edit"] != DBNull.Value && Convert.ToBoolean(row["Can_Edit"]),
                     CanDelete = row["Can_Delete"] != DBNull.Value && Convert.ToBoolean(row["Can_Delete"]),
-                    CanPrint = row["Can_Print"] != DBNull.Value && Convert.ToBoolean(row["Can_Print"])
+                    CanPrint = row["Can_Print"] != DBNull.Value && Convert.ToBoolean(row["Can_Print"]),
+                    IsOperationPermission = ScreenPermissionDiscovery.IsOperationPermissionCode(code)
                 });
             }
 

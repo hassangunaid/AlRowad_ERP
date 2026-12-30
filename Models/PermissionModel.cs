@@ -14,5 +14,6 @@ namespace AlRowad_ERP.Models
         public bool CanEdit { get; set; }
         public bool CanDelete { get; set; }
         public bool CanPrint { get; set; }
+        public bool IsOperationPermission { get; set; }
     }
 }

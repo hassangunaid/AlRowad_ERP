@@ -12,6 +12,7 @@ namespace AlRowad_ERP.Core.Security
         public string ModuleName { get; set; } = string.Empty;
         public string DisplayName { get; set; } = string.Empty;
         public int SortOrder { get; set; } = 1000;
+        public bool IsOperationPermission { get; set; }
     }
 
     /// <summary>
@@ -21,6 +22,14 @@ namespace AlRowad_ERP.Core.Security
     /// </summary>
     public static class ScreenPermissionDiscovery
     {
+        private static readonly HashSet<string> OperationPermissionCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            Core.Constants.SystemConstants.Permissions.AuctionEditAfterPartialBilling
+        };
+
+        public static bool IsOperationPermissionCode(string permissionCode) =>
+            !string.IsNullOrWhiteSpace(permissionCode) && OperationPermissionCodes.Contains(permissionCode.Trim());
+
         // الشاشات الداخلية/الأب/الحوارات المستثناة تلقائياً من جدول الصلاحيات
         private static readonly HashSet<string> ExcludedFormNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -75,7 +84,8 @@ namespace AlRowad_ERP.Core.Security
                         PermissionCode = code,
                         ModuleName = string.IsNullOrWhiteSpace(attr.ModuleName) ? InferModuleName(type) : attr.ModuleName.Trim(),
                         DisplayName = string.IsNullOrWhiteSpace(attr.DisplayName) ? type.Name : attr.DisplayName.Trim(),
-                        SortOrder = attr.SortOrder
+                        SortOrder = attr.SortOrder,
+                        IsOperationPermission = IsOperationPermissionCode(code)
                     });
                 }
                 else
@@ -85,7 +95,8 @@ namespace AlRowad_ERP.Core.Security
                         PermissionCode = type.Name,
                         ModuleName = InferModuleName(type),
                         DisplayName = type.Name,
-                        SortOrder = 1000
+                        SortOrder = 1000,
+                        IsOperationPermission = false
                     });
                 }
             }
@@ -95,7 +106,8 @@ namespace AlRowad_ERP.Core.Security
                 PermissionCode = Core.Constants.SystemConstants.Permissions.AuctionEditAfterPartialBilling,
                 ModuleName = "إدارة الوكيل الوسيط",
                 DisplayName = "السماح بتعديل فاتورة الحراج بعد الإنزال منها (الأسطر غير المنزّلة فقط)",
-                SortOrder = 31
+                SortOrder = 31,
+                IsOperationPermission = true
             });
 
             return discovered
