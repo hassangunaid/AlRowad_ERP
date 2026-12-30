@@ -81,16 +81,16 @@ namespace AlRowad_ERP.Forms
             // 
             this.alRowadToolBar.Anchor = System.Windows.Forms.AnchorStyles.Top;
             this.alRowadToolBar.BackColor = System.Drawing.Color.Transparent;
-            this.alRowadToolBar.Location = new System.Drawing.Point(138, 6);
+            this.alRowadToolBar.Location = new System.Drawing.Point(98, 6);
             this.alRowadToolBar.Name = "alRowadToolBar";
             this.alRowadToolBar.Size = new System.Drawing.Size(984, 48);
             this.alRowadToolBar.TabIndex = 0;
             // 
             // lblReceiptCode
             // 
-            this.lblReceiptCode.Location = new System.Drawing.Point(16, 62);
+            this.lblReceiptCode.Location = new System.Drawing.Point(16, 60);
             this.lblReceiptCode.Name = "lblReceiptCode";
-            this.lblReceiptCode.Size = new System.Drawing.Size(105, 26);
+            this.lblReceiptCode.Size = new System.Drawing.Size(105, 28);
             this.lblReceiptCode.TabIndex = 1;
             this.lblReceiptCode.Text = "رقم الحراج:";
             this.lblReceiptCode.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -98,18 +98,18 @@ namespace AlRowad_ERP.Forms
             // txtReceiptCode
             // 
             this.txtReceiptCode.BackColor = System.Drawing.Color.FromArgb(245, 247, 250);
-            this.txtReceiptCode.Location = new System.Drawing.Point(126, 62);
+            this.txtReceiptCode.Location = new System.Drawing.Point(126, 60);
             this.txtReceiptCode.Name = "txtReceiptCode";
             this.txtReceiptCode.ReadOnly = true;
-            this.txtReceiptCode.Size = new System.Drawing.Size(175, 26);
+            this.txtReceiptCode.Size = new System.Drawing.Size(175, 30);
             this.txtReceiptCode.TabIndex = 2;
             this.txtReceiptCode.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // lblReceiptDate
             // 
-            this.lblReceiptDate.Location = new System.Drawing.Point(321, 62);
+            this.lblReceiptDate.Location = new System.Drawing.Point(316, 60);
             this.lblReceiptDate.Name = "lblReceiptDate";
-            this.lblReceiptDate.Size = new System.Drawing.Size(75, 26);
+            this.lblReceiptDate.Size = new System.Drawing.Size(75, 28);
             this.lblReceiptDate.TabIndex = 3;
             this.lblReceiptDate.Text = "التاريخ:";
             this.lblReceiptDate.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -117,19 +117,19 @@ namespace AlRowad_ERP.Forms
             // dtpReceiptDate
             // 
             this.dtpReceiptDate.DateValue = new System.DateTime(2026, 12, 28, 0, 0, 0, 0);
-            this.dtpReceiptDate.Location = new System.Drawing.Point(401, 62);
+            this.dtpReceiptDate.Location = new System.Drawing.Point(396, 60);
             this.dtpReceiptDate.MaxLength = 10;
             this.dtpReceiptDate.Name = "dtpReceiptDate";
-            this.dtpReceiptDate.Size = new System.Drawing.Size(165, 26);
+            this.dtpReceiptDate.Size = new System.Drawing.Size(165, 30);
             this.dtpReceiptDate.TabIndex = 4;
             this.dtpReceiptDate.Text = "28/12/2026";
             this.dtpReceiptDate.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // lblSettlementMode
             // 
-            this.lblSettlementMode.Location = new System.Drawing.Point(586, 62);
+            this.lblSettlementMode.Location = new System.Drawing.Point(576, 60);
             this.lblSettlementMode.Name = "lblSettlementMode";
-            this.lblSettlementMode.Size = new System.Drawing.Size(100, 26);
+            this.lblSettlementMode.Size = new System.Drawing.Size(100, 28);
             this.lblSettlementMode.TabIndex = 5;
             this.lblSettlementMode.Text = "نمط التقييد:";
             this.lblSettlementMode.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -137,9 +137,9 @@ namespace AlRowad_ERP.Forms
             // cmbSettlementMode
             // 
             this.cmbSettlementMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbSettlementMode.Location = new System.Drawing.Point(691, 62);
+            this.cmbSettlementMode.Location = new System.Drawing.Point(681, 60);
             this.cmbSettlementMode.Name = "cmbSettlementMode";
-            this.cmbSettlementMode.Size = new System.Drawing.Size(255, 26);
+            this.cmbSettlementMode.Size = new System.Drawing.Size(210, 30);
             this.cmbSettlementMode.TabIndex = 6;
             // 
             // lblStatusBadge
@@ -148,58 +148,58 @@ namespace AlRowad_ERP.Forms
             this.lblStatusBadge.BackColor = System.Drawing.Color.FromArgb(240, 244, 248);
             this.lblStatusBadge.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.lblStatusBadge.ForeColor = System.Drawing.Color.FromArgb(30, 58, 95);
-            this.lblStatusBadge.Location = new System.Drawing.Point(966, 61);
+            this.lblStatusBadge.Location = new System.Drawing.Point(906, 59);
             this.lblStatusBadge.Name = "lblStatusBadge";
-            this.lblStatusBadge.Size = new System.Drawing.Size(278, 28);
+            this.lblStatusBadge.Size = new System.Drawing.Size(258, 30);
             this.lblStatusBadge.TabIndex = 7;
             this.lblStatusBadge.Text = "الحالة: عرض";
             this.lblStatusBadge.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // lblFarmer
             // 
-            this.lblFarmer.Location = new System.Drawing.Point(16, 94);
+            this.lblFarmer.Location = new System.Drawing.Point(16, 98);
             this.lblFarmer.Name = "lblFarmer";
-            this.lblFarmer.Size = new System.Drawing.Size(105, 26);
+            this.lblFarmer.Size = new System.Drawing.Size(105, 28);
             this.lblFarmer.TabIndex = 8;
             this.lblFarmer.Text = "المزارع:";
             this.lblFarmer.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // txtFarmerId
             // 
-            this.txtFarmerId.Location = new System.Drawing.Point(126, 94);
+            this.txtFarmerId.Location = new System.Drawing.Point(126, 98);
             this.txtFarmerId.Name = "txtFarmerId";
-            this.txtFarmerId.Size = new System.Drawing.Size(95, 26);
+            this.txtFarmerId.Size = new System.Drawing.Size(90, 30);
             this.txtFarmerId.TabIndex = 9;
             this.txtFarmerId.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // txtFarmerName
             // 
-            this.txtFarmerName.Location = new System.Drawing.Point(226, 94);
+            this.txtFarmerName.Location = new System.Drawing.Point(221, 98);
             this.txtFarmerName.Name = "txtFarmerName";
-            this.txtFarmerName.Size = new System.Drawing.Size(205, 26);
+            this.txtFarmerName.Size = new System.Drawing.Size(195, 30);
             this.txtFarmerName.TabIndex = 9;
             // 
             // lblVehicle
             // 
-            this.lblVehicle.Location = new System.Drawing.Point(451, 94);
+            this.lblVehicle.Location = new System.Drawing.Point(431, 98);
             this.lblVehicle.Name = "lblVehicle";
-            this.lblVehicle.Size = new System.Drawing.Size(105, 26);
+            this.lblVehicle.Size = new System.Drawing.Size(105, 28);
             this.lblVehicle.TabIndex = 10;
             this.lblVehicle.Text = "رقم المركبة:";
             this.lblVehicle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // txtVehicle
             // 
-            this.txtVehicle.Location = new System.Drawing.Point(561, 94);
+            this.txtVehicle.Location = new System.Drawing.Point(541, 98);
             this.txtVehicle.Name = "txtVehicle";
-            this.txtVehicle.Size = new System.Drawing.Size(185, 26);
+            this.txtVehicle.Size = new System.Drawing.Size(175, 30);
             this.txtVehicle.TabIndex = 11;
             // 
             // lblDriver
             // 
-            this.lblDriver.Location = new System.Drawing.Point(766, 94);
+            this.lblDriver.Location = new System.Drawing.Point(731, 98);
             this.lblDriver.Name = "lblDriver";
-            this.lblDriver.Size = new System.Drawing.Size(100, 26);
+            this.lblDriver.Size = new System.Drawing.Size(110, 28);
             this.lblDriver.TabIndex = 12;
             this.lblDriver.Text = "اسم السائق:";
             this.lblDriver.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -207,16 +207,16 @@ namespace AlRowad_ERP.Forms
             // txtDriver
             // 
             this.txtDriver.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
-            this.txtDriver.Location = new System.Drawing.Point(871, 94);
+            this.txtDriver.Location = new System.Drawing.Point(846, 98);
             this.txtDriver.Name = "txtDriver";
-            this.txtDriver.Size = new System.Drawing.Size(373, 26);
+            this.txtDriver.Size = new System.Drawing.Size(318, 30);
             this.txtDriver.TabIndex = 13;
             // 
             // lblNotes
             // 
-            this.lblNotes.Location = new System.Drawing.Point(16, 126);
+            this.lblNotes.Location = new System.Drawing.Point(16, 136);
             this.lblNotes.Name = "lblNotes";
-            this.lblNotes.Size = new System.Drawing.Size(105, 26);
+            this.lblNotes.Size = new System.Drawing.Size(105, 28);
             this.lblNotes.TabIndex = 14;
             this.lblNotes.Text = "ملاحظات:";
             this.lblNotes.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -224,18 +224,18 @@ namespace AlRowad_ERP.Forms
             // txtNotes
             // 
             this.txtNotes.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
-            this.txtNotes.Location = new System.Drawing.Point(126, 126);
+            this.txtNotes.Location = new System.Drawing.Point(126, 136);
             this.txtNotes.MaxLength = 300;
             this.txtNotes.Name = "txtNotes";
-            this.txtNotes.Size = new System.Drawing.Size(905, 26);
+            this.txtNotes.Size = new System.Drawing.Size(830, 30);
             this.txtNotes.TabIndex = 15;
             // 
             // chkShowAllCustomers
             // 
             this.chkShowAllCustomers.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.chkShowAllCustomers.Location = new System.Drawing.Point(1051, 126);
+            this.chkShowAllCustomers.Location = new System.Drawing.Point(971, 136);
             this.chkShowAllCustomers.Name = "chkShowAllCustomers";
-            this.chkShowAllCustomers.Size = new System.Drawing.Size(193, 26);
+            this.chkShowAllCustomers.Size = new System.Drawing.Size(193, 28);
             this.chkShowAllCustomers.TabIndex = 16;
             this.chkShowAllCustomers.Text = "عرض كل العملاء";
             this.toolTipInfo.SetToolTip(this.chkShowAllCustomers, "عند عدم التحديد تظهر فقط حسابات مشتري الحراج (Is_Auction_Buyer = 1).");
@@ -245,9 +245,9 @@ namespace AlRowad_ERP.Forms
             // 
             this.lblPolicyHint.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
             this.lblPolicyHint.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105);
-            this.lblPolicyHint.Location = new System.Drawing.Point(16, 156);
+            this.lblPolicyHint.Location = new System.Drawing.Point(16, 172);
             this.lblPolicyHint.Name = "lblPolicyHint";
-            this.lblPolicyHint.Size = new System.Drawing.Size(1228, 22);
+            this.lblPolicyHint.Size = new System.Drawing.Size(1148, 26);
             this.lblPolicyHint.TabIndex = 17;
             this.lblPolicyHint.Text = "الإضافة مباشرة بآخر سطر بالجدول • الحذف والتكرار عبر الزر الأيمن للفأرة.";
             this.lblPolicyHint.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -267,7 +267,7 @@ namespace AlRowad_ERP.Forms
             headerStyle.ForeColor = System.Drawing.Color.White;
             headerStyle.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
             this.dgvLines.ColumnHeadersDefaultCellStyle = headerStyle;
-            this.dgvLines.ColumnHeadersHeight = 34;
+            this.dgvLines.ColumnHeadersHeight = 36;
             this.dgvLines.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             this.dgvLines.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.Col_Serial,
@@ -285,13 +285,13 @@ namespace AlRowad_ERP.Forms
             this.colNetToFarmer,
             this.colRowStatus});
             this.dgvLines.EnableHeadersVisualStyles = false;
-            this.dgvLines.Location = new System.Drawing.Point(16, 182);
+            this.dgvLines.Location = new System.Drawing.Point(16, 204);
             this.dgvLines.MultiSelect = false;
             this.dgvLines.Name = "dgvLines";
             this.dgvLines.RowHeadersVisible = false;
-            this.dgvLines.RowTemplate.Height = 26;
+            this.dgvLines.RowTemplate.Height = 28;
             this.dgvLines.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.CellSelect;
-            this.dgvLines.Size = new System.Drawing.Size(1228, 342);
+            this.dgvLines.Size = new System.Drawing.Size(1148, 334);
             this.dgvLines.TabIndex = 18;
             // 
             // Col_Serial
@@ -404,9 +404,9 @@ namespace AlRowad_ERP.Forms
             // lblTotalGross
             // 
             this.lblTotalGross.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
-            this.lblTotalGross.Location = new System.Drawing.Point(16, 536);
+            this.lblTotalGross.Location = new System.Drawing.Point(16, 548);
             this.lblTotalGross.Name = "lblTotalGross";
-            this.lblTotalGross.Size = new System.Drawing.Size(78, 26);
+            this.lblTotalGross.Size = new System.Drawing.Size(92, 28);
             this.lblTotalGross.TabIndex = 19;
             this.lblTotalGross.Text = "إجمالي البيع:";
             this.lblTotalGross.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -416,10 +416,10 @@ namespace AlRowad_ERP.Forms
             this.txtTotalGross.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.txtTotalGross.BackColor = System.Drawing.Color.FromArgb(245, 247, 250);
             this.txtTotalGross.FormatCategory = AlRowad_ERP.Core.NumericCategory.AccountingAmount;
-            this.txtTotalGross.Location = new System.Drawing.Point(96, 534);
+            this.txtTotalGross.Location = new System.Drawing.Point(110, 547);
             this.txtTotalGross.Name = "txtTotalGross";
             this.txtTotalGross.ReadOnly = true;
-            this.txtTotalGross.Size = new System.Drawing.Size(132, 28);
+            this.txtTotalGross.Size = new System.Drawing.Size(118, 30);
             this.txtTotalGross.TabIndex = 20;
             this.txtTotalGross.Text = "0.00";
             this.txtTotalGross.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
@@ -427,9 +427,9 @@ namespace AlRowad_ERP.Forms
             // lblTotalCommission
             // 
             this.lblTotalCommission.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
-            this.lblTotalCommission.Location = new System.Drawing.Point(240, 536);
+            this.lblTotalCommission.Location = new System.Drawing.Point(236, 548);
             this.lblTotalCommission.Name = "lblTotalCommission";
-            this.lblTotalCommission.Size = new System.Drawing.Size(82, 26);
+            this.lblTotalCommission.Size = new System.Drawing.Size(94, 28);
             this.lblTotalCommission.TabIndex = 21;
             this.lblTotalCommission.Text = "وكالة الرعوي:";
             this.lblTotalCommission.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -439,10 +439,10 @@ namespace AlRowad_ERP.Forms
             this.txtTotalCommission.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.txtTotalCommission.BackColor = System.Drawing.Color.FromArgb(245, 247, 250);
             this.txtTotalCommission.FormatCategory = AlRowad_ERP.Core.NumericCategory.AccountingAmount;
-            this.txtTotalCommission.Location = new System.Drawing.Point(324, 534);
+            this.txtTotalCommission.Location = new System.Drawing.Point(332, 547);
             this.txtTotalCommission.Name = "txtTotalCommission";
             this.txtTotalCommission.ReadOnly = true;
-            this.txtTotalCommission.Size = new System.Drawing.Size(128, 28);
+            this.txtTotalCommission.Size = new System.Drawing.Size(115, 30);
             this.txtTotalCommission.TabIndex = 22;
             this.txtTotalCommission.Text = "0.00";
             this.txtTotalCommission.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
@@ -450,9 +450,9 @@ namespace AlRowad_ERP.Forms
             // lblTotalZakat
             // 
             this.lblTotalZakat.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
-            this.lblTotalZakat.Location = new System.Drawing.Point(464, 536);
+            this.lblTotalZakat.Location = new System.Drawing.Point(455, 548);
             this.lblTotalZakat.Name = "lblTotalZakat";
-            this.lblTotalZakat.Size = new System.Drawing.Size(54, 26);
+            this.lblTotalZakat.Size = new System.Drawing.Size(58, 28);
             this.lblTotalZakat.TabIndex = 23;
             this.lblTotalZakat.Text = "الزكاة:";
             this.lblTotalZakat.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -462,10 +462,10 @@ namespace AlRowad_ERP.Forms
             this.txtTotalZakat.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.txtTotalZakat.BackColor = System.Drawing.Color.FromArgb(245, 247, 250);
             this.txtTotalZakat.FormatCategory = AlRowad_ERP.Core.NumericCategory.AccountingAmount;
-            this.txtTotalZakat.Location = new System.Drawing.Point(520, 534);
+            this.txtTotalZakat.Location = new System.Drawing.Point(515, 547);
             this.txtTotalZakat.Name = "txtTotalZakat";
             this.txtTotalZakat.ReadOnly = true;
-            this.txtTotalZakat.Size = new System.Drawing.Size(124, 28);
+            this.txtTotalZakat.Size = new System.Drawing.Size(105, 30);
             this.txtTotalZakat.TabIndex = 24;
             this.txtTotalZakat.Text = "0.00";
             this.txtTotalZakat.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
@@ -473,9 +473,9 @@ namespace AlRowad_ERP.Forms
             // lblTotalHandling
             // 
             this.lblTotalHandling.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
-            this.lblTotalHandling.Location = new System.Drawing.Point(656, 536);
+            this.lblTotalHandling.Location = new System.Drawing.Point(628, 548);
             this.lblTotalHandling.Name = "lblTotalHandling";
-            this.lblTotalHandling.Size = new System.Drawing.Size(96, 26);
+            this.lblTotalHandling.Size = new System.Drawing.Size(108, 28);
             this.lblTotalHandling.TabIndex = 25;
             this.lblTotalHandling.Text = "الخصم الإضافي:";
             this.lblTotalHandling.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -485,10 +485,10 @@ namespace AlRowad_ERP.Forms
             this.txtTotalHandling.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.txtTotalHandling.BackColor = System.Drawing.Color.FromArgb(245, 247, 250);
             this.txtTotalHandling.FormatCategory = AlRowad_ERP.Core.NumericCategory.AccountingAmount;
-            this.txtTotalHandling.Location = new System.Drawing.Point(754, 534);
+            this.txtTotalHandling.Location = new System.Drawing.Point(738, 547);
             this.txtTotalHandling.Name = "txtTotalHandling";
             this.txtTotalHandling.ReadOnly = true;
-            this.txtTotalHandling.Size = new System.Drawing.Size(128, 28);
+            this.txtTotalHandling.Size = new System.Drawing.Size(115, 30);
             this.txtTotalHandling.TabIndex = 26;
             this.txtTotalHandling.Text = "0.00";
             this.txtTotalHandling.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
@@ -497,9 +497,9 @@ namespace AlRowad_ERP.Forms
             // 
             this.lblNetPayable.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.lblNetPayable.ForeColor = System.Drawing.Color.FromArgb(21, 128, 61);
-            this.lblNetPayable.Location = new System.Drawing.Point(896, 536);
+            this.lblNetPayable.Location = new System.Drawing.Point(863, 548);
             this.lblNetPayable.Name = "lblNetPayable";
-            this.lblNetPayable.Size = new System.Drawing.Size(90, 26);
+            this.lblNetPayable.Size = new System.Drawing.Size(98, 28);
             this.lblNetPayable.TabIndex = 27;
             this.lblNetPayable.Text = "صافي المزارع:";
             this.lblNetPayable.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -510,10 +510,10 @@ namespace AlRowad_ERP.Forms
             this.txtNetPayable.BackColor = System.Drawing.Color.FromArgb(236, 253, 245);
             this.txtNetPayable.ForeColor = System.Drawing.Color.FromArgb(21, 128, 61);
             this.txtNetPayable.FormatCategory = AlRowad_ERP.Core.NumericCategory.AccountingAmount;
-            this.txtNetPayable.Location = new System.Drawing.Point(988, 534);
+            this.txtNetPayable.Location = new System.Drawing.Point(963, 547);
             this.txtNetPayable.Name = "txtNetPayable";
             this.txtNetPayable.ReadOnly = true;
-            this.txtNetPayable.Size = new System.Drawing.Size(160, 28);
+            this.txtNetPayable.Size = new System.Drawing.Size(135, 30);
             this.txtNetPayable.TabIndex = 28;
             this.txtNetPayable.Text = "0.00";
             this.txtNetPayable.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
@@ -521,9 +521,9 @@ namespace AlRowad_ERP.Forms
             // lblCreatedBy
             // 
             this.lblCreatedBy.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
-            this.lblCreatedBy.Location = new System.Drawing.Point(16, 574);
+            this.lblCreatedBy.Location = new System.Drawing.Point(16, 588);
             this.lblCreatedBy.Name = "lblCreatedBy";
-            this.lblCreatedBy.Size = new System.Drawing.Size(86, 24);
+            this.lblCreatedBy.Size = new System.Drawing.Size(95, 28);
             this.lblCreatedBy.TabIndex = 29;
             this.lblCreatedBy.Text = "أنشئ بواسطة:";
             this.lblCreatedBy.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -532,19 +532,19 @@ namespace AlRowad_ERP.Forms
             // 
             this.txtCreatedBy.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.txtCreatedBy.BackColor = System.Drawing.Color.FromArgb(245, 247, 250);
-            this.txtCreatedBy.Location = new System.Drawing.Point(104, 572);
+            this.txtCreatedBy.Location = new System.Drawing.Point(113, 587);
             this.txtCreatedBy.Name = "txtCreatedBy";
             this.txtCreatedBy.ReadOnly = true;
-            this.txtCreatedBy.Size = new System.Drawing.Size(170, 24);
+            this.txtCreatedBy.Size = new System.Drawing.Size(155, 28);
             this.txtCreatedBy.TabIndex = 30;
             this.txtCreatedBy.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // lblCreatedAt
             // 
             this.lblCreatedAt.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
-            this.lblCreatedAt.Location = new System.Drawing.Point(290, 574);
+            this.lblCreatedAt.Location = new System.Drawing.Point(280, 588);
             this.lblCreatedAt.Name = "lblCreatedAt";
-            this.lblCreatedAt.Size = new System.Drawing.Size(82, 24);
+            this.lblCreatedAt.Size = new System.Drawing.Size(95, 28);
             this.lblCreatedAt.TabIndex = 31;
             this.lblCreatedAt.Text = "تاريخ الإنشاء:";
             this.lblCreatedAt.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -553,19 +553,19 @@ namespace AlRowad_ERP.Forms
             // 
             this.txtCreatedAt.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.txtCreatedAt.BackColor = System.Drawing.Color.FromArgb(245, 247, 250);
-            this.txtCreatedAt.Location = new System.Drawing.Point(374, 572);
+            this.txtCreatedAt.Location = new System.Drawing.Point(377, 587);
             this.txtCreatedAt.Name = "txtCreatedAt";
             this.txtCreatedAt.ReadOnly = true;
-            this.txtCreatedAt.Size = new System.Drawing.Size(160, 24);
+            this.txtCreatedAt.Size = new System.Drawing.Size(150, 28);
             this.txtCreatedAt.TabIndex = 32;
             this.txtCreatedAt.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // lblUpdatedBy
             // 
             this.lblUpdatedBy.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
-            this.lblUpdatedBy.Location = new System.Drawing.Point(552, 574);
+            this.lblUpdatedBy.Location = new System.Drawing.Point(545, 588);
             this.lblUpdatedBy.Name = "lblUpdatedBy";
-            this.lblUpdatedBy.Size = new System.Drawing.Size(86, 24);
+            this.lblUpdatedBy.Size = new System.Drawing.Size(95, 28);
             this.lblUpdatedBy.TabIndex = 33;
             this.lblUpdatedBy.Text = "عدّل بواسطة:";
             this.lblUpdatedBy.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -574,19 +574,19 @@ namespace AlRowad_ERP.Forms
             // 
             this.txtUpdatedBy.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.txtUpdatedBy.BackColor = System.Drawing.Color.FromArgb(245, 247, 250);
-            this.txtUpdatedBy.Location = new System.Drawing.Point(640, 572);
+            this.txtUpdatedBy.Location = new System.Drawing.Point(642, 587);
             this.txtUpdatedBy.Name = "txtUpdatedBy";
             this.txtUpdatedBy.ReadOnly = true;
-            this.txtUpdatedBy.Size = new System.Drawing.Size(170, 24);
+            this.txtUpdatedBy.Size = new System.Drawing.Size(155, 28);
             this.txtUpdatedBy.TabIndex = 34;
             this.txtUpdatedBy.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // lblUpdatedAt
             // 
             this.lblUpdatedAt.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
-            this.lblUpdatedAt.Location = new System.Drawing.Point(828, 574);
+            this.lblUpdatedAt.Location = new System.Drawing.Point(815, 588);
             this.lblUpdatedAt.Name = "lblUpdatedAt";
-            this.lblUpdatedAt.Size = new System.Drawing.Size(82, 24);
+            this.lblUpdatedAt.Size = new System.Drawing.Size(95, 28);
             this.lblUpdatedAt.TabIndex = 35;
             this.lblUpdatedAt.Text = "تاريخ التعديل:";
             this.lblUpdatedAt.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -595,17 +595,17 @@ namespace AlRowad_ERP.Forms
             // 
             this.txtUpdatedAt.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.txtUpdatedAt.BackColor = System.Drawing.Color.FromArgb(245, 247, 250);
-            this.txtUpdatedAt.Location = new System.Drawing.Point(912, 572);
+            this.txtUpdatedAt.Location = new System.Drawing.Point(912, 587);
             this.txtUpdatedAt.Name = "txtUpdatedAt";
             this.txtUpdatedAt.ReadOnly = true;
-            this.txtUpdatedAt.Size = new System.Drawing.Size(160, 24);
+            this.txtUpdatedAt.Size = new System.Drawing.Size(150, 28);
             this.txtUpdatedAt.TabIndex = 36;
             this.txtUpdatedAt.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // AuctionReceiptForm
             // 
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
-            this.ClientSize = new System.Drawing.Size(1260, 608);
+            this.ClientSize = new System.Drawing.Size(1180, 628);
             this.Controls.Add(this.txtUpdatedAt);
             this.Controls.Add(this.lblUpdatedAt);
             this.Controls.Add(this.txtUpdatedBy);
@@ -644,7 +644,7 @@ namespace AlRowad_ERP.Forms
             this.Controls.Add(this.txtReceiptCode);
             this.Controls.Add(this.lblReceiptCode);
             this.Controls.Add(this.alRowadToolBar);
-            this.MinimumSize = new System.Drawing.Size(1080, 560);
+            this.MinimumSize = new System.Drawing.Size(1120, 580);
             this.Name = "AuctionReceiptForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "فاتورة الحراج الفوري - إدارة الوكيل الوسيط";
