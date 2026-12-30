@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Models;
 using System;
@@ -38,6 +38,7 @@ namespace AlRowad_ERP.Data
                 SELECT
                     D.Detail_ID AS [Source_Shipment_Detail_ID],
                     H.Shipment_Code AS [رقم الحمولة],
+                    H.Receipt_Date AS [تاريخ الحمولة],
                     H.Status_Code AS [حالة الحمولة],
                     H.Driver_Name AS [اسم السائق],
                     H.Vehicle_Number AS [رقم المركبة],
@@ -104,6 +105,7 @@ namespace AlRowad_ERP.Data
                     Source_Shipment_Detail_ID = dt.Columns.Contains("Source_Shipment_Detail_ID") && row["Source_Shipment_Detail_ID"] != DBNull.Value
                         ? Convert.ToInt32(row["Source_Shipment_Detail_ID"]) : 0,
                     Shipment_Code = dt.Columns.Contains("رقم الحمولة") && row["رقم الحمولة"] != DBNull.Value ? row["رقم الحمولة"].ToString() : string.Empty,
+                    Receipt_Date = dt.Columns.Contains("تاريخ الحمولة") && row["تاريخ الحمولة"] != DBNull.Value ? Convert.ToDateTime(row["تاريخ الحمولة"]) : DateTime.Today,
                     Status_Code = dt.Columns.Contains("حالة الحمولة") && row["حالة الحمولة"] != DBNull.Value ? row["حالة الحمولة"].ToString() : string.Empty,
                     Driver_Name = dt.Columns.Contains("اسم السائق") && row["اسم السائق"] != DBNull.Value ? row["اسم السائق"].ToString() : string.Empty,
                     Vehicle_Number = dt.Columns.Contains("رقم المركبة") && row["رقم المركبة"] != DBNull.Value ? row["رقم المركبة"].ToString() : string.Empty,

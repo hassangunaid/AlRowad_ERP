@@ -622,6 +622,82 @@ namespace AlRowad_ERP.Data
             return res.StatusCode;
         }
 
+        public async Task<List<ShipmentEvaluationAssistantRowDto>> GetEvaluationAssistantRowsAsync()
+        {
+            string query = $@"
+                SELECT
+                    H.{SystemConstants.Columns.Shipment_ID} AS Shipment_ID,
+                    H.{SystemConstants.Columns.Shipment_Code} AS Shipment_Code,
+                    H.{SystemConstants.Columns.Receipt_Date} AS Receipt_Date,
+                    ISNULL(H.{SystemConstants.Columns.Driver_Name}, N'') AS Driver_Name,
+                    ISNULL(H.{SystemConstants.Columns.Vehicle_Number}, N'') AS Vehicle_Number,
+                    ISNULL(H.Status_Code, N'ESTIMATED') AS Status_Code,
+                    ISNULL(ST.Status_Name_Ar, ISNULL(H.Status_Code, N'')) AS Status_Name_Ar,
+                    D.{SystemConstants.Columns.Detail_ID} AS Detail_ID,
+                    RTRIM(ISNULL(D.{SystemConstants.Columns.Farmer_ID}, N'')) AS Farmer_ID,
+                    ISNULL(S.Supp_Name, ISNULL(D.{SystemConstants.Columns.Farmer_ID}, N'')) AS Farmer_Name,
+                    D.Item_ID,
+                    ISNULL(I.Item_Name, N'') AS Item_Name,
+                    D.Unit_ID,
+                    ISNULL(U.Unit_Name, N'') AS Unit_Name,
+                    ISNULL(D.Quantity, 0) AS Quantity,
+                    ISNULL(D.{SystemConstants.Columns.Estimated_Price}, 0) AS Estimated_Price,
+                    ISNULL(D.{SystemConstants.Columns.Estimated_Total}, 0) AS Estimated_Total,
+                    ISNULL(D.{SystemConstants.Columns.Actual_Price}, 0) AS Actual_Price,
+                    ISNULL(D.{SystemConstants.Columns.Actual_Total}, 0) AS Actual_Total,
+                    ISNULL(D.{SystemConstants.Columns.Discount_Numeric}, 0) AS Discount_Numeric,
+                    ISNULL(D.Agency_Discount_Amount, 0) AS Agency_Discount_Amount,
+                    ISNULL(D.Zakat_Amount, 0) AS Zakat_Amount,
+                    ISNULL(D.{SystemConstants.Columns.Net_Amount}, 0) AS Net_Amount,
+                    ISNULL(D.{SystemConstants.Columns.Is_Invoiced_To_Farmer}, 0) AS Is_Invoiced_To_Farmer
+                FROM {SystemConstants.Tables.Shipment_Receipt_Details} D
+                INNER JOIN {SystemConstants.Tables.Shipment_Receipt_Headers} H ON D.{SystemConstants.Columns.Shipment_ID} = H.{SystemConstants.Columns.Shipment_ID}
+                LEFT JOIN dbo.Shipment_Statuses ST ON H.Status_Code = ST.Status_Code
+                LEFT JOIN {SystemConstants.Tables.Suppliers} S ON RTRIM(D.{SystemConstants.Columns.Farmer_ID}) = RTRIM(S.Supp_ID)
+                LEFT JOIN {SystemConstants.Tables.Items} I ON D.Item_ID = I.Item_ID
+                LEFT JOIN {SystemConstants.Tables.Units} U ON D.Unit_ID = U.Unit_ID
+                WHERE ISNULL(H.{SystemConstants.Columns.Is_Deleted}, 0) = 0
+                ORDER BY H.{SystemConstants.Columns.Receipt_Date} DESC, H.{SystemConstants.Columns.Shipment_ID} DESC, D.{SystemConstants.Columns.Detail_ID} ASC;";
+
+            DataTable dt = await DatabaseHelper.GetTableAsync(query);
+            var list = new List<ShipmentEvaluationAssistantRowDto>();
+            if (dt == null || dt.Rows.Count == 0)
+                return list;
+
+            foreach (DataRow r in dt.Rows)
+            {
+                list.Add(new ShipmentEvaluationAssistantRowDto
+                {
+                    ShipmentId = Convert.ToInt32(r["Shipment_ID"]),
+                    ShipmentCode = r["Shipment_Code"]?.ToString()?.Trim() ?? string.Empty,
+                    ReceiptDate = r["Receipt_Date"] != DBNull.Value ? Convert.ToDateTime(r["Receipt_Date"]) : DateTime.Today,
+                    DriverName = r["Driver_Name"]?.ToString()?.Trim() ?? string.Empty,
+                    VehicleNumber = r["Vehicle_Number"]?.ToString()?.Trim() ?? string.Empty,
+                    StatusCode = r["Status_Code"]?.ToString()?.Trim() ?? string.Empty,
+                    StatusNameAr = r["Status_Name_Ar"]?.ToString()?.Trim() ?? string.Empty,
+                    DetailId = Convert.ToInt32(r["Detail_ID"]),
+                    FarmerId = r["Farmer_ID"]?.ToString()?.Trim() ?? string.Empty,
+                    FarmerName = r["Farmer_Name"]?.ToString()?.Trim() ?? string.Empty,
+                    ItemId = r["Item_ID"] != DBNull.Value ? Convert.ToInt32(r["Item_ID"]) : 0,
+                    ItemName = r["Item_Name"]?.ToString()?.Trim() ?? string.Empty,
+                    UnitId = r["Unit_ID"] != DBNull.Value ? Convert.ToInt32(r["Unit_ID"]) : 0,
+                    UnitName = r["Unit_Name"]?.ToString()?.Trim() ?? string.Empty,
+                    Quantity = r["Quantity"] != DBNull.Value ? Convert.ToDecimal(r["Quantity"]) : 0m,
+                    EstimatedPrice = r["Estimated_Price"] != DBNull.Value ? Convert.ToDecimal(r["Estimated_Price"]) : 0m,
+                    EstimatedTotal = r["Estimated_Total"] != DBNull.Value ? Convert.ToDecimal(r["Estimated_Total"]) : 0m,
+                    ActualPrice = r["Actual_Price"] != DBNull.Value ? Convert.ToDecimal(r["Actual_Price"]) : 0m,
+                    ActualTotal = r["Actual_Total"] != DBNull.Value ? Convert.ToDecimal(r["Actual_Total"]) : 0m,
+                    DiscountNumeric = r["Discount_Numeric"] != DBNull.Value ? Convert.ToDecimal(r["Discount_Numeric"]) : 0m,
+                    AgencyDiscountAmount = r["Agency_Discount_Amount"] != DBNull.Value ? Convert.ToDecimal(r["Agency_Discount_Amount"]) : 0m,
+                    ZakatAmount = r["Zakat_Amount"] != DBNull.Value ? Convert.ToDecimal(r["Zakat_Amount"]) : 0m,
+                    NetAmount = r["Net_Amount"] != DBNull.Value ? Convert.ToDecimal(r["Net_Amount"]) : 0m,
+                    IsInvoicedToFarmer = r["Is_Invoiced_To_Farmer"] != DBNull.Value && Convert.ToBoolean(r["Is_Invoiced_To_Farmer"])
+                });
+            }
+
+            return list;
+        }
+
         #endregion
     }
 }
