@@ -442,6 +442,12 @@
     <Compile Include="UI\Forms\AgentModules\AuctionSalesDetails.Designer.cs">
       <DependentUpon>AuctionSalesDetails.cs</DependentUpon>
     </Compile>
+    <Compile Include="UI\Forms\AgentModules\AuctionUnbilledLinesPickerForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Forms\AgentModules\AuctionUnbilledLinesPickerForm.Designer.cs">
+      <DependentUpon>AuctionUnbilledLinesPickerForm.cs</DependentUpon>
+    </Compile>
     <Compile Include="UI\Forms\AgentModules\AuctionFarmerSettlementForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -720,6 +726,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Forms\AgentModules\AuctionSalesDetails.resx">
       <DependentUpon>AuctionSalesDetails.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\Forms\AgentModules\AuctionUnbilledLinesPickerForm.resx">
+      <DependentUpon>AuctionUnbilledLinesPickerForm.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="UI\Forms\AgentModules\AuctionFarmerSettlementForm.resx">
       <DependentUpon>AuctionFarmerSettlementForm.cs</DependentUpon>
