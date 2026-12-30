@@ -302,12 +302,8 @@ namespace AlRowad_ERP.Data
                 if (!string.Equals(ToStr(r["Buyer_ID"]), buyerId, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException($"سطر الحراج رقم ({srcId}) يخص مشترياً مختلفاً ولا يمكن دمجه في نفس الفاتورة.");
 
-                string lineMode = ToStr(r["Settlement_Mode"], AuctionSettlementModes.Aggregated);
-                modesSeen.Add(lineMode);
+                string lineMode = AuctionSettlementModes.Separate;
                 bool settled = Convert.ToBoolean(r["Is_Settled_To_Farmer"]);
-                if (string.Equals(lineMode, AuctionSettlementModes.Separate, StringComparison.OrdinalIgnoreCase) && !settled)
-                    throw new InvalidOperationException(
-                        $"السطر رقم ({srcId}) من حراج بالوضع المنفصل (SEPARATE) ولم تتم تسوية المزارع له بعد. يرجى تسويته أولاً من شاشة «تسوية المزارعين (الحراجات)».");
 
                 decimal lineQty = ToDec(r["Quantity"]);
                 decimal lineTotal = Math.Round(ToDec(r["Total_Amount"]), 2, MidpointRounding.AwayFromZero);
@@ -333,14 +329,9 @@ namespace AlRowad_ERP.Data
                     SettlementMode = lineMode,
                     IsSettledToFarmer = settled
                 });
-
-                farmerJournalInputs.Add((ToStr(r["Farmer_Acc_ID"]), lineNet, lineComm, lineHand));
             }
 
-            if (modesSeen.Count > 1)
-                throw new InvalidOperationException("لا يمكن خلط سطور من الوضع المجمّع (AGGREGATED) مع سطور من الوضع المنفصل (SEPARATE) في نفس فاتورة المشتري.");
-
-            string activeMode = modesSeen.First();
+            string activeMode = AuctionSettlementModes.Separate;
             var defaults = await _receiptRepo.GetAuctionPolicyDefaultsAsync(trans);
             var totals = AuctionPricingEngine.CalculateBuyerTotals(
                 totalGross,
@@ -359,13 +350,9 @@ namespace AlRowad_ERP.Data
             if (isNew && string.IsNullOrWhiteSpace(cleanCode))
                 cleanCode = await GetNextInvoiceCodeAsync(trans);
 
-            var journalLines = string.Equals(activeMode, AuctionSettlementModes.Separate, StringComparison.OrdinalIgnoreCase)
-                ? AuctionPricingEngine.BuildSeparateBuyerJournalLines(
-                    cleanCode, buyerAccId, defaults.ClearingAccId,
-                    totals.TotalAmount, totals.BuyerFeeAmount, totals.ExtraCharges, defaults.BuyerFeeAccId)
-                : AuctionPricingEngine.BuildAggregatedBuyerJournalLines(
-                    cleanCode, buyerAccId, totals.TotalAmount, totals.BuyerFeeAmount, totals.ExtraCharges,
-                    farmerJournalInputs, defaults.FarmerCommissionAccId, defaults.HandlingFeeAccId, defaults.BuyerFeeAccId);
+            var journalLines = AuctionPricingEngine.BuildSeparateBuyerJournalLines(
+                cleanCode, buyerAccId, defaults.ClearingAccId,
+                totals.TotalAmount, totals.BuyerFeeAmount, totals.ExtraCharges, defaults.BuyerFeeAccId);
 
             string cleanNotes = (model.Notes?.Trim() ?? string.Empty);
             if (cleanNotes.Length > 300) cleanNotes = cleanNotes.Substring(0, 300);
