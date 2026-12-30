@@ -240,9 +240,19 @@ namespace AlRowad_ERP.Forms
             txtInvoiceCode.ReadOnly = true;
             txtTotalAmount.ReadOnly = true;
             txtFinalNetAmount.ReadOnly = true;
-            txtInvoiceCode.BackColor = Color.FromArgb(245, 247, 250);
-            txtTotalAmount.BackColor = Color.FromArgb(245, 247, 250);
+            txtCreatedBy.ReadOnly = true;
+            txtCreatedAt.ReadOnly = true;
+            txtUpdatedBy.ReadOnly = true;
+            txtUpdatedAt.ReadOnly = true;
+
+            Color roBack = Color.FromArgb(245, 247, 250);
+            txtInvoiceCode.BackColor = roBack;
+            txtTotalAmount.BackColor = roBack;
             txtFinalNetAmount.BackColor = Color.FromArgb(236, 253, 245);
+            txtCreatedBy.BackColor = roBack;
+            txtCreatedAt.BackColor = roBack;
+            txtUpdatedBy.BackColor = roBack;
+            txtUpdatedAt.BackColor = roBack;
 
             bool editing = CurrentMode == FormMode.New || CurrentMode == FormMode.Edit;
             bool allowBuyerFeeOverride = editing && _defaults != null && _defaults.AllowOverrideInInvoice;
@@ -285,6 +295,7 @@ namespace AlRowad_ERP.Forms
             txtBuyerName.Clear();
             dtpInvoiceDate.DateValue = DateTime.Today;
             txtNotes.Clear();
+            ClearAuditFields();
 
             _isRecalculating = true;
             numBuyerFee.Text = SystemSettingsHelper.Format(0m, NumericCategory.AccountingAmount);
@@ -462,6 +473,11 @@ namespace AlRowad_ERP.Forms
                 txtFinalNetAmount.Text = SystemSettingsHelper.Format(dto.FinalNetAmount, NumericCategory.AccountingAmount);
                 _isRecalculating = false;
 
+                txtCreatedBy.Text = dto.CreatedByName ?? string.Empty;
+                txtCreatedAt.Text = dto.CreatedAt.ToString("dd/MM/yyyy HH:mm");
+                txtUpdatedBy.Text = dto.UpdatedByName ?? string.Empty;
+                txtUpdatedAt.Text = dto.UpdatedAt.HasValue ? dto.UpdatedAt.Value.ToString("dd/MM/yyyy HH:mm") : string.Empty;
+
                 lblJournalInfo.Text = dto.LedgerJournalId.HasValue
                     ? $"قيد رقم #{dto.LedgerJournalId} ({(dto.IsJournalPosted ? "مرحّل" : "مسوّدة")})"
                     : "القيد المحاسبي: غير مرتبط";
@@ -614,8 +630,17 @@ namespace AlRowad_ERP.Forms
             _lastVerifiedBuyerName = string.Empty;
             _gridLines.Clear();
             dgvAvailable.Rows.Clear();
+            ClearAuditFields();
             lblJournalInfo.Text = "القيد المحاسبي: غير مرتبط بعد";
             await base.OnAfterDeleteAsync();
+        }
+
+        private void ClearAuditFields()
+        {
+            txtCreatedBy.Clear();
+            txtCreatedAt.Clear();
+            txtUpdatedBy.Clear();
+            txtUpdatedAt.Clear();
         }
     }
 }

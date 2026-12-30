@@ -16,20 +16,31 @@ namespace AlRowad_ERP.Forms
     [ScreenPermission("إدارة الوكيل المسوّق", "مساعد التقييم الفعلي", SortOrder = 25)]
     public partial class ShipmentEvaluationAssistantForm : BaseForm
     {
-        private enum AssistantGroupOrder
+        private enum GroupField
         {
-            ByShipment,
-            ByDate,
-            ByFarmer,
-            ByFarmerThenDate,
-            ByFarmerThenShipment,
-            ByItem,
-            None
+            None,
+            Farmer,
+            Shipment,
+            Date,
+            Item,
+            Status
+        }
+
+        private enum SortField
+        {
+            None,
+            Date,
+            ShipmentCode,
+            FarmerName,
+            ItemName,
+            NetAmount,
+            Quantity
         }
 
         private readonly ShipmentEvaluationRepository _repo = new ShipmentEvaluationRepository();
         private List<ShipmentEvaluationAssistantRowDto> _allRows = new List<ShipmentEvaluationAssistantRowDto>();
         private bool _isLoadingFilters = false;
+        private bool _isUpdatingCascade = false;
 
         public ShipmentEvaluationAssistantForm()
         {
@@ -39,26 +50,152 @@ namespace AlRowad_ERP.Forms
             dtpFromDate.Enabled = false;
             dtpToDate.Enabled = false;
 
-            BindGroupOptions();
+            InitializeGroupAndSortCombos();
             WireEvents();
         }
 
-        private void BindGroupOptions()
+        private void InitializeGroupAndSortCombos()
         {
-            var options = new List<CodeNameLookupDto>
+            _isUpdatingCascade = true;
+            try
             {
-                new CodeNameLookupDto { Code = AssistantGroupOrder.ByShipment.ToString(), Name = "حسب الحمولة" },
-                new CodeNameLookupDto { Code = AssistantGroupOrder.ByDate.ToString(), Name = "حسب التاريخ" },
-                new CodeNameLookupDto { Code = AssistantGroupOrder.ByFarmer.ToString(), Name = "حسب المزارع" },
-                new CodeNameLookupDto { Code = AssistantGroupOrder.ByFarmerThenDate.ToString(), Name = "حسب المزارع ثم التاريخ" },
-                new CodeNameLookupDto { Code = AssistantGroupOrder.ByFarmerThenShipment.ToString(), Name = "حسب المزارع ثم الحمولة" },
-                new CodeNameLookupDto { Code = AssistantGroupOrder.ByItem.ToString(), Name = "حسب الصنف" },
-                new CodeNameLookupDto { Code = AssistantGroupOrder.None.ToString(), Name = "بدون تجميع (الكل)" }
-            };
-            cmbGroupBy.DataSource = options;
-            cmbGroupBy.DisplayMember = "Name";
-            cmbGroupBy.ValueMember = "Code";
-            cmbGroupBy.SelectedValue = AssistantGroupOrder.ByFarmerThenShipment.ToString();
+                BindComboItems(cmbGroup1, GetAllGroupOptions(), GroupField.Farmer.ToString());
+                RebuildGroupCascade(fromLevel: 1);
+                cmbGroup2.SelectedValue = GroupField.Shipment.ToString();
+                RebuildGroupCascade(fromLevel: 2);
+
+                BindComboItems(cmbSort1, GetAllSortOptions(), SortField.Date.ToString());
+                RebuildSortCascade(fromLevel: 1);
+                cmbSort2.SelectedValue = SortField.ShipmentCode.ToString();
+                RebuildSortCascade(fromLevel: 2);
+
+                var dirOptions = new List<CodeNameLookupDto>
+                {
+                    new CodeNameLookupDto { Code = "ASC", Name = "1- تصاعدي" },
+                    new CodeNameLookupDto { Code = "DESC", Name = "2- تنازلي" }
+                };
+                cmbSortDir.DataSource = dirOptions;
+                cmbSortDir.DisplayMember = "Name";
+                cmbSortDir.ValueMember = "Code";
+                cmbSortDir.SelectedValue = "DESC";
+            }
+            finally
+            {
+                _isUpdatingCascade = false;
+            }
+        }
+
+        private static List<CodeNameLookupDto> GetAllGroupOptions() => new List<CodeNameLookupDto>
+        {
+            new CodeNameLookupDto { Code = GroupField.None.ToString(), Name = "-- بدون --" },
+            new CodeNameLookupDto { Code = GroupField.Farmer.ToString(), Name = "المزارع" },
+            new CodeNameLookupDto { Code = GroupField.Shipment.ToString(), Name = "رقم الحمولة" },
+            new CodeNameLookupDto { Code = GroupField.Date.ToString(), Name = "التاريخ" },
+            new CodeNameLookupDto { Code = GroupField.Item.ToString(), Name = "الصنف" },
+            new CodeNameLookupDto { Code = GroupField.Status.ToString(), Name = "الحالة" }
+        };
+
+        private static List<CodeNameLookupDto> GetAllSortOptions() => new List<CodeNameLookupDto>
+        {
+            new CodeNameLookupDto { Code = SortField.None.ToString(), Name = "-- بدون --" },
+            new CodeNameLookupDto { Code = SortField.Date.ToString(), Name = "التاريخ" },
+            new CodeNameLookupDto { Code = SortField.ShipmentCode.ToString(), Name = "رقم الحمولة" },
+            new CodeNameLookupDto { Code = SortField.FarmerName.ToString(), Name = "المزارع" },
+            new CodeNameLookupDto { Code = SortField.ItemName.ToString(), Name = "الصنف" },
+            new CodeNameLookupDto { Code = SortField.NetAmount.ToString(), Name = "صافي المزارع" },
+            new CodeNameLookupDto { Code = SortField.Quantity.ToString(), Name = "الكمية" }
+        };
+
+        private static void BindComboItems(ComboBox combo, List<CodeNameLookupDto> items, string selectedCode)
+        {
+            combo.DataSource = items;
+            combo.DisplayMember = "Name";
+            combo.ValueMember = "Code";
+            combo.SelectedValue = items.Any(x => x.Code == selectedCode) ? selectedCode : items[0].Code;
+        }
+
+        private void RebuildGroupCascade(int fromLevel)
+        {
+            var g1 = ParseEnum(cmbGroup1.SelectedValue, GroupField.None);
+            var g2 = ParseEnum(cmbGroup2.SelectedValue, GroupField.None);
+            var g3 = ParseEnum(cmbGroup3.SelectedValue, GroupField.None);
+            var g4 = ParseEnum(cmbGroup4.SelectedValue, GroupField.None);
+
+            if (fromLevel <= 1)
+            {
+                var used1 = g1 == GroupField.None ? new HashSet<string>() : new HashSet<string> { g1.ToString() };
+                var opts2 = GetAllGroupOptions().Where(o => o.Code == GroupField.None.ToString() || !used1.Contains(o.Code)).ToList();
+                string target2 = g1 == GroupField.None ? GroupField.None.ToString() : g2.ToString();
+                BindComboItems(cmbGroup2, opts2, target2);
+                cmbGroup2.Enabled = g1 != GroupField.None;
+                g2 = ParseEnum(cmbGroup2.SelectedValue, GroupField.None);
+            }
+
+            if (fromLevel <= 2)
+            {
+                var used2 = new HashSet<string>();
+                if (g1 != GroupField.None) used2.Add(g1.ToString());
+                if (g2 != GroupField.None) used2.Add(g2.ToString());
+                var opts3 = GetAllGroupOptions().Where(o => o.Code == GroupField.None.ToString() || !used2.Contains(o.Code)).ToList();
+                string target3 = (g1 == GroupField.None || g2 == GroupField.None) ? GroupField.None.ToString() : g3.ToString();
+                BindComboItems(cmbGroup3, opts3, target3);
+                cmbGroup3.Enabled = g1 != GroupField.None && g2 != GroupField.None;
+                g3 = ParseEnum(cmbGroup3.SelectedValue, GroupField.None);
+            }
+
+            if (fromLevel <= 3)
+            {
+                var used3 = new HashSet<string>();
+                if (g1 != GroupField.None) used3.Add(g1.ToString());
+                if (g2 != GroupField.None) used3.Add(g2.ToString());
+                if (g3 != GroupField.None) used3.Add(g3.ToString());
+                var opts4 = GetAllGroupOptions().Where(o => o.Code == GroupField.None.ToString() || !used3.Contains(o.Code)).ToList();
+                string target4 = (g1 == GroupField.None || g2 == GroupField.None || g3 == GroupField.None) ? GroupField.None.ToString() : g4.ToString();
+                BindComboItems(cmbGroup4, opts4, target4);
+                cmbGroup4.Enabled = g1 != GroupField.None && g2 != GroupField.None && g3 != GroupField.None;
+            }
+        }
+
+        private void RebuildSortCascade(int fromLevel)
+        {
+            var s1 = ParseEnum(cmbSort1.SelectedValue, SortField.None);
+            var s2 = ParseEnum(cmbSort2.SelectedValue, SortField.None);
+            var s3 = ParseEnum(cmbSort3.SelectedValue, SortField.None);
+            var s4 = ParseEnum(cmbSort4.SelectedValue, SortField.None);
+
+            if (fromLevel <= 1)
+            {
+                var used1 = s1 == SortField.None ? new HashSet<string>() : new HashSet<string> { s1.ToString() };
+                var opts2 = GetAllSortOptions().Where(o => o.Code == SortField.None.ToString() || !used1.Contains(o.Code)).ToList();
+                string target2 = s1 == SortField.None ? SortField.None.ToString() : s2.ToString();
+                BindComboItems(cmbSort2, opts2, target2);
+                cmbSort2.Enabled = s1 != SortField.None;
+                s2 = ParseEnum(cmbSort2.SelectedValue, SortField.None);
+            }
+
+            if (fromLevel <= 2)
+            {
+                var used2 = new HashSet<string>();
+                if (s1 != SortField.None) used2.Add(s1.ToString());
+                if (s2 != SortField.None) used2.Add(s2.ToString());
+                var opts3 = GetAllSortOptions().Where(o => o.Code == SortField.None.ToString() || !used2.Contains(o.Code)).ToList();
+                string target3 = (s1 == SortField.None || s2 == SortField.None) ? SortField.None.ToString() : s3.ToString();
+                BindComboItems(cmbSort3, opts3, target3);
+                cmbSort3.Enabled = s1 != SortField.None && s2 != SortField.None;
+                s3 = ParseEnum(cmbSort3.SelectedValue, SortField.None);
+            }
+
+            if (fromLevel <= 3)
+            {
+                var used3 = new HashSet<string>();
+                if (s1 != SortField.None) used3.Add(s1.ToString());
+                if (s2 != SortField.None) used3.Add(s2.ToString());
+                if (s3 != SortField.None) used3.Add(s3.ToString());
+                var opts4 = GetAllSortOptions().Where(o => o.Code == SortField.None.ToString() || !used3.Contains(o.Code)).ToList();
+                string target4 = (s1 == SortField.None || s2 == SortField.None || s3 == SortField.None) ? SortField.None.ToString() : s4.ToString();
+                BindComboItems(cmbSort4, opts4, target4);
+                cmbSort4.Enabled = s1 != SortField.None && s2 != SortField.None && s3 != SortField.None;
+            }
         }
 
         private void WireEvents()
@@ -68,7 +205,17 @@ namespace AlRowad_ERP.Forms
             btnOpenEvaluation.Click += (s, e) => OpenSelectedInEvaluationForm();
             dgvAssistant.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) OpenSelectedInEvaluationForm(); };
 
-            cmbGroupBy.SelectedIndexChanged += (s, e) => { if (!_isLoadingFilters) RenderGroupedGrid(); };
+            cmbGroup1.SelectedIndexChanged += (s, e) => OnGroupChanged(1);
+            cmbGroup2.SelectedIndexChanged += (s, e) => OnGroupChanged(2);
+            cmbGroup3.SelectedIndexChanged += (s, e) => OnGroupChanged(3);
+            cmbGroup4.SelectedIndexChanged += (s, e) => OnGroupChanged(4);
+
+            cmbSort1.SelectedIndexChanged += (s, e) => OnSortChanged(1);
+            cmbSort2.SelectedIndexChanged += (s, e) => OnSortChanged(2);
+            cmbSort3.SelectedIndexChanged += (s, e) => OnSortChanged(3);
+            cmbSort4.SelectedIndexChanged += (s, e) => OnSortChanged(4);
+            cmbSortDir.SelectedIndexChanged += (s, e) => { if (!_isUpdatingCascade && !_isLoadingFilters) RenderGroupedGrid(); };
+
             cmbStatusFilter.SelectedIndexChanged += (s, e) => { if (!_isLoadingFilters) RenderGroupedGrid(); };
             cmbFarmerFilter.SelectedIndexChanged += (s, e) => { if (!_isLoadingFilters) RenderGroupedGrid(); };
             cmbItemFilter.SelectedIndexChanged += (s, e) => { if (!_isLoadingFilters) RenderGroupedGrid(); };
@@ -81,6 +228,36 @@ namespace AlRowad_ERP.Forms
             };
             dtpFromDate.Leave += (s, e) => { if (chkUseDateFilter.Checked && !_isLoadingFilters) RenderGroupedGrid(); };
             dtpToDate.Leave += (s, e) => { if (chkUseDateFilter.Checked && !_isLoadingFilters) RenderGroupedGrid(); };
+        }
+
+        private void OnGroupChanged(int level)
+        {
+            if (_isUpdatingCascade) return;
+            _isUpdatingCascade = true;
+            try
+            {
+                if (level <= 3) RebuildGroupCascade(level);
+            }
+            finally
+            {
+                _isUpdatingCascade = false;
+            }
+            if (!_isLoadingFilters) RenderGroupedGrid();
+        }
+
+        private void OnSortChanged(int level)
+        {
+            if (_isUpdatingCascade) return;
+            _isUpdatingCascade = true;
+            try
+            {
+                if (level <= 3) RebuildSortCascade(level);
+            }
+            finally
+            {
+                _isUpdatingCascade = false;
+            }
+            if (!_isLoadingFilters) RenderGroupedGrid();
         }
 
         private async Task LoadDataAsync()
@@ -121,10 +298,7 @@ namespace AlRowad_ERP.Forms
                     .GroupBy(x => x.StatusCode, StringComparer.OrdinalIgnoreCase)
                     .Select(g => new CodeNameLookupDto { Code = g.Key, Name = string.IsNullOrWhiteSpace(g.First().StatusNameAr) ? g.Key : g.First().StatusNameAr }));
 
-                cmbStatusFilter.DataSource = statuses;
-                cmbStatusFilter.DisplayMember = "Name";
-                cmbStatusFilter.ValueMember = "Code";
-                cmbStatusFilter.SelectedValue = statuses.Any(s => s.Code == prevStatus) ? prevStatus : string.Empty;
+                BindComboItems(cmbStatusFilter, statuses, prevStatus);
 
                 var farmers = new List<CodeNameLookupDto>
                 {
@@ -136,10 +310,7 @@ namespace AlRowad_ERP.Forms
                     .Select(g => new CodeNameLookupDto { Code = g.Key, Name = g.First().FarmerName })
                     .OrderBy(x => x.Name));
 
-                cmbFarmerFilter.DataSource = farmers;
-                cmbFarmerFilter.DisplayMember = "Name";
-                cmbFarmerFilter.ValueMember = "Code";
-                cmbFarmerFilter.SelectedValue = farmers.Any(f => f.Code == prevFarmer) ? prevFarmer : string.Empty;
+                BindComboItems(cmbFarmerFilter, farmers, prevFarmer);
 
                 var items = new List<CodeNameLookupDto>
                 {
@@ -150,10 +321,7 @@ namespace AlRowad_ERP.Forms
                     .Select(g => new CodeNameLookupDto { Code = g.Key.ToString(), Name = g.First().ItemName })
                     .OrderBy(x => x.Name));
 
-                cmbItemFilter.DataSource = items;
-                cmbItemFilter.DisplayMember = "Name";
-                cmbItemFilter.ValueMember = "Code";
-                cmbItemFilter.SelectedValue = items.Any(i => i.Code == prevItem) ? prevItem : string.Empty;
+                BindComboItems(cmbItemFilter, items, prevItem);
             }
             finally
             {
@@ -191,58 +359,45 @@ namespace AlRowad_ERP.Forms
             return q.ToList();
         }
 
-        private AssistantGroupOrder GetGroupOrder()
-        {
-            string val = cmbGroupBy.SelectedValue?.ToString() ?? AssistantGroupOrder.ByFarmerThenShipment.ToString();
-            return Enum.TryParse(val, out AssistantGroupOrder order) ? order : AssistantGroupOrder.ByFarmerThenShipment;
-        }
-
         private void RenderGroupedGrid()
         {
             dgvAssistant.Rows.Clear();
             var filtered = GetFilteredRows();
-            var order = GetGroupOrder();
 
-            if (order == AssistantGroupOrder.None)
+            var g1 = ParseEnum(cmbGroup1.SelectedValue, GroupField.None);
+            var g2 = ParseEnum(cmbGroup2.SelectedValue, GroupField.None);
+            var g3 = ParseEnum(cmbGroup3.SelectedValue, GroupField.None);
+            var g4 = ParseEnum(cmbGroup4.SelectedValue, GroupField.None);
+
+            var sortLevels = new[]
             {
-                foreach (var r in filtered)
+                ParseEnum(cmbSort1.SelectedValue, SortField.None),
+                ParseEnum(cmbSort2.SelectedValue, SortField.None),
+                ParseEnum(cmbSort3.SelectedValue, SortField.None),
+                ParseEnum(cmbSort4.SelectedValue, SortField.None)
+            };
+            bool descending = string.Equals(cmbSortDir.SelectedValue?.ToString(), "DESC", StringComparison.OrdinalIgnoreCase);
+
+            if (g1 == GroupField.None)
+            {
+                foreach (var r in ApplyMultiSort(filtered, sortLevels, descending))
                     AddDetailRow(r);
             }
             else
             {
-                IEnumerable<IGrouping<string, ShipmentEvaluationAssistantRowDto>> groups;
-                switch (order)
-                {
-                    case AssistantGroupOrder.ByShipment:
-                        groups = filtered.GroupBy(x => $"حمولة #{x.ShipmentCode} ({x.ReceiptDate:yyyy/MM/dd})");
-                        break;
-                    case AssistantGroupOrder.ByDate:
-                        groups = filtered.GroupBy(x => $"تاريخ: {x.ReceiptDate:yyyy/MM/dd}");
-                        break;
-                    case AssistantGroupOrder.ByFarmer:
-                        groups = filtered.GroupBy(x => $"المزارع: {x.FarmerName}").OrderBy(g => g.Key);
-                        break;
-                    case AssistantGroupOrder.ByFarmerThenDate:
-                        groups = filtered.GroupBy(x => $"المزارع: {x.FarmerName} | تاريخ: {x.ReceiptDate:yyyy/MM/dd}")
-                            .OrderBy(g => g.First().FarmerName).ThenByDescending(g => g.First().ReceiptDate);
-                        break;
-                    case AssistantGroupOrder.ByFarmerThenShipment:
-                        groups = filtered.GroupBy(x => $"المزارع: {x.FarmerName} | حمولة #{x.ShipmentCode} ({x.ReceiptDate:yyyy/MM/dd})")
-                            .OrderBy(g => g.First().FarmerName).ThenByDescending(g => g.First().ShipmentId);
-                        break;
-                    default:
-                        groups = filtered.GroupBy(x => $"الصنف: {x.ItemName}").OrderBy(g => g.Key);
-                        break;
-                }
+                // الإجمالي يعود للمفلتر الأول فقط (Group1)، والمستويات 2..4 ترتب العرض داخله دون تكرار إجماليات
+                var primaryGroups = filtered.GroupBy(r => GetGroupKey(r, g1));
+                var orderedGroups = descending
+                    ? primaryGroups.OrderByDescending(g => GetGroupSortValue(g.First(), g1))
+                    : primaryGroups.OrderBy(g => GetGroupSortValue(g.First(), g1));
 
-                foreach (var grp in groups)
+                foreach (var grp in orderedGroups)
                 {
-                    // صف رأس المجموعة + إجمالي المجموعة
                     int hdrIdx = dgvAssistant.Rows.Add();
                     var hdrRow = dgvAssistant.Rows[hdrIdx];
                     hdrRow.Cells[colShipmentId.Index].Value = grp.First().ShipmentId;
                     hdrRow.Cells[colShipmentCode.Index].Value = "إجمالي";
-                    hdrRow.Cells[colFarmerName.Index].Value = $"{grp.Key} ({grp.Count()} سطر)";
+                    hdrRow.Cells[colFarmerName.Index].Value = $"{GetGroupLabel(grp.First(), g1)} ({grp.Count()} سطر)";
                     hdrRow.Cells[colQuantity.Index].Value = grp.Sum(x => x.Quantity);
                     hdrRow.Cells[colEstTotal.Index].Value = grp.Sum(x => x.EstimatedTotal);
                     hdrRow.Cells[colActTotal.Index].Value = grp.Sum(x => x.ActualTotal);
@@ -252,12 +407,115 @@ namespace AlRowad_ERP.Forms
                     hdrRow.DefaultCellStyle.ForeColor = Color.FromArgb(30, 58, 138);
                     hdrRow.DefaultCellStyle.Font = new Font(dgvAssistant.Font, FontStyle.Bold);
 
-                    foreach (var item in grp)
+                    var subOrdered = OrderRowsWithinPrimaryGroup(grp, new[] { g2, g3, g4 }, sortLevels, descending);
+                    foreach (var item in subOrdered)
                         AddDetailRow(item);
                 }
             }
 
             UpdateGrandSummary(filtered);
+        }
+
+        private static IEnumerable<ShipmentEvaluationAssistantRowDto> OrderRowsWithinPrimaryGroup(
+            IEnumerable<ShipmentEvaluationAssistantRowDto> rows,
+            GroupField[] subGroups,
+            SortField[] sortLevels,
+            bool descending)
+        {
+            IOrderedEnumerable<ShipmentEvaluationAssistantRowDto> ordered = null;
+
+            foreach (var sg in subGroups)
+            {
+                if (sg == GroupField.None) continue;
+                ordered = ordered == null
+                    ? (descending ? rows.OrderByDescending(r => GetGroupSortValue(r, sg)) : rows.OrderBy(r => GetGroupSortValue(r, sg)))
+                    : (descending ? ordered.ThenByDescending(r => GetGroupSortValue(r, sg)) : ordered.ThenBy(r => GetGroupSortValue(r, sg)));
+            }
+
+            foreach (var sf in sortLevels)
+            {
+                if (sf == SortField.None) continue;
+                ordered = ordered == null
+                    ? (descending ? rows.OrderByDescending(r => GetSortValue(r, sf)) : rows.OrderBy(r => GetSortValue(r, sf)))
+                    : (descending ? ordered.ThenByDescending(r => GetSortValue(r, sf)) : ordered.ThenBy(r => GetSortValue(r, sf)));
+            }
+
+            return ordered ?? rows;
+        }
+
+        private static IEnumerable<ShipmentEvaluationAssistantRowDto> ApplyMultiSort(
+            IEnumerable<ShipmentEvaluationAssistantRowDto> rows,
+            SortField[] sortLevels,
+            bool descending)
+        {
+            IOrderedEnumerable<ShipmentEvaluationAssistantRowDto> ordered = null;
+            foreach (var sf in sortLevels)
+            {
+                if (sf == SortField.None) continue;
+                ordered = ordered == null
+                    ? (descending ? rows.OrderByDescending(r => GetSortValue(r, sf)) : rows.OrderBy(r => GetSortValue(r, sf)))
+                    : (descending ? ordered.ThenByDescending(r => GetSortValue(r, sf)) : ordered.ThenBy(r => GetSortValue(r, sf)));
+            }
+            return ordered ?? rows;
+        }
+
+        private static string GetGroupKey(ShipmentEvaluationAssistantRowDto row, GroupField field)
+        {
+            switch (field)
+            {
+                case GroupField.Farmer: return row.FarmerId ?? string.Empty;
+                case GroupField.Shipment: return row.ShipmentId.ToString();
+                case GroupField.Date: return row.ReceiptDate.ToString("yyyy-MM-dd");
+                case GroupField.Item: return row.ItemId.ToString();
+                case GroupField.Status: return row.StatusCode ?? string.Empty;
+                default: return string.Empty;
+            }
+        }
+
+        private static string GetGroupLabel(ShipmentEvaluationAssistantRowDto row, GroupField field)
+        {
+            switch (field)
+            {
+                case GroupField.Farmer: return $"المزارع: {row.FarmerName}";
+                case GroupField.Shipment: return $"حمولة #{row.ShipmentCode} ({row.ReceiptDate:yyyy/MM/dd})";
+                case GroupField.Date: return $"تاريخ: {row.ReceiptDate:yyyy/MM/dd}";
+                case GroupField.Item: return $"الصنف: {row.ItemName}";
+                case GroupField.Status: return $"الحالة: {(string.IsNullOrWhiteSpace(row.StatusNameAr) ? row.StatusCode : row.StatusNameAr)}";
+                default: return string.Empty;
+            }
+        }
+
+        private static object GetGroupSortValue(ShipmentEvaluationAssistantRowDto row, GroupField field)
+        {
+            switch (field)
+            {
+                case GroupField.Farmer: return row.FarmerName ?? string.Empty;
+                case GroupField.Shipment: return row.ShipmentId;
+                case GroupField.Date: return row.ReceiptDate.Date;
+                case GroupField.Item: return row.ItemName ?? string.Empty;
+                case GroupField.Status: return row.StatusNameAr ?? string.Empty;
+                default: return 0;
+            }
+        }
+
+        private static object GetSortValue(ShipmentEvaluationAssistantRowDto row, SortField field)
+        {
+            switch (field)
+            {
+                case SortField.Date: return row.ReceiptDate.Date;
+                case SortField.ShipmentCode: return row.ShipmentId;
+                case SortField.FarmerName: return row.FarmerName ?? string.Empty;
+                case SortField.ItemName: return row.ItemName ?? string.Empty;
+                case SortField.NetAmount: return row.NetAmount;
+                case SortField.Quantity: return row.Quantity;
+                default: return 0;
+            }
+        }
+
+        private static TEnum ParseEnum<TEnum>(object value, TEnum fallback) where TEnum : struct
+        {
+            if (value == null) return fallback;
+            return Enum.TryParse(value.ToString(), out TEnum parsed) ? parsed : fallback;
         }
 
         private void AddDetailRow(ShipmentEvaluationAssistantRowDto item)

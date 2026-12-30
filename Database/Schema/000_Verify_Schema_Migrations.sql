@@ -161,6 +161,15 @@ INSERT INTO @Results VALUES (10, N'006', N'أعمدة تسوية الحراجا�
     CASE WHEN @AuctionCols = 2 AND @HasClearingCol = 1 THEN N'OK' ELSE N'WARN' END,
     N'أعمدة الرأس=' + CAST(@AuctionCols AS NVARCHAR(10)) + N'/2 | حساب الوسيط=' + CASE WHEN @HasClearingCol = 1 THEN N'موجود' ELSE N'غير موجود (شغّل 006)' END);
 
+-- فحص 007: أعمدة الزكاة في الحراجات
+DECLARE @HasZakatHeader BIT = CASE WHEN COL_LENGTH(N'dbo.Auction_Receipt_Headers', N'Total_Zakat_Amount') IS NULL THEN 0 ELSE 1 END;
+DECLARE @HasZakatDetail BIT = CASE WHEN COL_LENGTH(N'dbo.Auction_Sales_Details', N'Zakat_Amount') IS NULL THEN 0 ELSE 1 END;
+
+INSERT INTO @Results VALUES (11, N'007', N'أعمدة الزكاة في الحراجات (Total_Zakat_Amount + Zakat_Amount)',
+    CASE WHEN @HasZakatHeader = 1 AND @HasZakatDetail = 1 THEN N'OK' ELSE N'WARN' END,
+    N'الرأس=' + CASE WHEN @HasZakatHeader = 1 THEN N'موجود' ELSE N'مفقود' END
+    + N' | التفاصيل=' + CASE WHEN @HasZakatDetail = 1 THEN N'موجود (شغّل 007 إن لزم)' ELSE N'غير موجود (شغّل 007)' END);
+
 -- ----------------------------------------------------------------------------
 -- عرض النتيجة النهائية
 -- ----------------------------------------------------------------------------

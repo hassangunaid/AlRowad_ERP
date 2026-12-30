@@ -43,6 +43,17 @@ namespace AlRowad_ERP.Data
             return res != null && res != DBNull.Value && Convert.ToInt32(res) == 1;
         }
 
+        public async Task<bool> HasZakatColumnsAsync(SqlTransaction trans = null)
+        {
+            object res = await DatabaseHelper.ExecuteScalarAsync(
+                @"SELECT CASE
+                    WHEN COL_LENGTH(N'dbo.Auction_Receipt_Headers', N'Total_Zakat_Amount') IS NOT NULL
+                     AND COL_LENGTH(N'dbo.Auction_Sales_Details', N'Zakat_Amount') IS NOT NULL
+                    THEN 1 ELSE 0 END;",
+                null, trans);
+            return res != null && res != DBNull.Value && Convert.ToInt32(res) == 1;
+        }
+
         public async Task<AuctionPolicyDefaultsDto> GetAuctionPolicyDefaultsAsync(SqlTransaction trans = null)
         {
             bool hasClearing = await HasSettlementColumnsAsync(trans);
@@ -61,6 +72,9 @@ namespace AlRowad_ERP.Data
                     ISNULL(Office_Service_Fee, ISNULL(Default_Handling_Fee, 0)) AS Handling_Fee_Value,
                     ISNULL(Office_Service_Fee_Type, N'FIXED') AS Handling_Fee_Type,
                     ISNULL(Acc_Additional_Discount, ISNULL(Handling_Payable_Account_ID, N'')) AS Handling_Fee_Acc_ID,
+                    ISNULL(Zakat_Percent, 0) AS Zakat_Value,
+                    ISNULL(Zakat_Type, N'PERCENT') AS Zakat_Type,
+                    ISNULL(Zakat_Acc_ID, N'') AS Zakat_Acc_ID,
                     ISNULL(Allow_Override_In_Invoice, 0) AS Allow_Override_In_Invoice,
                     {clearingSelect}
                 FROM {SystemConstants.Tables.Agency_Settings}
@@ -81,6 +95,9 @@ namespace AlRowad_ERP.Data
                 HandlingFeeValue = ToDec(r["Handling_Fee_Value"]),
                 HandlingFeeType = ToStr(r["Handling_Fee_Type"], "FIXED"),
                 HandlingFeeAccId = ToStr(r["Handling_Fee_Acc_ID"]),
+                ZakatValue = ToDec(r["Zakat_Value"]),
+                ZakatType = ToStr(r["Zakat_Type"], "PERCENT"),
+                ZakatAccId = ToStr(r["Zakat_Acc_ID"]),
                 AllowOverrideInInvoice = r["Allow_Override_In_Invoice"] != DBNull.Value && Convert.ToBoolean(r["Allow_Override_In_Invoice"]),
                 ClearingAccId = ToStr(r["Auction_Clearing_Acc_ID"])
             };
@@ -147,6 +164,10 @@ namespace AlRowad_ERP.Data
             string journalJoin = hasCols ? "LEFT JOIN dbo.Journal_Entries J ON H.Ledger_Journal_ID = J.Journal_ID" : string.Empty;
             string postedSelect = hasCols ? "ISNULL(J.Is_Posted, 0)" : "CAST(0 AS BIT)";
 
+            bool hasZakatCols = await HasZakatColumnsAsync();
+            string headerZakatSelect = hasZakatCols ? "ISNULL(H.Total_Zakat_Amount, 0) AS Total_Zakat_Amount" : "CAST(0 AS DECIMAL(18,4)) AS Total_Zakat_Amount";
+            string detailZakatSelect = hasZakatCols ? "ISNULL(D.Zakat_Amount, 0) AS Zakat_Amount" : "CAST(0 AS DECIMAL(18,4)) AS Zakat_Amount";
+
             DataTable dtH = await DatabaseHelper.GetTableAsync($@"
                 SELECT H.Receipt_ID, H.Receipt_Code, H.Receipt_Date, H.Farmer_ID,
                        ISNULL(S.Supp_Name, H.Farmer_ID) AS Farmer_Name,
@@ -158,12 +179,17 @@ namespace AlRowad_ERP.Data
                        {postedSelect} AS Is_Journal_Posted,
                        ISNULL(H.Total_Gross_Amount, 0) AS Total_Gross_Amount,
                        ISNULL(H.Total_Commission_Amount, 0) AS Total_Commission_Amount,
+                       {headerZakatSelect},
                        ISNULL(H.Total_Handling_Fee, 0) AS Total_Handling_Fee,
                        ISNULL(H.Net_Payable_To_Farmer, 0) AS Net_Payable_To_Farmer,
                        ISNULL(H.Notes, N'') AS Notes,
-                       H.RowVersion, H.Created_By, H.Created_At, H.Updated_By, H.Updated_At
+                       H.RowVersion, H.Created_By, H.Created_At, H.Updated_By, H.Updated_At,
+                       ISNULL(UC.Full_Name, UC.Username) AS Created_By_Name,
+                       ISNULL(UU.Full_Name, UU.Username) AS Updated_By_Name
                 FROM {SystemConstants.Tables.Auction_Receipt_Headers} H
                 LEFT JOIN {SystemConstants.Tables.Suppliers} S ON RTRIM(H.Farmer_ID) = RTRIM(S.Supp_ID)
+                LEFT JOIN dbo.Users UC ON H.Created_By = UC.User_ID
+                LEFT JOIN dbo.Users UU ON H.Updated_By = UU.User_ID
                 {journalJoin}
                 WHERE H.Receipt_ID = @Id AND ISNULL(H.{SystemConstants.Columns.Is_Deleted}, 0) = 0;",
                 new[] { new SqlParameter("@Id", SqlDbType.Int) { Value = receiptId } });
@@ -187,13 +213,16 @@ namespace AlRowad_ERP.Data
                 IsJournalPosted = h["Is_Journal_Posted"] != DBNull.Value && Convert.ToBoolean(h["Is_Journal_Posted"]),
                 TotalGrossAmount = ToDec(h["Total_Gross_Amount"]),
                 TotalCommissionAmount = ToDec(h["Total_Commission_Amount"]),
+                TotalZakatAmount = ToDec(h["Total_Zakat_Amount"]),
                 TotalHandlingFee = ToDec(h["Total_Handling_Fee"]),
                 NetPayableToFarmer = ToDec(h["Net_Payable_To_Farmer"]),
                 Notes = ToStr(h["Notes"]),
                 RowVersion = h["RowVersion"] != DBNull.Value ? (byte[])h["RowVersion"] : null,
                 CreatedBy = h["Created_By"] != DBNull.Value ? (int?)Convert.ToInt32(h["Created_By"]) : null,
+                CreatedByName = ToStr(h["Created_By_Name"]),
                 CreatedAt = h["Created_At"] != DBNull.Value ? (DateTime?)Convert.ToDateTime(h["Created_At"]) : null,
                 UpdatedBy = h["Updated_By"] != DBNull.Value ? (int?)Convert.ToInt32(h["Updated_By"]) : null,
+                UpdatedByName = ToStr(h["Updated_By_Name"]),
                 UpdatedAt = h["Updated_At"] != DBNull.Value ? (DateTime?)Convert.ToDateTime(h["Updated_At"]) : null
             };
 
@@ -205,6 +234,7 @@ namespace AlRowad_ERP.Data
                        ISNULL(D.Commission_Rate, 0) AS Commission_Rate,
                        ISNULL(D.Commission_Amount, 0) AS Commission_Amount,
                        ISNULL(D.Handling_Fee, 0) AS Handling_Fee,
+                       {detailZakatSelect},
                        ISNULL(D.Net_To_Farmer, 0) AS Net_To_Farmer,
                        ISNULL(D.Is_Settled_To_Farmer, 0) AS Is_Settled_To_Farmer,
                        ISNULL(D.Is_Billed_To_Buyer, 0) AS Is_Billed_To_Buyer,
@@ -237,6 +267,7 @@ namespace AlRowad_ERP.Data
                         CommissionRate = ToDec(r["Commission_Rate"]),
                         CommissionAmount = ToDec(r["Commission_Amount"]),
                         HandlingFee = ToDec(r["Handling_Fee"]),
+                        ZakatAmount = ToDec(r["Zakat_Amount"]),
                         NetToFarmer = ToDec(r["Net_To_Farmer"]),
                         IsSettledToFarmer = r["Is_Settled_To_Farmer"] != DBNull.Value && Convert.ToBoolean(r["Is_Settled_To_Farmer"]),
                         IsBilledToBuyer = r["Is_Billed_To_Buyer"] != DBNull.Value && Convert.ToBoolean(r["Is_Billed_To_Buyer"]),
@@ -281,7 +312,8 @@ namespace AlRowad_ERP.Data
             string farmerAccId = ToStr(farmerAccObj);
             if (string.IsNullOrWhiteSpace(farmerAccId))
                 throw new InvalidOperationException("المزارع المحدد غير مربوط بحساب مالي نشط في دليل الحسابات.");
-            decimal totalGross = 0m, totalComm = 0m, totalHandling = 0m, netFarmer = 0m;
+            bool hasZakatCols = await HasZakatColumnsAsync(trans);
+            decimal totalGross = 0m, totalComm = 0m, totalZakat = 0m, totalLineNet = 0m;
 
             for (int i = 0; i < model.Lines.Count; i++)
             {
@@ -299,24 +331,26 @@ namespace AlRowad_ERP.Data
                     defaults,
                     overrideAmounts: defaults.AllowOverrideInInvoice,
                     manualCommission: line.CommissionAmount,
-                    manualHandlingFee: line.HandlingFee);
+                    manualHandlingFee: 0m,
+                    manualZakat: line.ZakatAmount);
 
                 line.TotalAmount = priced.GrossTotal;
                 line.CommissionRate = priced.CommissionRate;
                 line.CommissionAmount = priced.CommissionAmount;
-                line.HandlingFee = priced.HandlingFee;
+                line.HandlingFee = 0m;
+                line.ZakatAmount = priced.ZakatAmount;
                 line.NetToFarmer = priced.NetToFarmer;
 
                 totalGross += priced.GrossTotal;
                 totalComm += priced.CommissionAmount;
-                totalHandling += priced.HandlingFee;
-                netFarmer += priced.NetToFarmer;
+                totalZakat += priced.ZakatAmount;
+                totalLineNet += priced.NetToFarmer;
             }
 
             totalGross = Math.Round(totalGross, 2, MidpointRounding.AwayFromZero);
             totalComm = Math.Round(totalComm, 2, MidpointRounding.AwayFromZero);
-            totalHandling = Math.Round(totalHandling, 2, MidpointRounding.AwayFromZero);
-            netFarmer = Math.Round(netFarmer, 2, MidpointRounding.AwayFromZero);
+            totalZakat = Math.Round(totalZakat, 2, MidpointRounding.AwayFromZero);
+            totalLineNet = Math.Round(totalLineNet, 2, MidpointRounding.AwayFromZero);
 
             string cleanCode = model.ReceiptCode?.Trim() ?? string.Empty;
             string cleanNotes = (model.Notes?.Trim() ?? string.Empty);
@@ -326,10 +360,23 @@ namespace AlRowad_ERP.Data
             int existingJournalId = 0;
             string oldSnapshot = string.Empty;
 
+            decimal headerHandling;
+            decimal netFarmer;
+
             if (isNew)
             {
+                headerHandling = defaults.AllowOverrideInInvoice
+                    ? Math.Round(Math.Max(0m, model.TotalHandlingFee), 2, MidpointRounding.AwayFromZero)
+                    : AuctionPricingEngine.CalculateConfiguredAmount(totalGross, defaults.HandlingFeeValue, defaults.HandlingFeeType);
+                netFarmer = Math.Round(totalGross - totalComm - totalZakat - headerHandling, 2, MidpointRounding.AwayFromZero);
+                if (netFarmer < 0m)
+                    throw new InvalidOperationException("مجموع العمولات والزكاة والخصم الإضافي يتجاوز إجمالي الحراج.");
+
                 if (string.IsNullOrWhiteSpace(cleanCode))
                     cleanCode = await GetNextReceiptCodeAsync(trans);
+
+                string zakatCol = hasZakatCols ? ", Total_Zakat_Amount" : string.Empty;
+                string zakatVal = hasZakatCols ? ", @ZakatTotal" : string.Empty;
 
                 var insertParams = new List<SqlParameter>
                 {
@@ -340,22 +387,23 @@ namespace AlRowad_ERP.Data
                     new SqlParameter("@Driver", SqlDbType.NVarChar, 120) { Value = ToDbStr(model.DriverName) },
                     CreateDecParam("@Gross", totalGross),
                     CreateDecParam("@Comm", totalComm),
-                    CreateDecParam("@Handling", totalHandling),
+                    CreateDecParam("@Handling", headerHandling),
                     CreateDecParam("@Net", netFarmer),
                     new SqlParameter("@Notes", SqlDbType.NVarChar, 300) { Value = ToDbStr(cleanNotes) },
                     new SqlParameter("@UserId", SqlDbType.Int) { Value = model.UserId > 0 ? (object)model.UserId : DBNull.Value },
                     new SqlParameter("@Mode", SqlDbType.NVarChar, 20) { Value = mode }
                 };
+                if (hasZakatCols) insertParams.Add(CreateDecParam("@ZakatTotal", totalZakat));
 
                 object idObj = await DatabaseHelper.ExecuteScalarAsync($@"
                     INSERT INTO {SystemConstants.Tables.Auction_Receipt_Headers}
                         (Receipt_Code, Receipt_Date, Farmer_ID, Vehicle_Number, Driver_Name, Is_Settled,
                          Total_Gross_Amount, Total_Commission_Amount, Total_Handling_Fee, Net_Payable_To_Farmer,
-                         Notes, Created_By, Created_At, Is_Deleted, Settlement_Mode)
+                         Notes, Created_By, Created_At, Is_Deleted, Settlement_Mode{zakatCol})
                     VALUES
                         (@Code, @Date, @FarmerId, @Vehicle, @Driver, 1,
                          @Gross, @Comm, @Handling, @Net,
-                         @Notes, @UserId, GETDATE(), 0, @Mode);
+                         @Notes, @UserId, GETDATE(), 0, @Mode{zakatVal});
                     SELECT CAST(SCOPE_IDENTITY() AS INT);", insertParams.ToArray(), trans);
 
                 receiptId = Convert.ToInt32(idObj);
@@ -384,12 +432,15 @@ namespace AlRowad_ERP.Data
                     ? Convert.ToInt32(dtCur.Rows[0]["Ledger_Journal_ID"])
                     : 0;
 
+                string lockedZakatSelect = hasZakatCols
+                    ? "ISNULL(SUM(Zakat_Amount), 0) AS Locked_Zakat"
+                    : "CAST(0 AS DECIMAL(18,4)) AS Locked_Zakat";
+
                 DataTable dtLocked = await DatabaseHelper.GetTableAsync($@"
                     SELECT COUNT(1) AS Billed_Count,
                            ISNULL(SUM(Total_Amount), 0) AS Locked_Gross,
                            ISNULL(SUM(Commission_Amount), 0) AS Locked_Comm,
-                           ISNULL(SUM(Handling_Fee), 0) AS Locked_Handling,
-                           ISNULL(SUM(Net_To_Farmer), 0) AS Locked_Net
+                           {lockedZakatSelect}
                     FROM {SystemConstants.Tables.Auction_Sales_Details}
                     WHERE Receipt_ID = @Id
                       AND ISNULL(Is_Billed_To_Buyer, 0) = 1;",
@@ -407,13 +458,20 @@ namespace AlRowad_ERP.Data
                 {
                     totalGross = Math.Round(totalGross + ToDec(dtLocked.Rows[0]["Locked_Gross"]), 2, MidpointRounding.AwayFromZero);
                     totalComm = Math.Round(totalComm + ToDec(dtLocked.Rows[0]["Locked_Comm"]), 2, MidpointRounding.AwayFromZero);
-                    totalHandling = Math.Round(totalHandling + ToDec(dtLocked.Rows[0]["Locked_Handling"]), 2, MidpointRounding.AwayFromZero);
-                    netFarmer = Math.Round(netFarmer + ToDec(dtLocked.Rows[0]["Locked_Net"]), 2, MidpointRounding.AwayFromZero);
+                    totalZakat = Math.Round(totalZakat + ToDec(dtLocked.Rows[0]["Locked_Zakat"]), 2, MidpointRounding.AwayFromZero);
                 }
+
+                headerHandling = defaults.AllowOverrideInInvoice
+                    ? Math.Round(Math.Max(0m, model.TotalHandlingFee), 2, MidpointRounding.AwayFromZero)
+                    : AuctionPricingEngine.CalculateConfiguredAmount(totalGross, defaults.HandlingFeeValue, defaults.HandlingFeeType);
+                netFarmer = Math.Round(totalGross - totalComm - totalZakat - headerHandling, 2, MidpointRounding.AwayFromZero);
+                if (netFarmer < 0m)
+                    throw new InvalidOperationException("مجموع العمولات والزكاة والخصم الإضافي يتجاوز إجمالي الحراج.");
 
                 oldSnapshot = $"Code={ToStr(dtCur.Rows[0]["Receipt_Code"])}; Gross={ToDec(dtCur.Rows[0]["Total_Gross_Amount"]):N2}; Net={ToDec(dtCur.Rows[0]["Net_Payable_To_Farmer"]):N2}";
                 cleanCode = string.IsNullOrWhiteSpace(cleanCode) ? ToStr(dtCur.Rows[0]["Receipt_Code"]) : cleanCode;
 
+                string zakatSet = hasZakatCols ? ", Total_Zakat_Amount = @ZakatTotal" : string.Empty;
                 var updParams = new List<SqlParameter>
                 {
                     new SqlParameter("@Id", SqlDbType.Int) { Value = receiptId },
@@ -423,19 +481,20 @@ namespace AlRowad_ERP.Data
                     new SqlParameter("@Driver", SqlDbType.NVarChar, 120) { Value = ToDbStr(model.DriverName) },
                     CreateDecParam("@Gross", totalGross),
                     CreateDecParam("@Comm", totalComm),
-                    CreateDecParam("@Handling", totalHandling),
+                    CreateDecParam("@Handling", headerHandling),
                     CreateDecParam("@Net", netFarmer),
                     new SqlParameter("@Notes", SqlDbType.NVarChar, 300) { Value = ToDbStr(cleanNotes) },
                     new SqlParameter("@UserId", SqlDbType.Int) { Value = model.UserId > 0 ? (object)model.UserId : DBNull.Value },
                     new SqlParameter("@Mode", SqlDbType.NVarChar, 20) { Value = mode }
                 };
+                if (hasZakatCols) updParams.Add(CreateDecParam("@ZakatTotal", totalZakat));
 
                 await DatabaseHelper.ExecuteNonQueryAsync($@"
                     UPDATE {SystemConstants.Tables.Auction_Receipt_Headers}
                     SET Receipt_Date = @Date, Farmer_ID = @FarmerId, Vehicle_Number = @Vehicle, Driver_Name = @Driver,
                         Total_Gross_Amount = @Gross, Total_Commission_Amount = @Comm, Total_Handling_Fee = @Handling,
                         Net_Payable_To_Farmer = @Net, Notes = @Notes, Is_Settled = 1, Settlement_Mode = @Mode,
-                        Updated_By = @UserId, Updated_At = GETDATE()
+                        Updated_By = @UserId, Updated_At = GETDATE(){zakatSet}
                     WHERE Receipt_ID = @Id;", updParams.ToArray(), trans);
 
                 await DatabaseHelper.ExecuteNonQueryAsync($@"
@@ -445,31 +504,36 @@ namespace AlRowad_ERP.Data
                     new[] { new SqlParameter("@Id", SqlDbType.Int) { Value = receiptId } }, trans);
             }
 
+            string detailZakatCol = hasZakatCols ? ", Zakat_Amount" : string.Empty;
+            string detailZakatVal = hasZakatCols ? ", @Zakat" : string.Empty;
             foreach (var line in model.Lines)
             {
+                var lineParams = new List<SqlParameter>
+                {
+                    new SqlParameter("@ReceiptId", SqlDbType.Int) { Value = receiptId },
+                    new SqlParameter("@ItemId", SqlDbType.Int) { Value = line.ItemId },
+                    new SqlParameter("@UnitId", SqlDbType.Int) { Value = line.UnitId },
+                    new SqlParameter("@BuyerId", SqlDbType.NVarChar, 20) { Value = line.BuyerId.Trim() },
+                    CreateDecParam("@Qty", line.Quantity),
+                    CreateDecParam("@Price", line.UnitPrice),
+                    new SqlParameter("@CommRate", SqlDbType.Decimal) { Precision = 5, Scale = 2, Value = line.CommissionRate },
+                    CreateDecParam("@CommAmt", line.CommissionAmount),
+                    CreateDecParam("@Handling", 0m),
+                    CreateDecParam("@Net", line.NetToFarmer),
+                    new SqlParameter("@UserId", SqlDbType.Int) { Value = model.UserId > 0 ? (object)model.UserId : DBNull.Value }
+                };
+                if (hasZakatCols) lineParams.Add(CreateDecParam("@Zakat", line.ZakatAmount));
+
                 await DatabaseHelper.ExecuteNonQueryAsync($@"
                     INSERT INTO {SystemConstants.Tables.Auction_Sales_Details}
                         (Receipt_ID, Item_ID, Unit_ID, Buyer_ID, Quantity, Unit_Price,
                          Commission_Rate, Commission_Amount, Handling_Fee, Net_To_Farmer,
-                         Is_Settled_To_Farmer, Is_Billed_To_Buyer, Created_By, Created_At)
+                         Is_Settled_To_Farmer, Is_Billed_To_Buyer, Created_By, Created_At{detailZakatCol})
                     VALUES
                         (@ReceiptId, @ItemId, @UnitId, @BuyerId, @Qty, @Price,
                          @CommRate, @CommAmt, @Handling, @Net,
-                         1, 0, @UserId, GETDATE());",
-                    new[]
-                    {
-                        new SqlParameter("@ReceiptId", SqlDbType.Int) { Value = receiptId },
-                        new SqlParameter("@ItemId", SqlDbType.Int) { Value = line.ItemId },
-                        new SqlParameter("@UnitId", SqlDbType.Int) { Value = line.UnitId },
-                        new SqlParameter("@BuyerId", SqlDbType.NVarChar, 20) { Value = line.BuyerId.Trim() },
-                        CreateDecParam("@Qty", line.Quantity),
-                        CreateDecParam("@Price", line.UnitPrice),
-                        new SqlParameter("@CommRate", SqlDbType.Decimal) { Precision = 5, Scale = 2, Value = line.CommissionRate },
-                        CreateDecParam("@CommAmt", line.CommissionAmount),
-                        CreateDecParam("@Handling", line.HandlingFee),
-                        CreateDecParam("@Net", line.NetToFarmer),
-                        new SqlParameter("@UserId", SqlDbType.Int) { Value = model.UserId > 0 ? (object)model.UserId : DBNull.Value }
-                    }, trans);
+                         1, 0, @UserId, GETDATE(){detailZakatVal});",
+                    lineParams.ToArray(), trans);
             }
 
             // توليد أو تحديث قيد المزارع التلقائي (مسوّدة Is_Posted = 0) مقابل حساب وسيط الحراجات
@@ -479,9 +543,11 @@ namespace AlRowad_ERP.Data
                 farmerAccId,
                 totalGross,
                 totalComm,
-                totalHandling,
+                headerHandling,
                 defaults.FarmerCommissionAccId,
-                defaults.HandlingFeeAccId);
+                defaults.HandlingFeeAccId,
+                totalZakat,
+                defaults.ZakatAccId);
 
             int localCurId = await GetLocalCurrencyIdAsync(trans);
             int journalId = existingJournalId;
