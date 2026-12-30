@@ -81,11 +81,13 @@ namespace AlRowad_ERP.Forms
             treeNode41});
             System.Windows.Forms.TreeNode treeNode33 = new System.Windows.Forms.TreeNode("بيانات الحمولة");
             System.Windows.Forms.TreeNode treeNode34 = new System.Windows.Forms.TreeNode("تقييم الحمولات");
+            System.Windows.Forms.TreeNode treeNode42 = new System.Windows.Forms.TreeNode("مساعد التقييم الفعلي");
             System.Windows.Forms.TreeNode treeNode35 = new System.Windows.Forms.TreeNode("فاتورة شراء");
             System.Windows.Forms.TreeNode treeNode36 = new System.Windows.Forms.TreeNode("تقارير الحمولات");
             System.Windows.Forms.TreeNode treeNode37 = new System.Windows.Forms.TreeNode("إدارة الوكيل مسوق", new System.Windows.Forms.TreeNode[] {
             treeNode33,
             treeNode34,
+            treeNode42,
             treeNode35,
             treeNode36});
             System.Windows.Forms.TreeNode treeNode38 = new System.Windows.Forms.TreeNode("نـظـام إدارة الـوكـلاء", new System.Windows.Forms.TreeNode[] {
@@ -212,6 +214,9 @@ namespace AlRowad_ERP.Forms
             treeNode34.Name = "ShipmentEvaluationForm";
             treeNode34.Tag = "ShipmentEvaluationForm";
             treeNode34.Text = "تقييم الحمولات";
+            treeNode42.Name = "ShipmentEvaluationAssistantForm";
+            treeNode42.Tag = "ShipmentEvaluationAssistantForm";
+            treeNode42.Text = "مساعد التقييم الفعلي";
             treeNode35.Name = "FarmerInvoiceForm";
             treeNode35.Tag = "FarmerInvoiceForm";
             treeNode35.Text = "فاتورة شراء";

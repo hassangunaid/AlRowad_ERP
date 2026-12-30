@@ -60,6 +60,7 @@ namespace AlRowad_ERP.Models
     {
         public int Source_Shipment_Detail_ID { get; set; }
         public string Shipment_Code { get; set; } = string.Empty;
+        public DateTime Receipt_Date { get; set; }
         public string Status_Code { get; set; } = string.Empty;
         public string Driver_Name { get; set; } = string.Empty;
         public string Vehicle_Number { get; set; } = string.Empty;

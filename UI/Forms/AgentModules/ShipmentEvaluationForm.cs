@@ -45,6 +45,8 @@ namespace AlRowad_ERP.Forms
             public decimal GrossTotal { get; set; }
         }
 
+        private readonly int _initialShipmentId = 0;
+
         public ShipmentEvaluationForm()
         {
             InitializeComponent();
@@ -54,6 +56,11 @@ namespace AlRowad_ERP.Forms
             this.MainDetailsGrid = this.dgv_Details;
 
             if (txt_Notes != null) txt_Notes.MaxLength = 300;
+        }
+
+        public ShipmentEvaluationForm(int initialShipmentId) : this()
+        {
+            _initialShipmentId = initialShipmentId;
         }
 
         protected override async void OnLoad(EventArgs e)
@@ -67,7 +74,10 @@ namespace AlRowad_ERP.Forms
                 ConfigureEvaluationGrid();
 
                 await LoadShipmentStatusesAsync();
-                ChangeFormMode(FormMode.View);
+                if (_initialShipmentId > 0)
+                    await LoadShipmentDataAsync(_initialShipmentId);
+                else
+                    ChangeFormMode(FormMode.View);
             }
             catch (Exception ex)
             {
