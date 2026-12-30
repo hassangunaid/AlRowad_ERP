@@ -83,13 +83,14 @@ namespace AlRowad_ERP.Forms
         {
             var modes = new List<CodeNameLookupDto>
             {
-                new CodeNameLookupDto { Code = AuctionSettlementModes.Aggregated, Name = "مجمّع عند التجميع (الافتراضي)" },
-                new CodeNameLookupDto { Code = AuctionSettlementModes.Separate, Name = "منفصل — تسوية فورية للمزارع" }
+                new CodeNameLookupDto { Code = AuctionSettlementModes.Separate, Name = "وسيط الحراجات (تلقائي)" }
             };
             cmbSettlementMode.DataSource = modes;
             cmbSettlementMode.DisplayMember = "Name";
             cmbSettlementMode.ValueMember = "Code";
-            cmbSettlementMode.SelectedValue = AuctionSettlementModes.Aggregated;
+            cmbSettlementMode.SelectedValue = AuctionSettlementModes.Separate;
+            cmbSettlementMode.Visible = false;
+            lblSettlementMode.Visible = false;
         }
 
         private async void AuctionReceiptForm_Load(object sender, EventArgs e)
@@ -525,9 +526,9 @@ namespace AlRowad_ERP.Forms
                 MessageBox.Show("يرجى البحث واختيار فاتورة حراج أولاً.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            if (_currentIsSettled)
+            if (CurrentDocumentStatus == DocumentStatus.Posted)
             {
-                MessageBox.Show("لا يمكن تعديل فاتورة حراج بعد تسويتها للمزارع. قم بإلغاء التسوية أولاً من شاشة تسوية المزارعين.", "حظر رقابي", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                MessageBox.Show("لا يمكن تعديل فاتورة حراج قيدها مُرحّل. يرجى فك ترحيل القيد أولاً.", "حظر رقابي", MessageBoxButtons.OK, MessageBoxIcon.Stop);
                 return;
             }
             if (_currentHasBilledLines &&
@@ -582,9 +583,7 @@ namespace AlRowad_ERP.Forms
                 txtReceiptCode.Text = dto.ReceiptCode;
                 dtpReceiptDate.DateValue = dto.ReceiptDate;
                 SetVerifiedFarmer(dto.FarmerId, dto.FarmerName);
-                cmbSettlementMode.SelectedValue = string.IsNullOrWhiteSpace(dto.SettlementMode)
-                    ? AuctionSettlementModes.Aggregated
-                    : dto.SettlementMode;
+                cmbSettlementMode.SelectedValue = AuctionSettlementModes.Separate;
                 txtVehicle.Text = dto.VehicleNumber;
                 txtDriver.Text = dto.DriverName;
                 txtNotes.Text = dto.Notes;
@@ -607,10 +606,8 @@ namespace AlRowad_ERP.Forms
                     row.Cells[colCommissionAmount.Index].Value = line.CommissionAmount;
                     row.Cells[colHandlingFee.Index].Value = line.HandlingFee;
                     row.Cells[colNetToFarmer.Index].Value = line.NetToFarmer;
-                    row.Cells[colRowStatus.Index].Value = line.IsBilledToBuyer
-                        ? "مجمّع لمشتري"
-                        : (line.IsSettledToFarmer ? "مسوّى للمزارع" : "مفتوح");
-                    bool rowLocked = line.IsBilledToBuyer || line.IsSettledToFarmer;
+                    row.Cells[colRowStatus.Index].Value = line.IsBilledToBuyer ? "مجمّع لمشتري" : "مفتوح";
+                    bool rowLocked = line.IsBilledToBuyer;
                     row.Tag = rowLocked;
                     if (rowLocked)
                     {
