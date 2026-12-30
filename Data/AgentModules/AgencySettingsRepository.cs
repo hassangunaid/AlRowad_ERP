@@ -106,6 +106,8 @@ namespace AlRowad_ERP.Data
                 OfficeFeeType = NormalizeType(GetStr("Office_Service_Fee_Type"), "FIXED"),
                 AccOfficeId = GetStr(SystemConstants.Columns.Acc_Additional_Discount),
                 OfficeAccName = GetStr("OfficeAccName"),
+                AuctionClearingAccId = GetStr(SystemConstants.Columns.Auction_Clearing_Acc_ID),
+                AuctionClearingAccName = GetStr("AuctionClearingAccName"),
 
                 AllowOverrideInInvoice = bool.TryParse(allowStr, out bool bVal) ? bVal : (allowStr == "1"),
 
@@ -173,6 +175,7 @@ namespace AlRowad_ERP.Data
                     A_Farmer.{SystemConstants.Columns.Acc_Name} AS FarmerAccName,
                     A_Buyer.{SystemConstants.Columns.Acc_Name} AS BuyerAccName,
                     A_Office.{SystemConstants.Columns.Acc_Name} AS OfficeAccName,
+                    A_AucClear.{SystemConstants.Columns.Acc_Name} AS AuctionClearingAccName,
                     A_MktTrade.{SystemConstants.Columns.Acc_Name} AS MarketerTradingAccName,
                     A_MktAgency.{SystemConstants.Columns.Acc_Name} AS MarketerAgencyDiscAccName,
                     A_MktOffice.{SystemConstants.Columns.Acc_Name} AS MarketerOfficeDiscAccName,
@@ -187,6 +190,7 @@ namespace AlRowad_ERP.Data
                 LEFT JOIN {SystemConstants.Tables.Accounts} A_Farmer    ON RTRIM(S.{SystemConstants.Columns.Acc_Farmer_Commission}) = RTRIM(A_Farmer.{SystemConstants.Columns.Acc_ID})
                 LEFT JOIN {SystemConstants.Tables.Accounts} A_Buyer     ON RTRIM(S.{SystemConstants.Columns.Acc_Buyer_Fee}) = RTRIM(A_Buyer.{SystemConstants.Columns.Acc_ID})
                 LEFT JOIN {SystemConstants.Tables.Accounts} A_Office    ON RTRIM(S.{SystemConstants.Columns.Acc_Additional_Discount}) = RTRIM(A_Office.{SystemConstants.Columns.Acc_ID})
+                LEFT JOIN {SystemConstants.Tables.Accounts} A_AucClear  ON RTRIM(S.{SystemConstants.Columns.Auction_Clearing_Acc_ID}) = RTRIM(A_AucClear.{SystemConstants.Columns.Acc_ID})
                 LEFT JOIN {SystemConstants.Tables.Accounts} A_MktTrade  ON RTRIM(S.Marketer_Trading_Acc_ID) = RTRIM(A_MktTrade.{SystemConstants.Columns.Acc_ID})
                 LEFT JOIN {SystemConstants.Tables.Accounts} A_MktAgency ON RTRIM(S.Marketer_Agency_Discount_Acc_ID) = RTRIM(A_MktAgency.{SystemConstants.Columns.Acc_ID})
                 LEFT JOIN {SystemConstants.Tables.Accounts} A_MktOffice ON RTRIM(S.Marketer_Office_Discount_Acc_ID) = RTRIM(A_MktOffice.{SystemConstants.Columns.Acc_ID})
@@ -370,6 +374,7 @@ namespace AlRowad_ERP.Data
             sb.Append($" | حراجات[رعوي:{m.FarmerCommission:F2}({m.FarmerCommissionType})/{m.AccFarmerId}");
             sb.Append($", مشتري:{m.BuyerFee:F2}({m.BuyerFeeType})/{m.AccBuyerId}");
             sb.Append($", إضافي:{m.OfficeFee:F2}({m.OfficeFeeType})/{m.AccOfficeId}");
+            sb.Append($", وسيط_حراجات:{m.AuctionClearingAccId}");
             sb.Append($", سماح تعديل:{(m.AllowOverrideInInvoice ? "نعم" : "لا")}]");
             sb.Append($" | مسوّق[متاجرة:{m.MarketerTradingAccId}");
             sb.Append($", وكالة:{m.MarketerAgencyDiscount:F2}({m.MarketerAgencyDiscountType})/{m.MarketerAgencyDiscountAccId}");
@@ -421,6 +426,7 @@ namespace AlRowad_ERP.Data
                 [SystemConstants.Columns.Acc_Farmer_Commission] = ("حساب وكالة الرعوي (الحراجات)", model.AccFarmerId?.Trim() ?? string.Empty),
                 [SystemConstants.Columns.Acc_Buyer_Fee] = ("حساب وكالة المشتري (الحراجات)", model.AccBuyerId?.Trim() ?? string.Empty),
                 [SystemConstants.Columns.Acc_Additional_Discount] = ("حساب الخصم الإضافي (الحراجات)", model.AccOfficeId?.Trim() ?? string.Empty),
+                [SystemConstants.Columns.Auction_Clearing_Acc_ID] = ("حساب وسيط الحراجات", model.AuctionClearingAccId?.Trim() ?? string.Empty),
                 ["Marketer_Trading_Acc_ID"] = ("حساب المتاجرة (المسوّق)", model.MarketerTradingAccId?.Trim() ?? string.Empty),
                 ["Marketer_Agency_Discount_Acc_ID"] = ("حساب خصم الوكالة (المسوّق)", model.MarketerAgencyDiscountAccId?.Trim() ?? string.Empty),
                 ["Marketer_Office_Discount_Acc_ID"] = ("حساب خدمة المكتب (المسوّق)", model.MarketerOfficeDiscountAccId?.Trim() ?? string.Empty),
@@ -520,6 +526,7 @@ namespace AlRowad_ERP.Data
                         {SystemConstants.Columns.Acc_Farmer_Commission},
                         {SystemConstants.Columns.Acc_Buyer_Fee},
                         {SystemConstants.Columns.Acc_Additional_Discount},
+                        {SystemConstants.Columns.Auction_Clearing_Acc_ID},
                         Marketer_Agency_Discount,
                         Marketer_Agency_Discount_Type,
                         Marketer_Office_Service_Discount,
@@ -550,7 +557,7 @@ namespace AlRowad_ERP.Data
                         @AgencyName, @EngAgencyName, @Phone1, @Phone2, @Address, @EngAddress,
                         @Notes, @EngNotes,
                         @FarmerComm, @FarmerCommType, @BuyerFee, @BuyerFeeType, @OfficeFee, @OfficeFeeType,
-                        @AllowOverride, @AccFarmerId, @AccBuyerId, @AccOfficeId,
+                        @AllowOverride, @AccFarmerId, @AccBuyerId, @AccOfficeId, @AucClearingAcc,
                         @MktAgencyDisc, @MktAgencyDiscType,
                         @MktOfficeDisc, @MktOfficeDiscType,
                         @MktOtherDisc, @MktOtherDiscType,
@@ -594,6 +601,7 @@ namespace AlRowad_ERP.Data
                         {SystemConstants.Columns.Acc_Farmer_Commission} = @AccFarmerId,
                         {SystemConstants.Columns.Acc_Buyer_Fee} = @AccBuyerId,
                         {SystemConstants.Columns.Acc_Additional_Discount} = @AccOfficeId,
+                        {SystemConstants.Columns.Auction_Clearing_Acc_ID} = @AucClearingAcc,
                         Marketer_Agency_Discount = @MktAgencyDisc,
                         Marketer_Agency_Discount_Type = @MktAgencyDiscType,
                         Marketer_Office_Service_Discount = @MktOfficeDisc,
@@ -677,6 +685,7 @@ namespace AlRowad_ERP.Data
                 new SqlParameter("@AccFarmerId", SqlDbType.NVarChar, 50) { Value = ToDbString(m.AccFarmerId) },
                 new SqlParameter("@AccBuyerId", SqlDbType.NVarChar, 50) { Value = ToDbString(m.AccBuyerId) },
                 new SqlParameter("@AccOfficeId", SqlDbType.NVarChar, 50) { Value = ToDbString(m.AccOfficeId) },
+                new SqlParameter("@AucClearingAcc", SqlDbType.NVarChar, 100) { Value = ToDbString(m.AuctionClearingAccId) },
 
                 CreateDecimalParam("@MktAgencyDisc", m.MarketerAgencyDiscount, 18, 4),
                 new SqlParameter("@MktAgencyDiscType", SqlDbType.NVarChar, 20) { Value = m.MarketerAgencyDiscountType },

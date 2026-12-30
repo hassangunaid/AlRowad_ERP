@@ -172,6 +172,7 @@ namespace AlRowad_ERP.Core.Constants
             public const string Acc_Farmer_Commission = "Acc_Farmer_Commission";
             public const string Acc_Buyer_Fee = "Acc_Buyer_Fee";
             public const string Acc_Additional_Discount = "Acc_Additional_Discount";
+            public const string Auction_Clearing_Acc_ID = "Auction_Clearing_Acc_ID";
 
             // حقول السائقين
             public const string Driver_ID = "Driver_ID";

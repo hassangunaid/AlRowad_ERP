@@ -31,6 +31,8 @@ namespace AlRowad_ERP.Models
         public string OfficeFeeType { get; set; } = "FIXED";
         public string AccOfficeId { get; set; }
 
+        public string AuctionClearingAccId { get; set; }
+
         public bool AllowOverrideInInvoice { get; set; }
 
         // 3. سياسات وحسابات الوكيل المسوّق
@@ -71,6 +73,7 @@ namespace AlRowad_ERP.Models
         public string FarmerAccName { get; set; } = string.Empty;
         public string BuyerAccName { get; set; } = string.Empty;
         public string OfficeAccName { get; set; } = string.Empty;
+        public string AuctionClearingAccName { get; set; } = string.Empty;
         public string MarketerTradingAccName { get; set; } = string.Empty;
         public string MarketerAgencyDiscAccName { get; set; } = string.Empty;
         public string MarketerOfficeDiscAccName { get; set; } = string.Empty;

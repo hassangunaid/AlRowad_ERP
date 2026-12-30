@@ -543,12 +543,14 @@ namespace AlRowad_ERP.Forms
             }
 
             decimal gross = selected.Sum(s => s.TotalAmount);
+            decimal totalQty = selected.Sum(s => s.Quantity);
             var totals = AuctionPricingEngine.CalculateBuyerTotals(
                 gross,
                 numExtraCharges.DecimalValue,
                 _defaults,
                 overrideBuyerFee: overrideBuyerFee,
-                manualBuyerFee: numBuyerFee.DecimalValue);
+                manualBuyerFee: numBuyerFee.DecimalValue,
+                totalQuantity: totalQty);
 
             _isRecalculating = true;
             txtTotalAmount.Text = SystemSettingsHelper.Format(totals.TotalAmount, NumericCategory.AccountingAmount);

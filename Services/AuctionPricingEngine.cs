@@ -83,7 +83,8 @@ namespace AlRowad_ERP.Services
             decimal extraCharges,
             AuctionPolicyDefaultsDto defaults,
             bool overrideBuyerFee = false,
-            decimal manualBuyerFee = 0m)
+            decimal manualBuyerFee = 0m,
+            decimal totalQuantity = 1m)
         {
             decimal cleanGross = linesGrossTotal < 0m ? 0m : Math.Round(linesGrossTotal, 2, MidpointRounding.AwayFromZero);
             decimal cleanExtra = extraCharges < 0m ? 0m : Math.Round(extraCharges, 2, MidpointRounding.AwayFromZero);
@@ -95,7 +96,19 @@ namespace AlRowad_ERP.Services
             }
             else if (defaults != null)
             {
-                buyerFee = CalculateConfiguredAmount(cleanGross, defaults.BuyerFeeValue, defaults.BuyerFeeType);
+                bool isPercent = string.Equals(defaults.BuyerFeeType?.Trim(), "PERCENT", StringComparison.OrdinalIgnoreCase);
+                if (isPercent)
+                {
+                    buyerFee = CalculateConfiguredAmount(cleanGross, defaults.BuyerFeeValue, defaults.BuyerFeeType);
+                }
+                else
+                {
+                    decimal cleanQty = totalQuantity < 0m ? 0m : totalQuantity;
+                    decimal cleanRate = defaults.BuyerFeeValue < 0m ? 0m : defaults.BuyerFeeValue;
+                    buyerFee = (cleanGross > 0m && cleanQty > 0m && cleanRate > 0m)
+                        ? Math.Round(cleanQty * cleanRate, 2, MidpointRounding.AwayFromZero)
+                        : 0m;
+                }
             }
             else
             {
