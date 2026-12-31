@@ -317,4 +317,20 @@ namespace AlRowad_ERP.Models
         public decimal Net_Amount { get; set; }
         public string Invoiced_Status { get; set; } = string.Empty;
     }
+
+    public sealed class AuctionSettlementReportDto
+    {
+        public string Clearing_Account_Info { get; set; } = string.Empty;
+        public int Line_No { get; set; }
+        public string Receipt_Code { get; set; } = string.Empty;
+        public DateTime Receipt_Date { get; set; }
+        public string Farmer_Name { get; set; } = string.Empty;
+        public int Line_Count { get; set; }
+        public decimal Total_Gross { get; set; }
+        public decimal Total_Commission { get; set; }
+        public decimal Total_Handling { get; set; }
+        public decimal Net_Payable { get; set; }
+        public string Settlement_Status { get; set; } = string.Empty;
+        public string Journal_No { get; set; } = string.Empty;
+    }
 }

@@ -29,6 +29,8 @@ namespace AlRowad_ERP.Forms
             System.Windows.Forms.TreeNode treeNode6 = new System.Windows.Forms.TreeNode("بيانات المستخدمين");
             System.Windows.Forms.TreeNode treeNode7 = new System.Windows.Forms.TreeNode("متغيرات الإدارات والأرقام");
             System.Windows.Forms.TreeNode treeNode8 = new System.Windows.Forms.TreeNode("إدارة الصلاحيات");
+            System.Windows.Forms.TreeNode treeNode43 = new System.Windows.Forms.TreeNode("تحديد الشاشات المفضلة");
+            System.Windows.Forms.TreeNode treeNode44 = new System.Windows.Forms.TreeNode("التنبيهات الرقابية والمحاسبية");
             System.Windows.Forms.TreeNode treeNode9 = new System.Windows.Forms.TreeNode("إدارة النظام", new System.Windows.Forms.TreeNode[] {
             treeNode1,
             treeNode2,
@@ -37,7 +39,9 @@ namespace AlRowad_ERP.Forms
             treeNode5,
             treeNode6,
             treeNode7,
-            treeNode8});
+            treeNode8,
+            treeNode43,
+            treeNode44});
             System.Windows.Forms.TreeNode treeNode10 = new System.Windows.Forms.TreeNode("الأرصدة الافتتاحية");
             System.Windows.Forms.TreeNode treeNode11 = new System.Windows.Forms.TreeNode("دليل الحسابات");
             System.Windows.Forms.TreeNode treeNode12 = new System.Windows.Forms.TreeNode("بيانات العملاء");
@@ -101,12 +105,36 @@ namespace AlRowad_ERP.Forms
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));
             this.treeView = new System.Windows.Forms.TreeView();
             this.panel1 = new System.Windows.Forms.Panel();
+            this.pnlRightSidebar = new System.Windows.Forms.Panel();
+            this.pnlSidebarActions = new System.Windows.Forms.Panel();
+            this.btnAboutSystem = new System.Windows.Forms.Button();
+            this.btnLockSystem = new System.Windows.Forms.Button();
+            this.btnFavorites = new System.Windows.Forms.Button();
+            this.btnRefreshWorkspace = new System.Windows.Forms.Button();
             this.BtnSwitchUser = new System.Windows.Forms.Button();
-            this.Uesr_Name = new System.Windows.Forms.TextBox();
             this.butend = new System.Windows.Forms.Button();
+            this.pnlUserHeader = new System.Windows.Forms.Panel();
+            this.Uesr_Name = new System.Windows.Forms.TextBox();
             this.data_day = new System.Windows.Forms.Label();
+            this.pnlTreeSearch = new System.Windows.Forms.Panel();
+            this.txtTreeSearch = new System.Windows.Forms.TextBox();
+            this.btnExpandAll = new System.Windows.Forms.Button();
+            this.btnCollapseAll = new System.Windows.Forms.Button();
+            this.pnlAlertsFooter = new System.Windows.Forms.Panel();
+            this.lnkAlerts = new System.Windows.Forms.LinkLabel();
+            this.pnlFavoritesDock = new System.Windows.Forms.Panel();
+            this.pnlFavHeader = new System.Windows.Forms.Panel();
+            this.lblFavTitle = new System.Windows.Forms.Label();
+            this.btnManageFavorites = new System.Windows.Forms.Button();
+            this.flpFavorites = new System.Windows.Forms.FlowLayoutPanel();
             this.time_day = new System.Windows.Forms.Timer(this.components);
-            this.panel1.SuspendLayout();
+            this.pnlRightSidebar.SuspendLayout();
+            this.pnlSidebarActions.SuspendLayout();
+            this.pnlUserHeader.SuspendLayout();
+            this.pnlTreeSearch.SuspendLayout();
+            this.pnlAlertsFooter.SuspendLayout();
+            this.pnlFavoritesDock.SuspendLayout();
+            this.pnlFavHeader.SuspendLayout();
             this.SuspendLayout();
             // 
             // treeView
@@ -142,6 +170,12 @@ namespace AlRowad_ERP.Forms
             treeNode8.Name = "Frm_Permissions";
             treeNode8.Tag = "Frm_Permissions";
             treeNode8.Text = "إدارة الصلاحيات";
+            treeNode43.Name = "Frm_FavoriteScreens";
+            treeNode43.Tag = "Frm_FavoriteScreens";
+            treeNode43.Text = "تحديد الشاشات المفضلة";
+            treeNode44.Name = "Frm_SystemAlerts";
+            treeNode44.Tag = "Frm_SystemAlerts";
+            treeNode44.Text = "التنبيهات الرقابية والمحاسبية";
             treeNode9.Name = "sec_SysAdmin";
             treeNode9.Text = "إدارة النظام";
             treeNode10.Name = "Frm_OpeningBalances";
@@ -241,81 +275,290 @@ namespace AlRowad_ERP.Forms
             treeNode27,
             treeNode38,
             treeNode40});
-            this.treeView.Size = new System.Drawing.Size(391, 954);
+            this.treeView.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.treeView.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            this.treeView.RightToLeftLayout = true;
             this.treeView.TabIndex = 0;
             this.treeView.NodeMouseDoubleClick += new System.Windows.Forms.TreeNodeMouseClickEventHandler(this.tree_الشاشات_NodeMouseDoubleClick);
             this.treeView.KeyDown += new System.Windows.Forms.KeyEventHandler(this.treeView_KeyDown);
+            // 
+            // pnlRightSidebar
+            // 
+            this.pnlRightSidebar.BackColor = System.Drawing.Color.FromArgb(248, 250, 252);
+            this.pnlRightSidebar.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.pnlRightSidebar.Controls.Add(this.treeView);
+            this.pnlRightSidebar.Controls.Add(this.pnlAlertsFooter);
+            this.pnlRightSidebar.Controls.Add(this.pnlTreeSearch);
+            this.pnlRightSidebar.Controls.Add(this.pnlUserHeader);
+            this.pnlRightSidebar.Controls.Add(this.pnlSidebarActions);
+            this.pnlRightSidebar.Dock = System.Windows.Forms.DockStyle.Right;
+            this.pnlRightSidebar.Location = new System.Drawing.Point(1528, 0);
+            this.pnlRightSidebar.Name = "pnlRightSidebar";
+            this.pnlRightSidebar.Size = new System.Drawing.Size(370, 1024);
+            this.pnlRightSidebar.TabIndex = 3;
+            // 
+            // pnlSidebarActions
+            // 
+            this.pnlSidebarActions.BackColor = System.Drawing.Color.FromArgb(26, 58, 95);
+            this.pnlSidebarActions.Controls.Add(this.btnAboutSystem);
+            this.pnlSidebarActions.Controls.Add(this.btnLockSystem);
+            this.pnlSidebarActions.Controls.Add(this.btnFavorites);
+            this.pnlSidebarActions.Controls.Add(this.btnRefreshWorkspace);
+            this.pnlSidebarActions.Controls.Add(this.BtnSwitchUser);
+            this.pnlSidebarActions.Controls.Add(this.butend);
+            this.pnlSidebarActions.Dock = System.Windows.Forms.DockStyle.Top;
+            this.pnlSidebarActions.Location = new System.Drawing.Point(0, 0);
+            this.pnlSidebarActions.Name = "pnlSidebarActions";
+            this.pnlSidebarActions.Size = new System.Drawing.Size(368, 44);
+            this.pnlSidebarActions.TabIndex = 0;
+            // 
+            // butend
+            // 
+            this.butend.BackColor = System.Drawing.Color.FromArgb(185, 28, 28);
+            this.butend.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.butend.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.butend.ForeColor = System.Drawing.Color.White;
+            this.butend.Location = new System.Drawing.Point(4, 6);
+            this.butend.Name = "butend";
+            this.butend.Size = new System.Drawing.Size(56, 32);
+            this.butend.TabIndex = 0;
+            this.butend.Text = "خروج";
+            this.butend.UseVisualStyleBackColor = false;
+            this.butend.Click += new System.EventHandler(this.butend_Click);
+            // 
+            // BtnSwitchUser
+            // 
+            this.BtnSwitchUser.BackColor = System.Drawing.Color.FromArgb(51, 65, 85);
+            this.BtnSwitchUser.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.BtnSwitchUser.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.BtnSwitchUser.ForeColor = System.Drawing.Color.White;
+            this.BtnSwitchUser.Location = new System.Drawing.Point(64, 6);
+            this.BtnSwitchUser.Name = "BtnSwitchUser";
+            this.BtnSwitchUser.Size = new System.Drawing.Size(56, 32);
+            this.BtnSwitchUser.TabIndex = 1;
+            this.BtnSwitchUser.Text = "تبديل";
+            this.BtnSwitchUser.UseVisualStyleBackColor = false;
+            this.BtnSwitchUser.Click += new System.EventHandler(this.BtnSwitchUser_Click);
+            // 
+            // btnRefreshWorkspace
+            // 
+            this.btnRefreshWorkspace.BackColor = System.Drawing.Color.FromArgb(37, 99, 235);
+            this.btnRefreshWorkspace.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnRefreshWorkspace.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnRefreshWorkspace.ForeColor = System.Drawing.Color.White;
+            this.btnRefreshWorkspace.Location = new System.Drawing.Point(124, 6);
+            this.btnRefreshWorkspace.Name = "btnRefreshWorkspace";
+            this.btnRefreshWorkspace.Size = new System.Drawing.Size(56, 32);
+            this.btnRefreshWorkspace.TabIndex = 2;
+            this.btnRefreshWorkspace.Text = "تحديث";
+            this.btnRefreshWorkspace.UseVisualStyleBackColor = false;
+            // 
+            // btnFavorites
+            // 
+            this.btnFavorites.BackColor = System.Drawing.Color.FromArgb(202, 138, 4);
+            this.btnFavorites.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnFavorites.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnFavorites.ForeColor = System.Drawing.Color.White;
+            this.btnFavorites.Location = new System.Drawing.Point(184, 6);
+            this.btnFavorites.Name = "btnFavorites";
+            this.btnFavorites.Size = new System.Drawing.Size(60, 32);
+            this.btnFavorites.TabIndex = 3;
+            this.btnFavorites.Text = "المفضلة";
+            this.btnFavorites.UseVisualStyleBackColor = false;
+            // 
+            // btnLockSystem
+            // 
+            this.btnLockSystem.BackColor = System.Drawing.Color.FromArgb(21, 128, 61);
+            this.btnLockSystem.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnLockSystem.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnLockSystem.ForeColor = System.Drawing.Color.White;
+            this.btnLockSystem.Location = new System.Drawing.Point(248, 6);
+            this.btnLockSystem.Name = "btnLockSystem";
+            this.btnLockSystem.Size = new System.Drawing.Size(56, 32);
+            this.btnLockSystem.TabIndex = 4;
+            this.btnLockSystem.Text = "تأمين";
+            this.btnLockSystem.UseVisualStyleBackColor = false;
+            // 
+            // btnAboutSystem
+            // 
+            this.btnAboutSystem.BackColor = System.Drawing.Color.FromArgb(14, 116, 144);
+            this.btnAboutSystem.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnAboutSystem.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnAboutSystem.ForeColor = System.Drawing.Color.White;
+            this.btnAboutSystem.Location = new System.Drawing.Point(308, 6);
+            this.btnAboutSystem.Name = "btnAboutSystem";
+            this.btnAboutSystem.Size = new System.Drawing.Size(56, 32);
+            this.btnAboutSystem.TabIndex = 5;
+            this.btnAboutSystem.Text = "حول";
+            this.btnAboutSystem.UseVisualStyleBackColor = false;
+            // 
+            // pnlUserHeader
+            // 
+            this.pnlUserHeader.BackColor = System.Drawing.Color.FromArgb(241, 245, 249);
+            this.pnlUserHeader.Controls.Add(this.Uesr_Name);
+            this.pnlUserHeader.Controls.Add(this.data_day);
+            this.pnlUserHeader.Dock = System.Windows.Forms.DockStyle.Top;
+            this.pnlUserHeader.Location = new System.Drawing.Point(0, 44);
+            this.pnlUserHeader.Name = "pnlUserHeader";
+            this.pnlUserHeader.Size = new System.Drawing.Size(368, 72);
+            this.pnlUserHeader.TabIndex = 1;
+            // 
+            // Uesr_Name
+            // 
+            this.Uesr_Name.BackColor = System.Drawing.Color.White;
+            this.Uesr_Name.Location = new System.Drawing.Point(8, 6);
+            this.Uesr_Name.Name = "Uesr_Name";
+            this.Uesr_Name.ReadOnly = true;
+            this.Uesr_Name.Size = new System.Drawing.Size(352, 26);
+            this.Uesr_Name.TabIndex = 0;
+            this.Uesr_Name.TabStop = false;
+            this.Uesr_Name.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            // 
+            // data_day
+            // 
+            this.data_day.BackColor = System.Drawing.Color.White;
+            this.data_day.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.data_day.Location = new System.Drawing.Point(8, 36);
+            this.data_day.Name = "data_day";
+            this.data_day.Size = new System.Drawing.Size(352, 32);
+            this.data_day.TabIndex = 1;
+            this.data_day.Text = "التاريخ والوقت";
+            this.data_day.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            // 
+            // pnlTreeSearch
+            // 
+            this.pnlTreeSearch.BackColor = System.Drawing.Color.FromArgb(226, 232, 240);
+            this.pnlTreeSearch.Controls.Add(this.btnCollapseAll);
+            this.pnlTreeSearch.Controls.Add(this.btnExpandAll);
+            this.pnlTreeSearch.Controls.Add(this.txtTreeSearch);
+            this.pnlTreeSearch.Dock = System.Windows.Forms.DockStyle.Top;
+            this.pnlTreeSearch.Location = new System.Drawing.Point(0, 116);
+            this.pnlTreeSearch.Name = "pnlTreeSearch";
+            this.pnlTreeSearch.Size = new System.Drawing.Size(368, 36);
+            this.pnlTreeSearch.TabIndex = 2;
+            // 
+            // btnCollapseAll
+            // 
+            this.btnCollapseAll.BackColor = System.Drawing.Color.White;
+            this.btnCollapseAll.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnCollapseAll.Location = new System.Drawing.Point(8, 5);
+            this.btnCollapseAll.Name = "btnCollapseAll";
+            this.btnCollapseAll.Size = new System.Drawing.Size(30, 26);
+            this.btnCollapseAll.TabIndex = 0;
+            this.btnCollapseAll.Text = "-";
+            this.btnCollapseAll.UseVisualStyleBackColor = false;
+            // 
+            // btnExpandAll
+            // 
+            this.btnExpandAll.BackColor = System.Drawing.Color.White;
+            this.btnExpandAll.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnExpandAll.Location = new System.Drawing.Point(42, 5);
+            this.btnExpandAll.Name = "btnExpandAll";
+            this.btnExpandAll.Size = new System.Drawing.Size(30, 26);
+            this.btnExpandAll.TabIndex = 1;
+            this.btnExpandAll.Text = "+";
+            this.btnExpandAll.UseVisualStyleBackColor = false;
+            // 
+            // txtTreeSearch
+            // 
+            this.txtTreeSearch.Location = new System.Drawing.Point(78, 5);
+            this.txtTreeSearch.Name = "txtTreeSearch";
+            this.txtTreeSearch.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            this.txtTreeSearch.Size = new System.Drawing.Size(282, 26);
+            this.txtTreeSearch.TabIndex = 2;
+            // 
+            // pnlAlertsFooter
+            // 
+            this.pnlAlertsFooter.BackColor = System.Drawing.Color.FromArgb(254, 242, 242);
+            this.pnlAlertsFooter.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.pnlAlertsFooter.Controls.Add(this.lnkAlerts);
+            this.pnlAlertsFooter.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.pnlAlertsFooter.Location = new System.Drawing.Point(0, 986);
+            this.pnlAlertsFooter.Name = "pnlAlertsFooter";
+            this.pnlAlertsFooter.Size = new System.Drawing.Size(368, 36);
+            this.pnlAlertsFooter.TabIndex = 3;
+            // 
+            // lnkAlerts
+            // 
+            this.lnkAlerts.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lnkAlerts.LinkColor = System.Drawing.Color.FromArgb(153, 27, 27);
+            this.lnkAlerts.Location = new System.Drawing.Point(0, 0);
+            this.lnkAlerts.Name = "lnkAlerts";
+            this.lnkAlerts.Size = new System.Drawing.Size(366, 34);
+            this.lnkAlerts.TabIndex = 0;
+            this.lnkAlerts.TabStop = true;
+            this.lnkAlerts.Text = "عرض التنبيهات..<<";
+            this.lnkAlerts.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            // 
+            // pnlFavoritesDock
+            // 
+            this.pnlFavoritesDock.BackColor = System.Drawing.Color.FromArgb(248, 250, 252);
+            this.pnlFavoritesDock.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.pnlFavoritesDock.Controls.Add(this.flpFavorites);
+            this.pnlFavoritesDock.Controls.Add(this.pnlFavHeader);
+            this.pnlFavoritesDock.Dock = System.Windows.Forms.DockStyle.Left;
+            this.pnlFavoritesDock.Location = new System.Drawing.Point(0, 0);
+            this.pnlFavoritesDock.Name = "pnlFavoritesDock";
+            this.pnlFavoritesDock.Size = new System.Drawing.Size(235, 1024);
+            this.pnlFavoritesDock.TabIndex = 4;
+            // 
+            // pnlFavHeader
+            // 
+            this.pnlFavHeader.BackColor = System.Drawing.Color.FromArgb(26, 58, 95);
+            this.pnlFavHeader.Controls.Add(this.btnManageFavorites);
+            this.pnlFavHeader.Controls.Add(this.lblFavTitle);
+            this.pnlFavHeader.Dock = System.Windows.Forms.DockStyle.Top;
+            this.pnlFavHeader.Location = new System.Drawing.Point(0, 0);
+            this.pnlFavHeader.Name = "pnlFavHeader";
+            this.pnlFavHeader.Size = new System.Drawing.Size(233, 44);
+            this.pnlFavHeader.TabIndex = 0;
+            // 
+            // btnManageFavorites
+            // 
+            this.btnManageFavorites.BackColor = System.Drawing.Color.FromArgb(202, 138, 4);
+            this.btnManageFavorites.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnManageFavorites.ForeColor = System.Drawing.Color.White;
+            this.btnManageFavorites.Location = new System.Drawing.Point(6, 7);
+            this.btnManageFavorites.Name = "btnManageFavorites";
+            this.btnManageFavorites.Size = new System.Drawing.Size(60, 30);
+            this.btnManageFavorites.TabIndex = 0;
+            this.btnManageFavorites.Text = "تخصيص";
+            this.btnManageFavorites.UseVisualStyleBackColor = false;
+            // 
+            // lblFavTitle
+            // 
+            this.lblFavTitle.ForeColor = System.Drawing.Color.White;
+            this.lblFavTitle.Location = new System.Drawing.Point(70, 7);
+            this.lblFavTitle.Name = "lblFavTitle";
+            this.lblFavTitle.Size = new System.Drawing.Size(157, 30);
+            this.lblFavTitle.TabIndex = 1;
+            this.lblFavTitle.Text = "الشاشات المفضلة";
+            this.lblFavTitle.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            // 
+            // flpFavorites
+            // 
+            this.flpFavorites.AutoScroll = true;
+            this.flpFavorites.BackColor = System.Drawing.Color.White;
+            this.flpFavorites.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.flpFavorites.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
+            this.flpFavorites.Location = new System.Drawing.Point(0, 44);
+            this.flpFavorites.Name = "flpFavorites";
+            this.flpFavorites.Padding = new System.Windows.Forms.Padding(8);
+            this.flpFavorites.Size = new System.Drawing.Size(233, 978);
+            this.flpFavorites.TabIndex = 1;
+            this.flpFavorites.WrapContents = false;
             // 
             // panel1
             // 
             this.panel1.BackColor = System.Drawing.Color.Transparent;
             this.panel1.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("panel1.BackgroundImage")));
             this.panel1.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
-            this.panel1.Controls.Add(this.BtnSwitchUser);
-            this.panel1.Controls.Add(this.Uesr_Name);
-            this.panel1.Controls.Add(this.butend);
-            this.panel1.Controls.Add(this.data_day);
-            this.panel1.Controls.Add(this.treeView);
             this.panel1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.panel1.ForeColor = System.Drawing.Color.Black;
-            this.panel1.Location = new System.Drawing.Point(0, 0);
+            this.panel1.Location = new System.Drawing.Point(235, 0);
             this.panel1.Name = "panel1";
-            this.panel1.Size = new System.Drawing.Size(1898, 1024);
+            this.panel1.Size = new System.Drawing.Size(1293, 1024);
             this.panel1.TabIndex = 2;
-            // 
-            // BtnSwitchUser
-            // 
-            this.BtnSwitchUser.BackColor = System.Drawing.SystemColors.Info;
-            this.BtnSwitchUser.BackgroundImageLayout = System.Windows.Forms.ImageLayout.None;
-            this.BtnSwitchUser.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.BtnSwitchUser.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.BtnSwitchUser.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Bold);
-            this.BtnSwitchUser.ForeColor = System.Drawing.Color.Black;
-            this.BtnSwitchUser.Location = new System.Drawing.Point(815, 38);
-            this.BtnSwitchUser.Name = "BtnSwitchUser";
-            this.BtnSwitchUser.Size = new System.Drawing.Size(99, 48);
-            this.BtnSwitchUser.TabIndex = 3;
-            this.BtnSwitchUser.Text = "تبديل";
-            this.BtnSwitchUser.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
-            this.BtnSwitchUser.UseVisualStyleBackColor = false;
-            this.BtnSwitchUser.Click += new System.EventHandler(this.BtnSwitchUser_Click);
-            // 
-            // Uesr_Name
-            // 
-            this.Uesr_Name.Location = new System.Drawing.Point(1652, 110);
-            this.Uesr_Name.Name = "Uesr_Name";
-            this.Uesr_Name.ReadOnly = true;
-            this.Uesr_Name.Size = new System.Drawing.Size(234, 30);
-            this.Uesr_Name.TabIndex = 2;
-            this.Uesr_Name.TabStop = false;
-            // 
-            // butend
-            // 
-            this.butend.BackColor = System.Drawing.SystemColors.Info;
-            this.butend.BackgroundImageLayout = System.Windows.Forms.ImageLayout.None;
-            this.butend.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.butend.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.butend.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Bold);
-            this.butend.ForeColor = System.Drawing.Color.Black;
-            this.butend.Location = new System.Drawing.Point(697, 38);
-            this.butend.Name = "butend";
-            this.butend.Size = new System.Drawing.Size(99, 48);
-            this.butend.TabIndex = 1;
-            this.butend.Text = "خــروج";
-            this.butend.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
-            this.butend.UseVisualStyleBackColor = false;
-            this.butend.Click += new System.EventHandler(this.butend_Click);
-            // 
-            // data_day
-            // 
-            this.data_day.BackColor = System.Drawing.Color.White;
-            this.data_day.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(178)));
-            this.data_day.Location = new System.Drawing.Point(1655, 40);
-            this.data_day.Name = "data_day";
-            this.data_day.Size = new System.Drawing.Size(231, 46);
-            this.data_day.TabIndex = 0;
-            this.data_day.Text = "التاريخ والوقت";
-            this.data_day.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // time_day
             // 
@@ -330,26 +573,52 @@ namespace AlRowad_ERP.Forms
             this.BackgroundImageLayout = System.Windows.Forms.ImageLayout.None;
             this.ClientSize = new System.Drawing.Size(1898, 1024);
             this.Controls.Add(this.panel1);
+            this.Controls.Add(this.pnlFavoritesDock);
+            this.Controls.Add(this.pnlRightSidebar);
             this.Cursor = System.Windows.Forms.Cursors.Arrow;
             this.Margin = new System.Windows.Forms.Padding(4);
             this.Name = "MainForm";
             this.RightToLeft = System.Windows.Forms.RightToLeft.No;
             this.Text = "نظام الرواد ERP - الشاشة الرئيسية";
             this.WindowState = System.Windows.Forms.FormWindowState.Maximized;
-            this.panel1.ResumeLayout(false);
-            this.panel1.PerformLayout();
+            this.pnlRightSidebar.ResumeLayout(false);
+            this.pnlSidebarActions.ResumeLayout(false);
+            this.pnlUserHeader.ResumeLayout(false);
+            this.pnlUserHeader.PerformLayout();
+            this.pnlTreeSearch.ResumeLayout(false);
+            this.pnlTreeSearch.PerformLayout();
+            this.pnlAlertsFooter.ResumeLayout(false);
+            this.pnlFavoritesDock.ResumeLayout(false);
+            this.pnlFavHeader.ResumeLayout(false);
             this.ResumeLayout(false);
-
         }
 
         #endregion
 
         private System.Windows.Forms.TreeView treeView;
         private Panel panel1;
-        private Label data_day;
-        private Timer time_day;
-        private Button butend;
-        private TextBox Uesr_Name;
+        private Panel pnlRightSidebar;
+        private Panel pnlSidebarActions;
+        private Button btnAboutSystem;
+        private Button btnLockSystem;
+        private Button btnFavorites;
+        private Button btnRefreshWorkspace;
         private Button BtnSwitchUser;
+        private Button butend;
+        private Panel pnlUserHeader;
+        private TextBox Uesr_Name;
+        private Label data_day;
+        private Panel pnlTreeSearch;
+        private TextBox txtTreeSearch;
+        private Button btnExpandAll;
+        private Button btnCollapseAll;
+        private Panel pnlAlertsFooter;
+        private LinkLabel lnkAlerts;
+        private Panel pnlFavoritesDock;
+        private Panel pnlFavHeader;
+        private Label lblFavTitle;
+        private Button btnManageFavorites;
+        private FlowLayoutPanel flpFavorites;
+        private Timer time_day;
     }
 }
