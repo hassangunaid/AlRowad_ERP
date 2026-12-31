@@ -170,6 +170,15 @@ INSERT INTO @Results VALUES (11, N'007', N'أعمدة الزكاة في الحر
     N'الرأس=' + CASE WHEN @HasZakatHeader = 1 THEN N'موجود' ELSE N'مفقود' END
     + N' | التفاصيل=' + CASE WHEN @HasZakatDetail = 1 THEN N'موجود (شغّل 007 إن لزم)' ELSE N'غير موجود (شغّل 007)' END);
 
+-- فحص 008: جداول معلومات النظام والمفضلة
+DECLARE @HasSysInfo BIT = CASE WHEN OBJECT_ID(N'dbo.System_Info', N'U') IS NULL THEN 0 ELSE 1 END;
+DECLARE @HasFavs BIT = CASE WHEN OBJECT_ID(N'dbo.User_Favorite_Screens', N'U') IS NULL THEN 0 ELSE 1 END;
+
+INSERT INTO @Results VALUES (12, N'008', N'جداول معلومات النظام والمفضلة (System_Info + User_Favorite_Screens)',
+    CASE WHEN @HasSysInfo = 1 AND @HasFavs = 1 THEN N'OK' ELSE N'WARN' END,
+    N'System_Info=' + CASE WHEN @HasSysInfo = 1 THEN N'موجود' ELSE N'غير موجود' END
+    + N' | User_Favorite_Screens=' + CASE WHEN @HasFavs = 1 THEN N'موجود' ELSE N'غير موجود (شغّل 008)' END);
+
 -- ----------------------------------------------------------------------------
 -- عرض النتيجة النهائية
 -- ----------------------------------------------------------------------------

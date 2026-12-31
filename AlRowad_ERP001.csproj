@@ -354,8 +354,10 @@
     <Compile Include="Data\DocTypeRepository.cs" />
     <Compile Include="Data\BackupSettingsRepository.cs" />
     <Compile Include="Data\PermissionRepository.cs" />
+    <Compile Include="Data\SystemWorkspaceRepository.cs" />
     <Compile Include="Models\UserModel.cs" />
     <Compile Include="Models\PermissionModel.cs" />
+    <Compile Include="Models\SystemWorkspaceModels.cs" />
     <Compile Include="Models\SystemSettingModel.cs" />
     <Compile Include="Core\Security\ScreenPermissionAttribute.cs" />
     <Compile Include="Core\Security\ScreenPermissionDiscovery.cs" />
@@ -370,6 +372,18 @@
     </Compile>
     <Compile Include="UI\Settings\Frm_Permissions.Designer.cs">
       <DependentUpon>Frm_Permissions.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Settings\Frm_FavoriteScreens.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Settings\Frm_FavoriteScreens.Designer.cs">
+      <DependentUpon>Frm_FavoriteScreens.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Settings\Frm_SystemAlerts.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Settings\Frm_SystemAlerts.Designer.cs">
+      <DependentUpon>Frm_SystemAlerts.cs</DependentUpon>
     </Compile>
     <Compile Include="UI\Settings\Frm_ModuleSettings.cs">
       <SubType>Form</SubType>
