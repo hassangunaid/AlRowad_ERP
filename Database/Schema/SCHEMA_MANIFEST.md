@@ -1,10 +1,10 @@
 # Database Schema Export Manifest
 
 - **Database:** `AlRowad_ERP_Dev`
-- **Schema Hash (SHA-256):** `36ed85eea2d0b1a491ae9cc037bc969596ec0f31b09f23ea97d2e6482c2345ac`
-- **Tables:** 57
+- **Schema Hash (SHA-256):** `9fccdf507f325bd720850b615ffb01990f74c58ae27f33ce956f5f975416be05`
+- **Tables:** 59
 - **Indexes (non-constraint):** 7
-- **Foreign Keys:** 64
+- **Foreign Keys:** 65
 - **Functions:** 0
 - **Views:** 2
 - **Stored Procedures:** 5

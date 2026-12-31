@@ -185,6 +185,9 @@ GO
 IF OBJECT_ID(N'dbo.FK_Ledger_Accounts', N'F') IS NULL
     ALTER TABLE [dbo].[System_Ledger] WITH CHECK ADD CONSTRAINT [FK_Ledger_Accounts] FOREIGN KEY ([Acc_ID]) REFERENCES [dbo].[Accounts] ([Acc_ID]);
 GO
+IF OBJECT_ID(N'dbo.FK_UserFavorites_Users', N'F') IS NULL
+    ALTER TABLE [dbo].[User_Favorite_Screens] WITH CHECK ADD CONSTRAINT [FK_UserFavorites_Users] FOREIGN KEY ([User_ID]) REFERENCES [dbo].[Users] ([User_ID]) ON DELETE CASCADE;
+GO
 IF OBJECT_ID(N'dbo.FK_User_Permissions_Permissions', N'F') IS NULL
     ALTER TABLE [dbo].[User_Permissions] WITH CHECK ADD CONSTRAINT [FK_User_Permissions_Permissions] FOREIGN KEY ([Permission_Code]) REFERENCES [dbo].[Permissions] ([Permission_Code]);
 GO

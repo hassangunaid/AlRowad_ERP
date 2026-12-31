@@ -22,6 +22,7 @@ CREATE TABLE [dbo].[Auction_Receipt_Headers] (
     [RowVersion] rowversion NOT NULL,
     [Ledger_Journal_ID] [int] NULL,
     [Settlement_Mode] [nvarchar](20) NOT NULL CONSTRAINT [DF_AuctionReceipt_SettlementMode] DEFAULT (N'AGGREGATED'),
+    [Total_Zakat_Amount] [decimal](18, 4) NOT NULL CONSTRAINT [DF_Auction_Headers_Total_Zakat] DEFAULT ((0)),
     CONSTRAINT [PK__Auction___38B787CC9821F9FA] PRIMARY KEY CLUSTERED ([Receipt_ID] ASC),
     CONSTRAINT [UQ__Auction___A7C4C0E230CE19B2] UNIQUE NONCLUSTERED ([Receipt_Code] ASC)
 );

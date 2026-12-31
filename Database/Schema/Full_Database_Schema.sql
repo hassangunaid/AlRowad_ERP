@@ -239,6 +239,7 @@ CREATE TABLE [dbo].[Auction_Receipt_Headers] (
     [RowVersion] rowversion NOT NULL,
     [Ledger_Journal_ID] [int] NULL,
     [Settlement_Mode] [nvarchar](20) NOT NULL CONSTRAINT [DF_AuctionReceipt_SettlementMode] DEFAULT (N'AGGREGATED'),
+    [Total_Zakat_Amount] [decimal](18, 4) NOT NULL CONSTRAINT [DF_Auction_Headers_Total_Zakat] DEFAULT ((0)),
     CONSTRAINT [PK__Auction___38B787CC9821F9FA] PRIMARY KEY CLUSTERED ([Receipt_ID] ASC),
     CONSTRAINT [UQ__Auction___A7C4C0E230CE19B2] UNIQUE NONCLUSTERED ([Receipt_Code] ASC)
 );
@@ -266,6 +267,7 @@ CREATE TABLE [dbo].[Auction_Sales_Details] (
     [Created_By] [int] NULL,
     [Created_At] [datetime] NULL CONSTRAINT [DF__Auction_S__Creat__4CE05A84] DEFAULT (getdate()),
     [Buyer_Invoice_ID] [int] NULL,
+    [Zakat_Amount] [decimal](18, 4) NOT NULL CONSTRAINT [DF_Auction_Details_Zakat] DEFAULT ((0)),
     CONSTRAINT [PK__Auction___473083317265A80A] PRIMARY KEY CLUSTERED ([Detail_ID] ASC)
 );
 END;
@@ -1002,6 +1004,26 @@ CREATE TABLE [dbo].[System_Error_Logs] (
 END;
 GO
 
+-- Table: [dbo].[System_Info] (schema-only executable DDL)
+IF OBJECT_ID(N'dbo.System_Info', N'U') IS NULL
+BEGIN
+CREATE TABLE [dbo].[System_Info] (
+    [Info_ID] [int] IDENTITY(1, 1) NOT NULL,
+    [System_Name_Ar] [nvarchar](150) NOT NULL,
+    [System_Name_En] [nvarchar](150) NOT NULL,
+    [Version_Number] [nvarchar](40) NOT NULL,
+    [Release_Date] [date] NOT NULL,
+    [Vendor_Name] [nvarchar](150) NOT NULL,
+    [Support_Phone] [nvarchar](60) NULL,
+    [Support_Email] [nvarchar](120) NULL,
+    [License_Info] [nvarchar](200) NULL,
+    [Release_Notes] [nvarchar](500) NULL,
+    [Updated_At] [datetime] NOT NULL CONSTRAINT [DF__System_In__Updat__7E62A77F] DEFAULT (getdate()),
+    CONSTRAINT [PK__System_I__072F050794B90532] PRIMARY KEY CLUSTERED ([Info_ID] ASC)
+);
+END;
+GO
+
 -- Table: [dbo].[System_Ledger] (schema-only executable DDL)
 IF OBJECT_ID(N'dbo.System_Ledger', N'U') IS NULL
 BEGIN
@@ -1082,6 +1104,21 @@ CREATE TABLE [dbo].[Units] (
     [Updated_At] [datetime] NULL,
     [Is_Deleted] [bit] NOT NULL CONSTRAINT [DF_Units_Is_Deleted] DEFAULT ((0)),
     CONSTRAINT [PK__Units__27556B9856B35D6C] PRIMARY KEY CLUSTERED ([Unit_ID] ASC)
+);
+END;
+GO
+
+-- Table: [dbo].[User_Favorite_Screens] (schema-only executable DDL)
+IF OBJECT_ID(N'dbo.User_Favorite_Screens', N'U') IS NULL
+BEGIN
+CREATE TABLE [dbo].[User_Favorite_Screens] (
+    [Favorite_ID] [int] IDENTITY(1, 1) NOT NULL,
+    [User_ID] [int] NOT NULL,
+    [Permission_Code] [nvarchar](100) NOT NULL,
+    [Sort_Order] [int] NOT NULL CONSTRAINT [DF__User_Favo__Sort___02333863] DEFAULT ((100)),
+    [Created_At] [datetime] NOT NULL CONSTRAINT [DF__User_Favo__Creat__03275C9C] DEFAULT (getdate()),
+    CONSTRAINT [PK__User_Fav__749FA5A7AD3D5226] PRIMARY KEY CLUSTERED ([Favorite_ID] ASC),
+    CONSTRAINT [UQ_User_Favorite_Screens] UNIQUE NONCLUSTERED ([User_ID] ASC, [Permission_Code] ASC)
 );
 END;
 GO
@@ -1336,6 +1373,9 @@ IF OBJECT_ID(N'dbo.FK_AuditLog_Users', N'F') IS NULL
 GO
 IF OBJECT_ID(N'dbo.FK_Ledger_Accounts', N'F') IS NULL
     ALTER TABLE [dbo].[System_Ledger] WITH CHECK ADD CONSTRAINT [FK_Ledger_Accounts] FOREIGN KEY ([Acc_ID]) REFERENCES [dbo].[Accounts] ([Acc_ID]);
+GO
+IF OBJECT_ID(N'dbo.FK_UserFavorites_Users', N'F') IS NULL
+    ALTER TABLE [dbo].[User_Favorite_Screens] WITH CHECK ADD CONSTRAINT [FK_UserFavorites_Users] FOREIGN KEY ([User_ID]) REFERENCES [dbo].[Users] ([User_ID]) ON DELETE CASCADE;
 GO
 IF OBJECT_ID(N'dbo.FK_User_Permissions_Permissions', N'F') IS NULL
     ALTER TABLE [dbo].[User_Permissions] WITH CHECK ADD CONSTRAINT [FK_User_Permissions_Permissions] FOREIGN KEY ([Permission_Code]) REFERENCES [dbo].[Permissions] ([Permission_Code]);

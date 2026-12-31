@@ -19,6 +19,7 @@ CREATE TABLE [dbo].[Auction_Sales_Details] (
     [Created_By] [int] NULL,
     [Created_At] [datetime] NULL CONSTRAINT [DF__Auction_S__Creat__4CE05A84] DEFAULT (getdate()),
     [Buyer_Invoice_ID] [int] NULL,
+    [Zakat_Amount] [decimal](18, 4) NOT NULL CONSTRAINT [DF_Auction_Details_Zakat] DEFAULT ((0)),
     CONSTRAINT [PK__Auction___473083317265A80A] PRIMARY KEY CLUSTERED ([Detail_ID] ASC)
 );
 END;
