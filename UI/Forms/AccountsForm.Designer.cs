@@ -218,7 +218,7 @@ namespace AlRowad_ERP.Forms
             // 
             label1.AutoSize = true;
             label1.Cursor = System.Windows.Forms.Cursors.Default;
-            label1.ForeColor = System.Drawing.Color.BlanchedAlmond;
+            label1.ForeColor = System.Drawing.SystemColors.ActiveCaptionText;
             label1.ImeMode = System.Windows.Forms.ImeMode.NoControl;
             label1.Location = new System.Drawing.Point(97, 832);
             label1.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
@@ -233,7 +233,7 @@ namespace AlRowad_ERP.Forms
             // 
             label2.AutoSize = true;
             label2.Cursor = System.Windows.Forms.Cursors.Default;
-            label2.ForeColor = System.Drawing.Color.BlanchedAlmond;
+            label2.ForeColor = System.Drawing.SystemColors.ActiveCaptionText;
             label2.ImeMode = System.Windows.Forms.ImeMode.NoControl;
             label2.Location = new System.Drawing.Point(604, 876);
             label2.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
@@ -248,7 +248,7 @@ namespace AlRowad_ERP.Forms
             // 
             label3.AutoSize = true;
             label3.Cursor = System.Windows.Forms.Cursors.Default;
-            label3.ForeColor = System.Drawing.Color.BlanchedAlmond;
+            label3.ForeColor = System.Drawing.SystemColors.ActiveCaptionText;
             label3.ImeMode = System.Windows.Forms.ImeMode.NoControl;
             label3.Location = new System.Drawing.Point(604, 832);
             label3.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
@@ -263,7 +263,7 @@ namespace AlRowad_ERP.Forms
             // 
             label4.AutoSize = true;
             label4.Cursor = System.Windows.Forms.Cursors.Default;
-            label4.ForeColor = System.Drawing.Color.BlanchedAlmond;
+            label4.ForeColor = System.Drawing.SystemColors.ActiveCaptionText;
             label4.ImeMode = System.Windows.Forms.ImeMode.NoControl;
             label4.Location = new System.Drawing.Point(97, 876);
             label4.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);

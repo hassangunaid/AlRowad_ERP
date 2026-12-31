@@ -17,9 +17,10 @@ namespace AlRowad_ERP.Forms
 
         private void InitializeComponent()
         {
-            System.Windows.Forms.DataGridViewCellStyle headerStyle = new System.Windows.Forms.DataGridViewCellStyle();
-            System.Windows.Forms.DataGridViewCellStyle altRowStyle = new System.Windows.Forms.DataGridViewCellStyle();
-            System.Windows.Forms.DataGridViewCellStyle numStyle = new System.Windows.Forms.DataGridViewCellStyle();
+            this.components = new System.ComponentModel.Container();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle3 = new System.Windows.Forms.DataGridViewCellStyle();
             this.lblGroupBy = new System.Windows.Forms.Label();
             this.cmbGroup1 = new System.Windows.Forms.ComboBox();
             this.cmbGroup2 = new System.Windows.Forms.ComboBox();
@@ -62,188 +63,243 @@ namespace AlRowad_ERP.Forms
             this.lblGrandSummary = new System.Windows.Forms.Label();
             ((System.ComponentModel.ISupportInitialize)(this.dgvAssistant)).BeginInit();
             this.SuspendLayout();
-
-            // Row 1: التجميع بحسب (4 مستويات متدرجة)
-            this.lblGroupBy.Location = new System.Drawing.Point(14, 12);
+            // 
+            // lblGroupBy
+            // 
+            this.lblGroupBy.Location = new System.Drawing.Point(49, 17);
             this.lblGroupBy.Name = "lblGroupBy";
             this.lblGroupBy.Size = new System.Drawing.Size(92, 24);
             this.lblGroupBy.TabIndex = 0;
             this.lblGroupBy.Text = "التجميع بحسب:";
             this.lblGroupBy.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-
+            // 
+            // cmbGroup1
+            // 
             this.cmbGroup1.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbGroup1.Location = new System.Drawing.Point(110, 10);
+            this.cmbGroup1.Location = new System.Drawing.Point(145, 15);
             this.cmbGroup1.Name = "cmbGroup1";
-            this.cmbGroup1.Size = new System.Drawing.Size(185, 26);
+            this.cmbGroup1.Size = new System.Drawing.Size(185, 33);
             this.cmbGroup1.TabIndex = 1;
-
+            // 
+            // cmbGroup2
+            // 
             this.cmbGroup2.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbGroup2.Location = new System.Drawing.Point(303, 10);
+            this.cmbGroup2.Location = new System.Drawing.Point(338, 15);
             this.cmbGroup2.Name = "cmbGroup2";
-            this.cmbGroup2.Size = new System.Drawing.Size(185, 26);
+            this.cmbGroup2.Size = new System.Drawing.Size(185, 33);
             this.cmbGroup2.TabIndex = 2;
-
+            // 
+            // cmbGroup3
+            // 
             this.cmbGroup3.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbGroup3.Location = new System.Drawing.Point(496, 10);
+            this.cmbGroup3.Location = new System.Drawing.Point(531, 15);
             this.cmbGroup3.Name = "cmbGroup3";
-            this.cmbGroup3.Size = new System.Drawing.Size(185, 26);
+            this.cmbGroup3.Size = new System.Drawing.Size(185, 33);
             this.cmbGroup3.TabIndex = 3;
-
+            // 
+            // cmbGroup4
+            // 
             this.cmbGroup4.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbGroup4.Location = new System.Drawing.Point(689, 10);
+            this.cmbGroup4.Location = new System.Drawing.Point(724, 15);
             this.cmbGroup4.Name = "cmbGroup4";
-            this.cmbGroup4.Size = new System.Drawing.Size(185, 26);
+            this.cmbGroup4.Size = new System.Drawing.Size(185, 33);
             this.cmbGroup4.TabIndex = 4;
-
-            this.chkHideInvoiced.Location = new System.Drawing.Point(886, 11);
+            // 
+            // chkHideInvoiced
+            // 
+            this.chkHideInvoiced.Location = new System.Drawing.Point(1207, 14);
             this.chkHideInvoiced.Name = "chkHideInvoiced";
-            this.chkHideInvoiced.Size = new System.Drawing.Size(165, 24);
+            this.chkHideInvoiced.Size = new System.Drawing.Size(165, 27);
             this.chkHideInvoiced.TabIndex = 5;
             this.chkHideInvoiced.Text = "إخفاء المفوترة فقط";
             this.chkHideInvoiced.UseVisualStyleBackColor = true;
-
+            // 
+            // btnRefresh
+            // 
             this.btnRefresh.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnRefresh.BackColor = System.Drawing.Color.FromArgb(25, 118, 210);
+            this.btnRefresh.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(25)))), ((int)(((byte)(118)))), ((int)(((byte)(210)))));
             this.btnRefresh.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnRefresh.ForeColor = System.Drawing.Color.White;
-            this.btnRefresh.Location = new System.Drawing.Point(1058, 9);
+            this.btnRefresh.Location = new System.Drawing.Point(1378, 9);
             this.btnRefresh.Name = "btnRefresh";
-            this.btnRefresh.Size = new System.Drawing.Size(108, 28);
+            this.btnRefresh.Size = new System.Drawing.Size(108, 34);
             this.btnRefresh.TabIndex = 6;
             this.btnRefresh.Text = "تحديث";
             this.btnRefresh.UseVisualStyleBackColor = false;
-
-            // Row 2: الترتيب حسب (4 مستويات + اتجاه)
-            this.lblSortBy.Location = new System.Drawing.Point(14, 46);
+            // 
+            // lblSortBy
+            // 
+            this.lblSortBy.Location = new System.Drawing.Point(49, 61);
             this.lblSortBy.Name = "lblSortBy";
             this.lblSortBy.Size = new System.Drawing.Size(92, 24);
             this.lblSortBy.TabIndex = 7;
             this.lblSortBy.Text = "الترتيب حسب:";
             this.lblSortBy.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-
+            // 
+            // cmbSort1
+            // 
             this.cmbSort1.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbSort1.Location = new System.Drawing.Point(110, 44);
+            this.cmbSort1.Location = new System.Drawing.Point(145, 59);
             this.cmbSort1.Name = "cmbSort1";
-            this.cmbSort1.Size = new System.Drawing.Size(165, 26);
+            this.cmbSort1.Size = new System.Drawing.Size(165, 33);
             this.cmbSort1.TabIndex = 8;
-
+            // 
+            // cmbSort2
+            // 
             this.cmbSort2.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbSort2.Location = new System.Drawing.Point(283, 44);
+            this.cmbSort2.Location = new System.Drawing.Point(318, 59);
             this.cmbSort2.Name = "cmbSort2";
-            this.cmbSort2.Size = new System.Drawing.Size(165, 26);
+            this.cmbSort2.Size = new System.Drawing.Size(165, 33);
             this.cmbSort2.TabIndex = 9;
-
+            // 
+            // cmbSort3
+            // 
             this.cmbSort3.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbSort3.Location = new System.Drawing.Point(456, 44);
+            this.cmbSort3.Location = new System.Drawing.Point(491, 59);
             this.cmbSort3.Name = "cmbSort3";
-            this.cmbSort3.Size = new System.Drawing.Size(165, 26);
+            this.cmbSort3.Size = new System.Drawing.Size(165, 33);
             this.cmbSort3.TabIndex = 10;
-
+            // 
+            // cmbSort4
+            // 
             this.cmbSort4.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbSort4.Location = new System.Drawing.Point(629, 44);
+            this.cmbSort4.Location = new System.Drawing.Point(664, 59);
             this.cmbSort4.Name = "cmbSort4";
-            this.cmbSort4.Size = new System.Drawing.Size(165, 26);
+            this.cmbSort4.Size = new System.Drawing.Size(165, 33);
             this.cmbSort4.TabIndex = 11;
-
+            // 
+            // cmbSortDir
+            // 
             this.cmbSortDir.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbSortDir.Location = new System.Drawing.Point(802, 44);
+            this.cmbSortDir.Location = new System.Drawing.Point(837, 59);
             this.cmbSortDir.Name = "cmbSortDir";
-            this.cmbSortDir.Size = new System.Drawing.Size(130, 26);
+            this.cmbSortDir.Size = new System.Drawing.Size(130, 33);
             this.cmbSortDir.TabIndex = 12;
-
+            // 
+            // btnOpenEvaluation
+            // 
             this.btnOpenEvaluation.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnOpenEvaluation.BackColor = System.Drawing.Color.FromArgb(21, 128, 61);
+            this.btnOpenEvaluation.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(21)))), ((int)(((byte)(128)))), ((int)(((byte)(61)))));
             this.btnOpenEvaluation.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnOpenEvaluation.ForeColor = System.Drawing.Color.White;
-            this.btnOpenEvaluation.Location = new System.Drawing.Point(944, 43);
+            this.btnOpenEvaluation.Location = new System.Drawing.Point(1264, 43);
             this.btnOpenEvaluation.Name = "btnOpenEvaluation";
-            this.btnOpenEvaluation.Size = new System.Drawing.Size(222, 28);
+            this.btnOpenEvaluation.Size = new System.Drawing.Size(222, 34);
             this.btnOpenEvaluation.TabIndex = 13;
             this.btnOpenEvaluation.Text = "فتح الحمولة في التقييم الفعلي";
             this.btnOpenEvaluation.UseVisualStyleBackColor = false;
-
-            // Row 3: الفلاتر التفصيلية
-            this.lblStatusFilter.Location = new System.Drawing.Point(14, 80);
+            // 
+            // lblStatusFilter
+            // 
+            this.lblStatusFilter.Location = new System.Drawing.Point(245, 115);
             this.lblStatusFilter.Name = "lblStatusFilter";
             this.lblStatusFilter.Size = new System.Drawing.Size(50, 24);
             this.lblStatusFilter.TabIndex = 14;
             this.lblStatusFilter.Text = "الحالة:";
             this.lblStatusFilter.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-
+            // 
+            // cmbStatusFilter
+            // 
             this.cmbStatusFilter.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbStatusFilter.Location = new System.Drawing.Point(66, 78);
+            this.cmbStatusFilter.Location = new System.Drawing.Point(303, 111);
             this.cmbStatusFilter.Name = "cmbStatusFilter";
-            this.cmbStatusFilter.Size = new System.Drawing.Size(150, 26);
+            this.cmbStatusFilter.Size = new System.Drawing.Size(169, 33);
             this.cmbStatusFilter.TabIndex = 15;
-
-            this.lblFarmerFilter.Location = new System.Drawing.Point(226, 80);
+            // 
+            // lblFarmerFilter
+            // 
+            this.lblFarmerFilter.Location = new System.Drawing.Point(478, 108);
             this.lblFarmerFilter.Name = "lblFarmerFilter";
-            this.lblFarmerFilter.Size = new System.Drawing.Size(55, 24);
+            this.lblFarmerFilter.Size = new System.Drawing.Size(83, 34);
             this.lblFarmerFilter.TabIndex = 16;
             this.lblFarmerFilter.Text = "المزارع:";
             this.lblFarmerFilter.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-
+            // 
+            // cmbFarmerFilter
+            // 
             this.cmbFarmerFilter.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbFarmerFilter.Location = new System.Drawing.Point(283, 78);
+            this.cmbFarmerFilter.Location = new System.Drawing.Point(567, 111);
             this.cmbFarmerFilter.Name = "cmbFarmerFilter";
-            this.cmbFarmerFilter.Size = new System.Drawing.Size(200, 26);
+            this.cmbFarmerFilter.Size = new System.Drawing.Size(200, 33);
             this.cmbFarmerFilter.TabIndex = 17;
-
-            this.lblItemFilter.Location = new System.Drawing.Point(493, 80);
+            // 
+            // lblItemFilter
+            // 
+            this.lblItemFilter.Location = new System.Drawing.Point(773, 108);
             this.lblItemFilter.Name = "lblItemFilter";
-            this.lblItemFilter.Size = new System.Drawing.Size(48, 24);
+            this.lblItemFilter.Size = new System.Drawing.Size(66, 36);
             this.lblItemFilter.TabIndex = 18;
             this.lblItemFilter.Text = "الصنف:";
             this.lblItemFilter.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-
+            // 
+            // cmbItemFilter
+            // 
             this.cmbItemFilter.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbItemFilter.Location = new System.Drawing.Point(543, 78);
+            this.cmbItemFilter.Location = new System.Drawing.Point(845, 108);
             this.cmbItemFilter.Name = "cmbItemFilter";
-            this.cmbItemFilter.Size = new System.Drawing.Size(185, 26);
+            this.cmbItemFilter.Size = new System.Drawing.Size(185, 33);
             this.cmbItemFilter.TabIndex = 19;
-
-            this.chkUseDateFilter.Location = new System.Drawing.Point(740, 79);
+            // 
+            // chkUseDateFilter
+            // 
+            this.chkUseDateFilter.Location = new System.Drawing.Point(1046, 113);
             this.chkUseDateFilter.Name = "chkUseDateFilter";
-            this.chkUseDateFilter.Size = new System.Drawing.Size(90, 24);
+            this.chkUseDateFilter.Size = new System.Drawing.Size(90, 29);
             this.chkUseDateFilter.TabIndex = 20;
             this.chkUseDateFilter.Text = "من تاريخ:";
             this.chkUseDateFilter.UseVisualStyleBackColor = true;
-
-            this.dtpFromDate.Location = new System.Drawing.Point(832, 78);
+            // 
+            // dtpFromDate
+            // 
+            this.dtpFromDate.DateValue = new System.DateTime(2026, 12, 31, 0, 0, 0, 0);
+            this.dtpFromDate.Location = new System.Drawing.Point(1142, 111);
             this.dtpFromDate.MaxLength = 10;
             this.dtpFromDate.Name = "dtpFromDate";
-            this.dtpFromDate.Size = new System.Drawing.Size(145, 26);
+            this.dtpFromDate.Size = new System.Drawing.Size(145, 30);
             this.dtpFromDate.TabIndex = 21;
+            this.dtpFromDate.Text = "31/12/2026";
             this.dtpFromDate.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
-
-            this.lblToDate.Location = new System.Drawing.Point(985, 80);
+            // 
+            // lblToDate
+            // 
+            this.lblToDate.Location = new System.Drawing.Point(1293, 113);
             this.lblToDate.Name = "lblToDate";
-            this.lblToDate.Size = new System.Drawing.Size(30, 24);
+            this.lblToDate.Size = new System.Drawing.Size(39, 26);
             this.lblToDate.TabIndex = 22;
             this.lblToDate.Text = "إلى:";
             this.lblToDate.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-
+            // 
+            // dtpToDate
+            // 
             this.dtpToDate.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.dtpToDate.Location = new System.Drawing.Point(1018, 78);
+            this.dtpToDate.DateValue = new System.DateTime(2026, 12, 31, 0, 0, 0, 0);
+            this.dtpToDate.Location = new System.Drawing.Point(1338, 111);
             this.dtpToDate.MaxLength = 10;
             this.dtpToDate.Name = "dtpToDate";
-            this.dtpToDate.Size = new System.Drawing.Size(148, 26);
+            this.dtpToDate.Size = new System.Drawing.Size(148, 30);
             this.dtpToDate.TabIndex = 23;
+            this.dtpToDate.Text = "31/12/2026";
             this.dtpToDate.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
-
+            // 
             // dgvAssistant
-            altRowStyle.BackColor = System.Drawing.Color.FromArgb(248, 250, 252);
+            // 
             this.dgvAssistant.AllowUserToAddRows = false;
             this.dgvAssistant.AllowUserToDeleteRows = false;
-            this.dgvAssistant.AlternatingRowsDefaultCellStyle = altRowStyle;
-            this.dgvAssistant.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            dataGridViewCellStyle1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(250)))), ((int)(((byte)(252)))));
+            this.dgvAssistant.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
+            this.dgvAssistant.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
             this.dgvAssistant.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
             this.dgvAssistant.BackgroundColor = System.Drawing.Color.White;
-            headerStyle.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
-            headerStyle.BackColor = System.Drawing.Color.DarkBlue;
-            headerStyle.ForeColor = System.Drawing.Color.White;
-            headerStyle.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
-            this.dgvAssistant.ColumnHeadersDefaultCellStyle = headerStyle;
+            this.dgvAssistant.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
+            this.dgvAssistant.CellBorderStyle = System.Windows.Forms.DataGridViewCellBorderStyle.Sunken;
+            this.dgvAssistant.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.Single;
+            dataGridViewCellStyle2.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle2.BackColor = System.Drawing.Color.DarkBlue;
+            dataGridViewCellStyle2.ForeColor = System.Drawing.Color.White;
+            dataGridViewCellStyle2.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
+            this.dgvAssistant.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
             this.dgvAssistant.ColumnHeadersHeight = 32;
             this.dgvAssistant.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             this.dgvAssistant.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
@@ -262,122 +318,155 @@ namespace AlRowad_ERP.Forms
             this.colNetAmount,
             this.colInvoicedStatus});
             this.dgvAssistant.EnableHeadersVisualStyles = false;
-            this.dgvAssistant.Location = new System.Drawing.Point(14, 114);
+            this.dgvAssistant.Location = new System.Drawing.Point(14, 154);
             this.dgvAssistant.MultiSelect = false;
             this.dgvAssistant.Name = "dgvAssistant";
             this.dgvAssistant.ReadOnly = true;
             this.dgvAssistant.RowHeadersVisible = false;
+            this.dgvAssistant.RowHeadersWidth = 62;
             this.dgvAssistant.RowTemplate.Height = 26;
             this.dgvAssistant.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.dgvAssistant.Size = new System.Drawing.Size(1152, 456);
+            this.dgvAssistant.Size = new System.Drawing.Size(1472, 524);
             this.dgvAssistant.TabIndex = 24;
-
+            // 
+            // colShipmentId
+            // 
             this.colShipmentId.HeaderText = "ID";
+            this.colShipmentId.MinimumWidth = 8;
             this.colShipmentId.Name = "colShipmentId";
             this.colShipmentId.ReadOnly = true;
             this.colShipmentId.Visible = false;
-
+            // 
+            // colShipmentCode
+            // 
             this.colShipmentCode.FillWeight = 75F;
             this.colShipmentCode.HeaderText = "رقم الحمولة";
             this.colShipmentCode.MinimumWidth = 68;
             this.colShipmentCode.Name = "colShipmentCode";
             this.colShipmentCode.ReadOnly = true;
-
+            // 
+            // colReceiptDate
+            // 
             this.colReceiptDate.FillWeight = 82F;
             this.colReceiptDate.HeaderText = "التاريخ";
             this.colReceiptDate.MinimumWidth = 72;
             this.colReceiptDate.Name = "colReceiptDate";
             this.colReceiptDate.ReadOnly = true;
-
+            // 
+            // colFarmerName
+            // 
             this.colFarmerName.FillWeight = 135F;
             this.colFarmerName.HeaderText = "المزارع";
             this.colFarmerName.MinimumWidth = 100;
             this.colFarmerName.Name = "colFarmerName";
             this.colFarmerName.ReadOnly = true;
-
+            // 
+            // colItemName
+            // 
             this.colItemName.FillWeight = 105F;
             this.colItemName.HeaderText = "الصنف";
             this.colItemName.MinimumWidth = 80;
             this.colItemName.Name = "colItemName";
             this.colItemName.ReadOnly = true;
-
+            // 
+            // colUnitName
+            // 
             this.colUnitName.FillWeight = 70F;
             this.colUnitName.HeaderText = "الوحدة";
             this.colUnitName.MinimumWidth = 56;
             this.colUnitName.Name = "colUnitName";
             this.colUnitName.ReadOnly = true;
-
+            // 
+            // colStatusName
+            // 
             this.colStatusName.FillWeight = 95F;
             this.colStatusName.HeaderText = "الحالة";
             this.colStatusName.MinimumWidth = 78;
             this.colStatusName.Name = "colStatusName";
             this.colStatusName.ReadOnly = true;
-
-            numStyle.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
-            numStyle.Format = "N2";
-            this.colQuantity.DefaultCellStyle = numStyle;
+            // 
+            // colQuantity
+            // 
+            dataGridViewCellStyle3.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle3.Format = "N2";
+            this.colQuantity.DefaultCellStyle = dataGridViewCellStyle3;
             this.colQuantity.FillWeight = 75F;
             this.colQuantity.HeaderText = "الكمية";
             this.colQuantity.MinimumWidth = 62;
             this.colQuantity.Name = "colQuantity";
             this.colQuantity.ReadOnly = true;
-
-            this.colEstPrice.DefaultCellStyle = numStyle;
+            // 
+            // colEstPrice
+            // 
+            this.colEstPrice.DefaultCellStyle = dataGridViewCellStyle3;
             this.colEstPrice.FillWeight = 78F;
             this.colEstPrice.HeaderText = "سعر تقديري";
             this.colEstPrice.MinimumWidth = 68;
             this.colEstPrice.Name = "colEstPrice";
             this.colEstPrice.ReadOnly = true;
-
-            this.colEstTotal.DefaultCellStyle = numStyle;
+            // 
+            // colEstTotal
+            // 
+            this.colEstTotal.DefaultCellStyle = dataGridViewCellStyle3;
             this.colEstTotal.FillWeight = 88F;
             this.colEstTotal.HeaderText = "إجمالي تقديري";
             this.colEstTotal.MinimumWidth = 78;
             this.colEstTotal.Name = "colEstTotal";
             this.colEstTotal.ReadOnly = true;
-
-            this.colActPrice.DefaultCellStyle = numStyle;
+            // 
+            // colActPrice
+            // 
+            this.colActPrice.DefaultCellStyle = dataGridViewCellStyle3;
             this.colActPrice.FillWeight = 78F;
             this.colActPrice.HeaderText = "سعر فعلي";
             this.colActPrice.MinimumWidth = 68;
             this.colActPrice.Name = "colActPrice";
             this.colActPrice.ReadOnly = true;
-
-            this.colActTotal.DefaultCellStyle = numStyle;
+            // 
+            // colActTotal
+            // 
+            this.colActTotal.DefaultCellStyle = dataGridViewCellStyle3;
             this.colActTotal.FillWeight = 88F;
             this.colActTotal.HeaderText = "إجمالي فعلي";
             this.colActTotal.MinimumWidth = 78;
             this.colActTotal.Name = "colActTotal";
             this.colActTotal.ReadOnly = true;
-
-            this.colNetAmount.DefaultCellStyle = numStyle;
+            // 
+            // colNetAmount
+            // 
+            this.colNetAmount.DefaultCellStyle = dataGridViewCellStyle3;
             this.colNetAmount.FillWeight = 92F;
             this.colNetAmount.HeaderText = "صافي المزارع";
             this.colNetAmount.MinimumWidth = 82;
             this.colNetAmount.Name = "colNetAmount";
             this.colNetAmount.ReadOnly = true;
-
+            // 
+            // colInvoicedStatus
+            // 
             this.colInvoicedStatus.FillWeight = 72F;
             this.colInvoicedStatus.HeaderText = "الفوترة";
             this.colInvoicedStatus.MinimumWidth = 64;
             this.colInvoicedStatus.Name = "colInvoicedStatus";
             this.colInvoicedStatus.ReadOnly = true;
-
+            // 
             // lblGrandSummary
-            this.lblGrandSummary.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
-            this.lblGrandSummary.BackColor = System.Drawing.Color.FromArgb(236, 253, 245);
+            // 
+            this.lblGrandSummary.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblGrandSummary.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(236)))), ((int)(((byte)(253)))), ((int)(((byte)(245)))));
             this.lblGrandSummary.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.lblGrandSummary.ForeColor = System.Drawing.Color.FromArgb(21, 128, 61);
-            this.lblGrandSummary.Location = new System.Drawing.Point(14, 580);
+            this.lblGrandSummary.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(21)))), ((int)(((byte)(128)))), ((int)(((byte)(61)))));
+            this.lblGrandSummary.Location = new System.Drawing.Point(14, 688);
             this.lblGrandSummary.Name = "lblGrandSummary";
-            this.lblGrandSummary.Size = new System.Drawing.Size(1152, 28);
+            this.lblGrandSummary.Size = new System.Drawing.Size(1472, 28);
             this.lblGrandSummary.TabIndex = 25;
             this.lblGrandSummary.Text = "الإجمالي العام:";
             this.lblGrandSummary.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
-
+            // 
             // ShipmentEvaluationAssistantForm
+            // 
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
-            this.ClientSize = new System.Drawing.Size(1180, 620);
+            this.ClientSize = new System.Drawing.Size(1500, 728);
             this.Controls.Add(this.lblGrandSummary);
             this.Controls.Add(this.dgvAssistant);
             this.Controls.Add(this.dtpToDate);
@@ -411,6 +500,7 @@ namespace AlRowad_ERP.Forms
             ((System.ComponentModel.ISupportInitialize)(this.dgvAssistant)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
+
         }
 
         #endregion

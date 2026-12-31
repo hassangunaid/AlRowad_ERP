@@ -465,7 +465,7 @@
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1613, 882);
+            this.ClientSize = new System.Drawing.Size(1613, 920);
             this.Controls.Add(this.AlRowadToolBar);
             this.Controls.Add(this.dgv_Details);
             this.Controls.Add(this.Total_Actual_Value);

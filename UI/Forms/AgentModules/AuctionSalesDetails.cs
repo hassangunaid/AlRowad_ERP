@@ -474,7 +474,7 @@ namespace AlRowad_ERP.Forms
                 _isRecalculating = false;
 
                 txtCreatedBy.Text = dto.CreatedByName ?? string.Empty;
-                txtCreatedAt.Text = dto.CreatedAt.ToString("dd/MM/yyyy HH:mm");
+                txtCreatedAt.Text = dto.CreatedAt.HasValue ? dto.CreatedAt.Value.ToString("dd/MM/yyyy HH:mm") : string.Empty;
                 txtUpdatedBy.Text = dto.UpdatedByName ?? string.Empty;
                 txtUpdatedAt.Text = dto.UpdatedAt.HasValue ? dto.UpdatedAt.Value.ToString("dd/MM/yyyy HH:mm") : string.Empty;
 

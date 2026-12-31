@@ -616,8 +616,7 @@ namespace AlRowad_ERP.Data
                     new SqlParameter("@Id", SqlDbType.Int) { Value = receiptId }
                 }, trans);
 
-            string newSnapshot = $"Code={cleanCode}; Farmer={farmerId}; Mode={mode}; Gross={totalGross:N2}; Comm={totalComm:N2}; Handling={totalHandling:N2}; Net={netFarmer:N2}; Lines={model.Lines.Count}; Journal={journalId}";
-            DatabaseHelper.LogAuditTransaction(
+            string newSnapshot = $"Code={cleanCode}; Farmer={farmerId}; Mode={mode}; Gross={totalGross:N2}; Comm={totalComm:N2}; Zakat={totalZakat:N2}; Handling={headerHandling:N2}; Net={netFarmer:N2}; Lines={model.Lines.Count}; Journal={journalId}"; DatabaseHelper.LogAuditTransaction(
                 trans,
                 SystemConstants.Tables.Auction_Receipt_Headers,
                 receiptId.ToString(),

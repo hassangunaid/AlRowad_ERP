@@ -236,7 +236,7 @@ namespace AlRowad_ERP.Forms
             // label7
             // 
             this.label7.AutoSize = true;
-            this.label7.Location = new System.Drawing.Point(459, 152);
+            this.label7.Location = new System.Drawing.Point(59, 150);
             this.label7.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label7.Name = "label7";
             this.label7.Size = new System.Drawing.Size(63, 25);
@@ -246,7 +246,7 @@ namespace AlRowad_ERP.Forms
             // label6
             // 
             this.label6.AutoSize = true;
-            this.label6.Location = new System.Drawing.Point(459, 91);
+            this.label6.Location = new System.Drawing.Point(59, 93);
             this.label6.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label6.Name = "label6";
             this.label6.Size = new System.Drawing.Size(64, 25);
@@ -256,7 +256,7 @@ namespace AlRowad_ERP.Forms
             // label5
             // 
             this.label5.AutoSize = true;
-            this.label5.Location = new System.Drawing.Point(459, 207);
+            this.label5.Location = new System.Drawing.Point(59, 205);
             this.label5.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label5.Name = "label5";
             this.label5.Size = new System.Drawing.Size(85, 25);
@@ -321,10 +321,10 @@ namespace AlRowad_ERP.Forms
             // 
             // Eng_Agency_Name
             // 
-            this.Eng_Agency_Name.Location = new System.Drawing.Point(28, 94);
+            this.Eng_Agency_Name.Location = new System.Drawing.Point(163, 90);
             this.Eng_Agency_Name.Margin = new System.Windows.Forms.Padding(4);
             this.Eng_Agency_Name.Name = "Eng_Agency_Name";
-            this.Eng_Agency_Name.Size = new System.Drawing.Size(423, 30);
+            this.Eng_Agency_Name.Size = new System.Drawing.Size(323, 30);
             this.Eng_Agency_Name.TabIndex = 2;
             // 
             // label8
@@ -347,10 +347,10 @@ namespace AlRowad_ERP.Forms
             // 
             // Eng_txt_Notes
             // 
-            this.Eng_txt_Notes.Location = new System.Drawing.Point(28, 151);
+            this.Eng_txt_Notes.Location = new System.Drawing.Point(163, 147);
             this.Eng_txt_Notes.Margin = new System.Windows.Forms.Padding(4);
             this.Eng_txt_Notes.Name = "Eng_txt_Notes";
-            this.Eng_txt_Notes.Size = new System.Drawing.Size(423, 30);
+            this.Eng_txt_Notes.Size = new System.Drawing.Size(323, 30);
             this.Eng_txt_Notes.TabIndex = 4;
             // 
             // label9
@@ -381,10 +381,10 @@ namespace AlRowad_ERP.Forms
             // 
             // Eng_txt_Address
             // 
-            this.Eng_txt_Address.Location = new System.Drawing.Point(28, 206);
+            this.Eng_txt_Address.Location = new System.Drawing.Point(163, 202);
             this.Eng_txt_Address.Margin = new System.Windows.Forms.Padding(4);
             this.Eng_txt_Address.Name = "Eng_txt_Address";
-            this.Eng_txt_Address.Size = new System.Drawing.Size(423, 30);
+            this.Eng_txt_Address.Size = new System.Drawing.Size(323, 30);
             this.Eng_txt_Address.TabIndex = 10;
             // 
             // txt_Agency_ID
@@ -603,7 +603,7 @@ namespace AlRowad_ERP.Forms
             this.lbl_AuctionClearing.Location = new System.Drawing.Point(642, 355);
             this.lbl_AuctionClearing.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lbl_AuctionClearing.Name = "lbl_AuctionClearing";
-            this.lbl_AuctionClearing.Size = new System.Drawing.Size(218, 25);
+            this.lbl_AuctionClearing.Size = new System.Drawing.Size(281, 25);
             this.lbl_AuctionClearing.TabIndex = 34;
             this.lbl_AuctionClearing.Text = "حساب وسيط الحراجات (للوضع المنفصل)";
             // 
