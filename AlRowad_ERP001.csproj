@@ -682,6 +682,9 @@
     <EmbeddedResource Include="Reports\Templates\RPT17_EvaluationAssistantContent.rdlc">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </EmbeddedResource>
+    <EmbeddedResource Include="Reports\Templates\RPT18_AuctionFarmerSettlementContent.rdlc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
     <EmbeddedResource Include="UI\Controls\AlRowadSettingsToolBar.resx">
       <DependentUpon>AlRowadSettingsToolBar.cs</DependentUpon>
     </EmbeddedResource>
