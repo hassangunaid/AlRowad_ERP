@@ -107,12 +107,14 @@ namespace AlRowad_ERP.Forms
             this.panel1 = new System.Windows.Forms.Panel();
             this.pnlRightSidebar = new System.Windows.Forms.Panel();
             this.pnlSidebarActions = new System.Windows.Forms.Panel();
+            this.btnAlertsShortcut = new System.Windows.Forms.Button();
             this.btnAboutSystem = new System.Windows.Forms.Button();
             this.btnLockSystem = new System.Windows.Forms.Button();
             this.btnFavorites = new System.Windows.Forms.Button();
             this.btnRefreshWorkspace = new System.Windows.Forms.Button();
             this.BtnSwitchUser = new System.Windows.Forms.Button();
             this.butend = new System.Windows.Forms.Button();
+            this.mainToolTip = new System.Windows.Forms.ToolTip(this.components);
             this.pnlUserHeader = new System.Windows.Forms.Panel();
             this.Uesr_Name = new System.Windows.Forms.TextBox();
             this.data_day = new System.Windows.Forms.Label();
@@ -276,6 +278,7 @@ namespace AlRowad_ERP.Forms
             treeNode38,
             treeNode40});
             this.treeView.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.treeView.ItemHeight = 24;
             this.treeView.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             this.treeView.RightToLeftLayout = true;
             this.treeView.TabIndex = 0;
@@ -299,98 +302,120 @@ namespace AlRowad_ERP.Forms
             // 
             // pnlSidebarActions
             // 
-            this.pnlSidebarActions.BackColor = System.Drawing.Color.FromArgb(26, 58, 95);
-            this.pnlSidebarActions.Controls.Add(this.btnAboutSystem);
-            this.pnlSidebarActions.Controls.Add(this.btnLockSystem);
+            this.pnlSidebarActions.BackColor = System.Drawing.Color.FromArgb(241, 245, 249);
+            this.pnlSidebarActions.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.pnlSidebarActions.Controls.Add(this.btnAlertsShortcut);
             this.pnlSidebarActions.Controls.Add(this.btnFavorites);
             this.pnlSidebarActions.Controls.Add(this.btnRefreshWorkspace);
+            this.pnlSidebarActions.Controls.Add(this.btnLockSystem);
             this.pnlSidebarActions.Controls.Add(this.BtnSwitchUser);
             this.pnlSidebarActions.Controls.Add(this.butend);
+            this.pnlSidebarActions.Controls.Add(this.btnAboutSystem);
             this.pnlSidebarActions.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlSidebarActions.Location = new System.Drawing.Point(0, 0);
             this.pnlSidebarActions.Name = "pnlSidebarActions";
             this.pnlSidebarActions.Size = new System.Drawing.Size(368, 44);
             this.pnlSidebarActions.TabIndex = 0;
             // 
+            // btnAboutSystem
+            // 
+            this.btnAboutSystem.BackColor = System.Drawing.Color.White;
+            this.btnAboutSystem.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnAboutSystem.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(203, 213, 225);
+            this.btnAboutSystem.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnAboutSystem.Location = new System.Drawing.Point(4, 4);
+            this.btnAboutSystem.Name = "btnAboutSystem";
+            this.btnAboutSystem.Size = new System.Drawing.Size(48, 34);
+            this.btnAboutSystem.TabIndex = 0;
+            this.btnAboutSystem.Tag = "THEME_IGNORE";
+            this.mainToolTip.SetToolTip(this.btnAboutSystem, "حول النظام");
+            this.btnAboutSystem.UseVisualStyleBackColor = false;
+            // 
             // butend
             // 
-            this.butend.BackColor = System.Drawing.Color.FromArgb(185, 28, 28);
+            this.butend.BackColor = System.Drawing.Color.White;
             this.butend.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.butend.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(203, 213, 225);
             this.butend.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.butend.ForeColor = System.Drawing.Color.White;
-            this.butend.Location = new System.Drawing.Point(4, 6);
+            this.butend.Location = new System.Drawing.Point(56, 4);
             this.butend.Name = "butend";
-            this.butend.Size = new System.Drawing.Size(56, 32);
-            this.butend.TabIndex = 0;
-            this.butend.Text = "خروج";
+            this.butend.Size = new System.Drawing.Size(48, 34);
+            this.butend.TabIndex = 1;
+            this.butend.Tag = "THEME_IGNORE";
+            this.mainToolTip.SetToolTip(this.butend, "خروج من النظام");
             this.butend.UseVisualStyleBackColor = false;
             this.butend.Click += new System.EventHandler(this.butend_Click);
             // 
             // BtnSwitchUser
             // 
-            this.BtnSwitchUser.BackColor = System.Drawing.Color.FromArgb(51, 65, 85);
+            this.BtnSwitchUser.BackColor = System.Drawing.Color.White;
             this.BtnSwitchUser.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.BtnSwitchUser.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(203, 213, 225);
             this.BtnSwitchUser.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.BtnSwitchUser.ForeColor = System.Drawing.Color.White;
-            this.BtnSwitchUser.Location = new System.Drawing.Point(64, 6);
+            this.BtnSwitchUser.Location = new System.Drawing.Point(108, 4);
             this.BtnSwitchUser.Name = "BtnSwitchUser";
-            this.BtnSwitchUser.Size = new System.Drawing.Size(56, 32);
-            this.BtnSwitchUser.TabIndex = 1;
-            this.BtnSwitchUser.Text = "تبديل";
+            this.BtnSwitchUser.Size = new System.Drawing.Size(48, 34);
+            this.BtnSwitchUser.TabIndex = 2;
+            this.BtnSwitchUser.Tag = "THEME_IGNORE";
+            this.mainToolTip.SetToolTip(this.BtnSwitchUser, "تبديل المستخدم");
             this.BtnSwitchUser.UseVisualStyleBackColor = false;
             this.BtnSwitchUser.Click += new System.EventHandler(this.BtnSwitchUser_Click);
             // 
+            // btnLockSystem
+            // 
+            this.btnLockSystem.BackColor = System.Drawing.Color.White;
+            this.btnLockSystem.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnLockSystem.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(203, 213, 225);
+            this.btnLockSystem.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnLockSystem.Location = new System.Drawing.Point(160, 4);
+            this.btnLockSystem.Name = "btnLockSystem";
+            this.btnLockSystem.Size = new System.Drawing.Size(48, 34);
+            this.btnLockSystem.TabIndex = 3;
+            this.btnLockSystem.Tag = "THEME_IGNORE";
+            this.mainToolTip.SetToolTip(this.btnLockSystem, "تأمين النظام (قفل الشاشة)");
+            this.btnLockSystem.UseVisualStyleBackColor = false;
+            // 
             // btnRefreshWorkspace
             // 
-            this.btnRefreshWorkspace.BackColor = System.Drawing.Color.FromArgb(37, 99, 235);
+            this.btnRefreshWorkspace.BackColor = System.Drawing.Color.White;
             this.btnRefreshWorkspace.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnRefreshWorkspace.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(203, 213, 225);
             this.btnRefreshWorkspace.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnRefreshWorkspace.ForeColor = System.Drawing.Color.White;
-            this.btnRefreshWorkspace.Location = new System.Drawing.Point(124, 6);
+            this.btnRefreshWorkspace.Location = new System.Drawing.Point(212, 4);
             this.btnRefreshWorkspace.Name = "btnRefreshWorkspace";
-            this.btnRefreshWorkspace.Size = new System.Drawing.Size(56, 32);
-            this.btnRefreshWorkspace.TabIndex = 2;
-            this.btnRefreshWorkspace.Text = "تحديث";
+            this.btnRefreshWorkspace.Size = new System.Drawing.Size(48, 34);
+            this.btnRefreshWorkspace.TabIndex = 4;
+            this.btnRefreshWorkspace.Tag = "THEME_IGNORE";
+            this.mainToolTip.SetToolTip(this.btnRefreshWorkspace, "تحديث المفضلة والتنبيهات");
             this.btnRefreshWorkspace.UseVisualStyleBackColor = false;
             // 
             // btnFavorites
             // 
-            this.btnFavorites.BackColor = System.Drawing.Color.FromArgb(202, 138, 4);
+            this.btnFavorites.BackColor = System.Drawing.Color.White;
             this.btnFavorites.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnFavorites.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(203, 213, 225);
             this.btnFavorites.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnFavorites.ForeColor = System.Drawing.Color.White;
-            this.btnFavorites.Location = new System.Drawing.Point(184, 6);
+            this.btnFavorites.Location = new System.Drawing.Point(264, 4);
             this.btnFavorites.Name = "btnFavorites";
-            this.btnFavorites.Size = new System.Drawing.Size(60, 32);
-            this.btnFavorites.TabIndex = 3;
-            this.btnFavorites.Text = "المفضلة";
+            this.btnFavorites.Size = new System.Drawing.Size(48, 34);
+            this.btnFavorites.TabIndex = 5;
+            this.btnFavorites.Tag = "THEME_IGNORE";
+            this.mainToolTip.SetToolTip(this.btnFavorites, "تحديد الشاشات المفضلة");
             this.btnFavorites.UseVisualStyleBackColor = false;
             // 
-            // btnLockSystem
+            // btnAlertsShortcut
             // 
-            this.btnLockSystem.BackColor = System.Drawing.Color.FromArgb(21, 128, 61);
-            this.btnLockSystem.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnLockSystem.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnLockSystem.ForeColor = System.Drawing.Color.White;
-            this.btnLockSystem.Location = new System.Drawing.Point(248, 6);
-            this.btnLockSystem.Name = "btnLockSystem";
-            this.btnLockSystem.Size = new System.Drawing.Size(56, 32);
-            this.btnLockSystem.TabIndex = 4;
-            this.btnLockSystem.Text = "تأمين";
-            this.btnLockSystem.UseVisualStyleBackColor = false;
-            // 
-            // btnAboutSystem
-            // 
-            this.btnAboutSystem.BackColor = System.Drawing.Color.FromArgb(14, 116, 144);
-            this.btnAboutSystem.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnAboutSystem.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnAboutSystem.ForeColor = System.Drawing.Color.White;
-            this.btnAboutSystem.Location = new System.Drawing.Point(308, 6);
-            this.btnAboutSystem.Name = "btnAboutSystem";
-            this.btnAboutSystem.Size = new System.Drawing.Size(56, 32);
-            this.btnAboutSystem.TabIndex = 5;
-            this.btnAboutSystem.Text = "حول";
-            this.btnAboutSystem.UseVisualStyleBackColor = false;
+            this.btnAlertsShortcut.BackColor = System.Drawing.Color.White;
+            this.btnAlertsShortcut.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnAlertsShortcut.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(203, 213, 225);
+            this.btnAlertsShortcut.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnAlertsShortcut.Location = new System.Drawing.Point(316, 4);
+            this.btnAlertsShortcut.Name = "btnAlertsShortcut";
+            this.btnAlertsShortcut.Size = new System.Drawing.Size(48, 34);
+            this.btnAlertsShortcut.TabIndex = 6;
+            this.btnAlertsShortcut.Tag = "THEME_IGNORE";
+            this.mainToolTip.SetToolTip(this.btnAlertsShortcut, "عرض التنبيهات الرقابية والمحاسبية");
+            this.btnAlertsShortcut.UseVisualStyleBackColor = false;
             // 
             // pnlUserHeader
             // 
@@ -599,12 +624,14 @@ namespace AlRowad_ERP.Forms
         private Panel panel1;
         private Panel pnlRightSidebar;
         private Panel pnlSidebarActions;
+        private Button btnAlertsShortcut;
         private Button btnAboutSystem;
         private Button btnLockSystem;
         private Button btnFavorites;
         private Button btnRefreshWorkspace;
         private Button BtnSwitchUser;
         private Button butend;
+        private ToolTip mainToolTip;
         private Panel pnlUserHeader;
         private TextBox Uesr_Name;
         private Label data_day;
