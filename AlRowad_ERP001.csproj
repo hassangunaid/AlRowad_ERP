@@ -292,6 +292,7 @@
     <Compile Include="UI\HelpForms\UniversalSearchForm.Designer.cs">
       <DependentUpon>UniversalSearchForm.cs</DependentUpon>
     </Compile>
+    <Compile Include="UI\Infrastructure\OnyxIconFactory.cs" />
     <Compile Include="UI\Infrastructure\SystemIconProvider.cs" />
     <Compile Include="UI\Reports\Frm_MarketerOperationsReport.cs">
       <SubType>Form</SubType>

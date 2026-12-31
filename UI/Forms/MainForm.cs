@@ -3,6 +3,7 @@ using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
 using AlRowad_ERP.UI.Base;
+using AlRowad_ERP.UI.Infrastructure;
 using AlRowad_ERP.UI.Settings;
 using System;
 using System.Collections.Generic;
@@ -26,6 +27,8 @@ namespace AlRowad_ERP.Forms
 
         private readonly SystemWorkspaceRepository _workspaceRepo = new SystemWorkspaceRepository();
         private readonly List<TreeNode> _originalTreeNodes = new List<TreeNode>();
+        private readonly List<Image> _disposableIcons = new List<Image>();
+        private ImageList _treeImageList;
         private bool _isOpeningForm = false;
         private bool _isSwitchingUser = false;
         private Image _externalBackgroundImage;
@@ -58,6 +61,7 @@ namespace AlRowad_ERP.Forms
 
             EnableDoubleBuffering(panel1);
             TryLoadExternalBackgroundImage();
+            InitializeOnyxIcons();
             CaptureOriginalTreeNodes();
             WireWorkspaceEvents();
 
@@ -488,12 +492,65 @@ namespace AlRowad_ERP.Forms
 
         #region واجهة الأونكس: المفضلة، التنبيهات، التأمين، وحول النظام
 
+        private void InitializeOnyxIcons()
+        {
+            if (IsInDesignMode) return;
+
+            AssignButtonIcon(btnAboutSystem, OnyxIconFactory.CreateAboutIcon(24));
+            AssignButtonIcon(butend, OnyxIconFactory.CreateExitIcon(24));
+            AssignButtonIcon(BtnSwitchUser, OnyxIconFactory.CreateSwitchUserIcon(24));
+            AssignButtonIcon(btnLockSystem, OnyxIconFactory.CreateLockIcon(24));
+            AssignButtonIcon(btnRefreshWorkspace, OnyxIconFactory.CreateRefreshIcon(24));
+            AssignButtonIcon(btnFavorites, OnyxIconFactory.CreateFavoritesStarIcon(24));
+            AssignButtonIcon(btnAlertsShortcut, OnyxIconFactory.CreateAlertsIcon(24));
+
+            _treeImageList = new ImageList
+            {
+                ColorDepth = ColorDepth.Depth32Bit,
+                ImageSize = new Size(18, 18)
+            };
+            _treeImageList.Images.Add("module", OnyxIconFactory.CreateTreeBookIcon(isSubGroup: false, size: 18));
+            _treeImageList.Images.Add("group", OnyxIconFactory.CreateTreeBookIcon(isSubGroup: true, size: 18));
+            _treeImageList.Images.Add("screen", OnyxIconFactory.CreateTreeScreenIcon(size: 18));
+
+            if (treeView != null)
+            {
+                treeView.ImageList = _treeImageList;
+                treeView.ItemHeight = 24;
+                ApplyTreeNodeIcons(treeView.Nodes, 0);
+            }
+        }
+
+        private void AssignButtonIcon(Button btn, Image icon)
+        {
+            if (btn == null || icon == null) return;
+            _disposableIcons.Add(icon);
+            btn.Text = string.Empty;
+            btn.Image = icon;
+            btn.ImageAlign = ContentAlignment.MiddleCenter;
+        }
+
+        private static void ApplyTreeNodeIcons(TreeNodeCollection nodes, int depth)
+        {
+            if (nodes == null) return;
+            foreach (TreeNode node in nodes)
+            {
+                bool isGroup = IsGroupNode(node);
+                string key = isGroup ? (depth == 0 ? "module" : "group") : "screen";
+                node.ImageKey = key;
+                node.SelectedImageKey = key;
+                if (node.Nodes.Count > 0)
+                    ApplyTreeNodeIcons(node.Nodes, depth + 1);
+            }
+        }
+
         private void WireWorkspaceEvents()
         {
             if (btnAboutSystem != null) btnAboutSystem.Click += async (s, e) => await ShowAboutSystemAsync();
             if (btnLockSystem != null) btnLockSystem.Click += (s, e) => LockSystemWorkspace();
             if (btnFavorites != null) btnFavorites.Click += async (s, e) => await OpenFavoritesManagerAsync();
             if (btnManageFavorites != null) btnManageFavorites.Click += async (s, e) => await OpenFavoritesManagerAsync();
+            if (btnAlertsShortcut != null) btnAlertsShortcut.Click += async (s, e) => await OpenSystemAlertsAsync();
             if (btnRefreshWorkspace != null) btnRefreshWorkspace.Click += async (s, e) =>
             {
                 await LoadFavoritesAsync();
@@ -503,6 +560,7 @@ namespace AlRowad_ERP.Forms
             if (btnExpandAll != null) btnExpandAll.Click += (s, e) => treeView?.ExpandAll();
             if (btnCollapseAll != null) btnCollapseAll.Click += (s, e) => treeView?.CollapseAll();
             if (txtTreeSearch != null) txtTreeSearch.TextChanged += (s, e) => FilterTreeByText(txtTreeSearch.Text);
+            if (flpFavorites != null) flpFavorites.SizeChanged += (s, e) => CenterFavoritesLayout();
         }
 
         private void CaptureOriginalTreeNodes()
@@ -525,6 +583,7 @@ namespace AlRowad_ERP.Forms
                 {
                     foreach (var n in _originalTreeNodes)
                         treeView.Nodes.Add((TreeNode)n.Clone());
+                    ApplyTreeNodeIcons(treeView.Nodes, 0);
                     return;
                 }
 
@@ -534,6 +593,7 @@ namespace AlRowad_ERP.Forms
                     if (cloned != null)
                         treeView.Nodes.Add(cloned);
                 }
+                ApplyTreeNodeIcons(treeView.Nodes, 0);
                 treeView.ExpandAll();
             }
             finally
@@ -580,51 +640,76 @@ namespace AlRowad_ERP.Forms
                 flpFavorites.SuspendLayout();
                 flpFavorites.Controls.Clear();
 
-                if (favs.Count == 0)
+                int itemWidth = Math.Max(180, flpFavorites.ClientSize.Width - 24);
+                bool hasVisibleFav = false;
+
+                foreach (var fav in favs)
+                {
+                    if (!UserSession.IsSuperAdmin && !UserSession.HasPermission(fav.PermissionCode, PermissionAction.View))
+                        continue;
+
+                    hasVisibleFav = true;
+                    var lnk = new LinkLabel
+                    {
+                        Text = fav.DisplayName,
+                        Tag = fav.PermissionCode,
+                        AutoSize = false,
+                        Size = new Size(itemWidth, 28),
+                        LinkColor = Color.FromArgb(13, 148, 136),
+                        ActiveLinkColor = Color.FromArgb(29, 78, 216),
+                        VisitedLinkColor = Color.FromArgb(13, 148, 136),
+                        LinkBehavior = LinkBehavior.AlwaysUnderline,
+                        Font = new Font("Tahoma", 9.5F, FontStyle.Regular),
+                        TextAlign = ContentAlignment.MiddleCenter,
+                        Cursor = Cursors.Hand,
+                        Margin = new Padding(0, 2, 0, 2)
+                    };
+                    if (mainToolTip != null)
+                        mainToolTip.SetToolTip(lnk, $"فتح {fav.DisplayName}");
+                    lnk.LinkClicked += (s, e) =>
+                    {
+                        if (s is LinkLabel l && l.Tag is string code)
+                            فتح_الشاشة_ديناميقيا(code);
+                    };
+                    flpFavorites.Controls.Add(lnk);
+                }
+
+                if (!hasVisibleFav)
                 {
                     var emptyLbl = new Label
                     {
                         Text = "لا توجد شاشات مفضلة.\nاضغط «تخصيص» لإضافة شاشاتك.",
-                        Size = new Size(210, 60),
+                        Size = new Size(itemWidth, 56),
                         ForeColor = Color.FromArgb(100, 116, 139),
-                        TextAlign = ContentAlignment.MiddleCenter
+                        TextAlign = ContentAlignment.MiddleCenter,
+                        Margin = new Padding(0)
                     };
                     flpFavorites.Controls.Add(emptyLbl);
                 }
-                else
-                {
-                    foreach (var fav in favs)
-                    {
-                        if (!UserSession.IsSuperAdmin && !UserSession.HasPermission(fav.PermissionCode, PermissionAction.View))
-                            continue;
 
-                        var linkBtn = new Button
-                        {
-                            Text = $"★  {fav.DisplayName}",
-                            Tag = fav.PermissionCode,
-                            Size = new Size(212, 34),
-                            FlatStyle = FlatStyle.Flat,
-                            BackColor = Color.FromArgb(241, 245, 249),
-                            ForeColor = Color.FromArgb(15, 23, 42),
-                            TextAlign = ContentAlignment.MiddleRight,
-                            Cursor = Cursors.Hand,
-                            Margin = new Padding(0, 0, 0, 6)
-                        };
-                        linkBtn.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
-                        linkBtn.Click += (s, e) =>
-                        {
-                            if (s is Button b && b.Tag is string code)
-                                فتح_الشاشة_ديناميقيا(code);
-                        };
-                        flpFavorites.Controls.Add(linkBtn);
-                    }
-                }
+                CenterFavoritesLayout();
                 flpFavorites.ResumeLayout();
             }
             catch (Exception ex)
             {
                 GlobalExceptionHandler.LogError(ex, "MainForm.LoadFavoritesAsync");
             }
+        }
+
+        private void CenterFavoritesLayout()
+        {
+            if (flpFavorites == null || flpFavorites.Controls.Count == 0) return;
+
+            int itemWidth = Math.Max(180, flpFavorites.ClientSize.Width - 24);
+            int totalHeight = 0;
+            foreach (Control c in flpFavorites.Controls)
+            {
+                c.Width = itemWidth;
+                totalHeight += c.Height + c.Margin.Top + c.Margin.Bottom;
+            }
+
+            int topPad = Math.Max(12, (flpFavorites.ClientSize.Height - totalHeight) / 2);
+            flpFavorites.Padding = new Padding(10, topPad, 10, 12);
         }
 
         private async Task RefreshAlertsBadgeAsync()
