@@ -235,4 +235,86 @@ namespace AlRowad_ERP.Models
         public decimal ExtraCharges { get; set; }
         public decimal FinalNetAmount { get; set; }
     }
+
+    public sealed class AuctionReceiptReportDto
+    {
+        public int Receipt_ID { get; set; }
+        public string Receipt_Code { get; set; } = string.Empty;
+        public DateTime Receipt_Date { get; set; }
+        public string Farmer_ID { get; set; } = string.Empty;
+        public string Farmer_Name { get; set; } = string.Empty;
+        public string Vehicle_Number { get; set; } = string.Empty;
+        public string Driver_Name { get; set; } = string.Empty;
+        public int? Ledger_Journal_ID { get; set; }
+        public string Header_Notes { get; set; } = string.Empty;
+        public decimal Header_Handling_Fee { get; set; }
+        public decimal Total_Zakat_Amount { get; set; }
+        public decimal Header_Net_Payable { get; set; }
+        public string Net_Payable_Words { get; set; } = string.Empty;
+        public string Created_By { get; set; } = string.Empty;
+        public DateTime? Created_At { get; set; }
+        public string Updated_By { get; set; } = string.Empty;
+        public DateTime? Updated_At { get; set; }
+
+        public int Line_No { get; set; }
+        public string Item_Name { get; set; } = string.Empty;
+        public string Unit_Name { get; set; } = string.Empty;
+        public string Buyer_Name { get; set; } = string.Empty;
+        public decimal Quantity { get; set; }
+        public decimal Unit_Price { get; set; }
+        public decimal Total_Amount { get; set; }
+        public decimal Commission_Amount { get; set; }
+        public decimal Zakat_Amount { get; set; }
+        public decimal Net_To_Farmer { get; set; }
+    }
+
+    public sealed class AuctionBuyerInvoiceReportDto
+    {
+        public int Invoice_ID { get; set; }
+        public string Invoice_Code { get; set; } = string.Empty;
+        public DateTime Invoice_Date { get; set; }
+        public string Buyer_ID { get; set; } = string.Empty;
+        public string Buyer_Name { get; set; } = string.Empty;
+        public int? Ledger_Journal_ID { get; set; }
+        public string Header_Notes { get; set; } = string.Empty;
+        public decimal Buyer_Fee_Amount { get; set; }
+        public decimal Extra_Charges { get; set; }
+        public decimal Final_Net_Amount { get; set; }
+        public string Final_Net_Words { get; set; } = string.Empty;
+        public string Created_By { get; set; } = string.Empty;
+        public DateTime? Created_At { get; set; }
+        public string Updated_By { get; set; } = string.Empty;
+        public DateTime? Updated_At { get; set; }
+
+        public int Line_No { get; set; }
+        public string Receipt_Code { get; set; } = string.Empty;
+        public DateTime Receipt_Date { get; set; }
+        public string Farmer_Name { get; set; } = string.Empty;
+        public string Item_Name { get; set; } = string.Empty;
+        public string Unit_Name { get; set; } = string.Empty;
+        public decimal Quantity { get; set; }
+        public decimal Unit_Price { get; set; }
+        public decimal Total_Amount { get; set; }
+    }
+
+    public sealed class EvaluationAssistantReportDto
+    {
+        public string Row_Type { get; set; } = "DETAIL";
+        public string Filter_Summary { get; set; } = string.Empty;
+        public string Sort_Summary { get; set; } = string.Empty;
+        public string Grand_Summary { get; set; } = string.Empty;
+        public string Shipment_Code { get; set; } = string.Empty;
+        public string Receipt_Date_Text { get; set; } = string.Empty;
+        public string Farmer_Name { get; set; } = string.Empty;
+        public string Item_Name { get; set; } = string.Empty;
+        public string Unit_Name { get; set; } = string.Empty;
+        public string Status_Name { get; set; } = string.Empty;
+        public decimal Quantity { get; set; }
+        public decimal Estimated_Price { get; set; }
+        public decimal Estimated_Total { get; set; }
+        public decimal Actual_Price { get; set; }
+        public decimal Actual_Total { get; set; }
+        public decimal Net_Amount { get; set; }
+        public string Invoiced_Status { get; set; } = string.Empty;
+    }
 }
