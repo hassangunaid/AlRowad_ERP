@@ -72,8 +72,63 @@ namespace AlRowad_ERP.Forms
             MainToolBar.btn_Cancel.Enabled = false;
             MainToolBar.btn_Delete.Enabled = false;
             MainToolBar.btn_Search.Enabled = false;
-            MainToolBar.btn_Print.Enabled = false;
+            MainToolBar.btn_Print.Enabled = true;
             MainToolBar.btn_AddFrom.Enabled = false;
+        }
+
+        protected override async void OnPrint()
+        {
+            if (_receipts == null || _receipts.Count == 0)
+            {
+                MessageBox.Show("لا توجد فواتير حراج معروضة للطباعة.", "تنبيه الطباعة", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            string clearingInfo = string.IsNullOrWhiteSpace(_defaults?.ClearingAccId)
+                ? "حساب وسيط الحراجات: غير مضبوط"
+                : $"حساب وسيط الحراجات: {_defaults.ClearingAccId} | إجمالي الفواتير: {_receipts.Count}";
+
+            var reportData = new List<AuctionSettlementReportDto>(_receipts.Count);
+            int lineNo = 1;
+            foreach (var r in _receipts)
+            {
+                reportData.Add(new AuctionSettlementReportDto
+                {
+                    Clearing_Account_Info = clearingInfo,
+                    Line_No = lineNo++,
+                    Receipt_Code = r.ReceiptCode ?? string.Empty,
+                    Receipt_Date = r.ReceiptDate,
+                    Farmer_Name = r.FarmerName ?? string.Empty,
+                    Line_Count = r.LineCount,
+                    Total_Gross = r.TotalGrossAmount,
+                    Total_Commission = r.TotalCommissionAmount,
+                    Total_Handling = r.TotalHandlingFee,
+                    Net_Payable = r.NetPayableToFarmer,
+                    Settlement_Status = r.IsSettled ? (r.IsJournalPosted ? "مسوّى (مرحّل)" : "مسوّى (مسوّدة)") : "بانتظار التسوية",
+                    Journal_No = r.LedgerJournalId.HasValue ? r.LedgerJournalId.Value.ToString() : "-"
+                });
+            }
+
+            UseWaitCursor = true;
+            try
+            {
+                await AlRowad_ERP.Reports.Form.Frm_ReportViewer.OpenDynamicMasterReportTabAsync(
+                    "RPT18_AuctionFarmerSettlementContent.rdlc",
+                    "Rpt_AuctionFarmerSettlementContent",
+                    reportData,
+                    "كشف تسوية المزارعين - الحراجات",
+                    null,
+                    AlRowad_ERP.Reports.Form.ReportPageOrientation.Landscape);
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.LogError(ex, "AuctionFarmerSettlementForm.OnPrint");
+                MessageBox.Show($"حدث خطأ أثناء فتح تقرير تسوية المزارعين: {ex.Message}", "خطأ الطباعة", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                UseWaitCursor = false;
+            }
         }
 
         protected override void LockControls(Control parent, bool isReadOnly)

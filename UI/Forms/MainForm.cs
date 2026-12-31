@@ -1,7 +1,9 @@
 using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
+using AlRowad_ERP.Data;
 using AlRowad_ERP.UI.Base;
+using AlRowad_ERP.UI.Settings;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -10,6 +12,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace AlRowad_ERP.Forms
@@ -21,6 +24,8 @@ namespace AlRowad_ERP.Forms
 
         private static readonly CultureInfo _arabicCulture = ResolveArabicCulture();
 
+        private readonly SystemWorkspaceRepository _workspaceRepo = new SystemWorkspaceRepository();
+        private readonly List<TreeNode> _originalTreeNodes = new List<TreeNode>();
         private bool _isOpeningForm = false;
         private bool _isSwitchingUser = false;
         private Image _externalBackgroundImage;
@@ -53,6 +58,8 @@ namespace AlRowad_ERP.Forms
 
             EnableDoubleBuffering(panel1);
             TryLoadExternalBackgroundImage();
+            CaptureOriginalTreeNodes();
+            WireWorkspaceEvents();
 
             // منع تكرار ربط الحدث حتى لو أعيد توليده من المصمم
             this.Load -= MainForm_Load;
@@ -160,7 +167,7 @@ namespace AlRowad_ERP.Forms
             }
         }
 
-        private void MainForm_Load(object sender, EventArgs e)
+        private async void MainForm_Load(object sender, EventArgs e)
         {
             if (IsInDesignMode) return;
 
@@ -184,6 +191,9 @@ namespace AlRowad_ERP.Forms
 
                 if (time_day != null)
                     time_day.Start();
+
+                await LoadFavoritesAsync();
+                await RefreshAlertsBadgeAsync();
             }
             catch (Exception ex)
             {
@@ -471,6 +481,309 @@ namespace AlRowad_ERP.Forms
                 GlobalExceptionHandler.LogError(ex, "MainForm.BtnSwitchUser_Click");
                 MessageBox.Show("حدث خطأ أثناء تبديل المستخدم: " + ex.Message,
                                 "نظام الرواد ERP", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        #endregion
+
+        #region واجهة الأونكس: المفضلة، التنبيهات، التأمين، وحول النظام
+
+        private void WireWorkspaceEvents()
+        {
+            if (btnAboutSystem != null) btnAboutSystem.Click += async (s, e) => await ShowAboutSystemAsync();
+            if (btnLockSystem != null) btnLockSystem.Click += (s, e) => LockSystemWorkspace();
+            if (btnFavorites != null) btnFavorites.Click += async (s, e) => await OpenFavoritesManagerAsync();
+            if (btnManageFavorites != null) btnManageFavorites.Click += async (s, e) => await OpenFavoritesManagerAsync();
+            if (btnRefreshWorkspace != null) btnRefreshWorkspace.Click += async (s, e) =>
+            {
+                await LoadFavoritesAsync();
+                await RefreshAlertsBadgeAsync();
+            };
+            if (lnkAlerts != null) lnkAlerts.LinkClicked += async (s, e) => await OpenSystemAlertsAsync();
+            if (btnExpandAll != null) btnExpandAll.Click += (s, e) => treeView?.ExpandAll();
+            if (btnCollapseAll != null) btnCollapseAll.Click += (s, e) => treeView?.CollapseAll();
+            if (txtTreeSearch != null) txtTreeSearch.TextChanged += (s, e) => FilterTreeByText(txtTreeSearch.Text);
+        }
+
+        private void CaptureOriginalTreeNodes()
+        {
+            _originalTreeNodes.Clear();
+            if (treeView == null) return;
+            foreach (TreeNode node in treeView.Nodes)
+                _originalTreeNodes.Add((TreeNode)node.Clone());
+        }
+
+        private void FilterTreeByText(string query)
+        {
+            if (treeView == null) return;
+            string q = (query ?? string.Empty).Trim();
+            treeView.BeginUpdate();
+            try
+            {
+                treeView.Nodes.Clear();
+                if (string.IsNullOrEmpty(q))
+                {
+                    foreach (var n in _originalTreeNodes)
+                        treeView.Nodes.Add((TreeNode)n.Clone());
+                    return;
+                }
+
+                foreach (var root in _originalTreeNodes)
+                {
+                    var cloned = CloneMatchingNode(root, q);
+                    if (cloned != null)
+                        treeView.Nodes.Add(cloned);
+                }
+                treeView.ExpandAll();
+            }
+            finally
+            {
+                treeView.EndUpdate();
+            }
+        }
+
+        private static TreeNode CloneMatchingNode(TreeNode source, string query)
+        {
+            bool selfMatches = source.Text.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+            var matchingChildren = new List<TreeNode>();
+            foreach (TreeNode child in source.Nodes)
+            {
+                var matchedChild = CloneMatchingNode(child, query);
+                if (matchedChild != null)
+                    matchingChildren.Add(matchedChild);
+            }
+
+            if (!selfMatches && matchingChildren.Count == 0)
+                return null;
+
+            var copy = new TreeNode(source.Text)
+            {
+                Name = source.Name,
+                Tag = source.Tag
+            };
+            if (matchingChildren.Count > 0)
+                copy.Nodes.AddRange(matchingChildren.ToArray());
+            else if (selfMatches)
+            {
+                foreach (TreeNode child in source.Nodes)
+                    copy.Nodes.Add((TreeNode)child.Clone());
+            }
+            return copy;
+        }
+
+        private async Task LoadFavoritesAsync()
+        {
+            if (flpFavorites == null) return;
+            try
+            {
+                var favs = await _workspaceRepo.GetUserFavoritesAsync(UserSession.UserId);
+                flpFavorites.SuspendLayout();
+                flpFavorites.Controls.Clear();
+
+                if (favs.Count == 0)
+                {
+                    var emptyLbl = new Label
+                    {
+                        Text = "لا توجد شاشات مفضلة.\nاضغط «تخصيص» لإضافة شاشاتك.",
+                        Size = new Size(210, 60),
+                        ForeColor = Color.FromArgb(100, 116, 139),
+                        TextAlign = ContentAlignment.MiddleCenter
+                    };
+                    flpFavorites.Controls.Add(emptyLbl);
+                }
+                else
+                {
+                    foreach (var fav in favs)
+                    {
+                        if (!UserSession.IsSuperAdmin && !UserSession.HasPermission(fav.PermissionCode, PermissionAction.View))
+                            continue;
+
+                        var linkBtn = new Button
+                        {
+                            Text = $"★  {fav.DisplayName}",
+                            Tag = fav.PermissionCode,
+                            Size = new Size(212, 34),
+                            FlatStyle = FlatStyle.Flat,
+                            BackColor = Color.FromArgb(241, 245, 249),
+                            ForeColor = Color.FromArgb(15, 23, 42),
+                            TextAlign = ContentAlignment.MiddleRight,
+                            Cursor = Cursors.Hand,
+                            Margin = new Padding(0, 0, 0, 6)
+                        };
+                        linkBtn.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
+                        linkBtn.Click += (s, e) =>
+                        {
+                            if (s is Button b && b.Tag is string code)
+                                فتح_الشاشة_ديناميقيا(code);
+                        };
+                        flpFavorites.Controls.Add(linkBtn);
+                    }
+                }
+                flpFavorites.ResumeLayout();
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.LogError(ex, "MainForm.LoadFavoritesAsync");
+            }
+        }
+
+        private async Task RefreshAlertsBadgeAsync()
+        {
+            if (lnkAlerts == null || pnlAlertsFooter == null) return;
+            try
+            {
+                var alerts = await _workspaceRepo.GetSystemAlertsAsync();
+                if (alerts.Count > 0)
+                {
+                    lnkAlerts.Text = $"عرض التنبيهات ({alerts.Count})..<<";
+                    lnkAlerts.LinkColor = Color.FromArgb(153, 27, 27);
+                    pnlAlertsFooter.BackColor = Color.FromArgb(254, 226, 226);
+                }
+                else
+                {
+                    lnkAlerts.Text = "التنبيهات: لا توجد تنبيهات..<<";
+                    lnkAlerts.LinkColor = Color.FromArgb(21, 128, 61);
+                    pnlAlertsFooter.BackColor = Color.FromArgb(236, 253, 245);
+                }
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.LogError(ex, "MainForm.RefreshAlertsBadgeAsync");
+            }
+        }
+
+        private async Task OpenFavoritesManagerAsync()
+        {
+            using (var frm = new Frm_FavoriteScreens())
+            {
+                if (frm.ShowDialog(this) == DialogResult.OK)
+                    await LoadFavoritesAsync();
+            }
+        }
+
+        private async Task OpenSystemAlertsAsync()
+        {
+            using (var frm = new Frm_SystemAlerts())
+            {
+                if (frm.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(frm.SelectedScreenCode))
+                {
+                    فتح_الشاشة_ديناميقيا(frm.SelectedScreenCode);
+                }
+            }
+            await RefreshAlertsBadgeAsync();
+        }
+
+        private async Task ShowAboutSystemAsync()
+        {
+            try
+            {
+                var info = await _workspaceRepo.GetSystemInfoAsync();
+                string msg =
+                    $"{info.SystemNameAr}\n" +
+                    $"{info.SystemNameEn}\n\n" +
+                    $"رقم الإصدار: {info.VersionNumber}\n" +
+                    $"تاريخ الإصدار: {info.ReleaseDate:yyyy/MM/dd}\n" +
+                    $"الشركة المطوّرة: {info.VendorName}\n" +
+                    (string.IsNullOrWhiteSpace(info.LicenseInfo) ? string.Empty : $"الترخيص: {info.LicenseInfo}\n") +
+                    (string.IsNullOrWhiteSpace(info.SupportPhone) ? string.Empty : $"الدعم الفني: {info.SupportPhone}\n") +
+                    (string.IsNullOrWhiteSpace(info.SupportEmail) ? string.Empty : $"البريد: {info.SupportEmail}\n") +
+                    (string.IsNullOrWhiteSpace(info.ReleaseNotes) ? string.Empty : $"\nملاحظات الإصدار:\n{info.ReleaseNotes}");
+
+                MessageBox.Show(msg, "حول النظام", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.LogError(ex, "MainForm.ShowAboutSystemAsync");
+                MessageBox.Show("تعذر تحميل معلومات النظام: " + ex.Message, "حول النظام", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private void LockSystemWorkspace()
+        {
+            string username = SystemConstants.CurrentUser?.Username ?? UserSession.Username;
+            int userId = UserSession.UserId;
+            if (userId <= 0) return;
+
+            using (var lockDlg = new Form())
+            {
+                lockDlg.Text = "تأمين النظام";
+                lockDlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+                lockDlg.MaximizeBox = false;
+                lockDlg.MinimizeBox = false;
+                lockDlg.ControlBox = false;
+                lockDlg.StartPosition = FormStartPosition.CenterParent;
+                lockDlg.ClientSize = new Size(380, 170);
+                lockDlg.RightToLeft = RightToLeft.Yes;
+                lockDlg.RightToLeftLayout = true;
+
+                var lblInfo = new Label
+                {
+                    Text = $"الجلسة مؤمّنة للمستخدم: {username}\nأدخل كلمة المرور للمتابعة:",
+                    Location = new Point(16, 14),
+                    Size = new Size(348, 42),
+                    TextAlign = ContentAlignment.MiddleLeft
+                };
+                var txtPwd = new TextBox
+                {
+                    Location = new Point(16, 64),
+                    Size = new Size(348, 28),
+                    UseSystemPasswordChar = true
+                };
+                var btnUnlock = new Button
+                {
+                    Text = "فتح القفل",
+                    Location = new Point(16, 110),
+                    Size = new Size(165, 34),
+                    BackColor = Color.FromArgb(21, 128, 61),
+                    ForeColor = Color.White,
+                    FlatStyle = FlatStyle.Flat
+                };
+                var btnExitApp = new Button
+                {
+                    Text = "خروج من النظام",
+                    Location = new Point(199, 110),
+                    Size = new Size(165, 34),
+                    BackColor = Color.FromArgb(185, 28, 28),
+                    ForeColor = Color.White,
+                    FlatStyle = FlatStyle.Flat
+                };
+
+                btnUnlock.Click += async (s, e) =>
+                {
+                    btnUnlock.Enabled = false;
+                    try
+                    {
+                        bool ok = await _workspaceRepo.VerifyUserPasswordAsync(userId, txtPwd.Text);
+                        if (ok)
+                        {
+                            lockDlg.DialogResult = DialogResult.OK;
+                            lockDlg.Close();
+                        }
+                        else
+                        {
+                            MessageBox.Show("كلمة المرور غير صحيحة.", "تأمين النظام", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            txtPwd.SelectAll();
+                            txtPwd.Focus();
+                        }
+                    }
+                    finally
+                    {
+                        if (!lockDlg.IsDisposed) btnUnlock.Enabled = true;
+                    }
+                };
+
+                btnExitApp.Click += (s, e) =>
+                {
+                    lockDlg.DialogResult = DialogResult.Abort;
+                    lockDlg.Close();
+                };
+
+                lockDlg.AcceptButton = btnUnlock;
+                lockDlg.Controls.AddRange(new Control[] { lblInfo, txtPwd, btnUnlock, btnExitApp });
+
+                var res = lockDlg.ShowDialog(this);
+                if (res == DialogResult.Abort)
+                    Application.Exit();
             }
         }
 

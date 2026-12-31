@@ -614,6 +614,46 @@ namespace AlRowad_ERP.Forms
                 await LoadInvoiceAsync(_currentInvoiceId);
         }
 
+        protected override async void OnPrint()
+        {
+            if (CurrentMode == FormMode.New || CurrentMode == FormMode.Edit)
+            {
+                MessageBox.Show("يرجى حفظ فاتورة المشتري أو التراجع عن التعديلات أولاً قبل الطباعة.", "تنبيه الطباعة", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (_currentInvoiceId <= 0)
+            {
+                MessageBox.Show("يرجى استدعاء فاتورة تجميع حراجات محفوظة أولاً لطباعتها.", "تنبيه الطباعة", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            UseWaitCursor = true;
+            try
+            {
+                var reportData = await _invoiceRepo.GetInvoiceReportDataAsync(_currentInvoiceId);
+                if (reportData == null || reportData.Count == 0)
+                {
+                    MessageBox.Show("لا توجد بيانات متاحة لطباعة هذه الفاتورة.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                await AlRowad_ERP.Reports.Form.Frm_ReportViewer.OpenDynamicMasterReportTabAsync(
+                    "RPT16_AuctionBuyerInvoiceContent.rdlc",
+                    "Rpt_AuctionBuyerInvoiceContent",
+                    reportData,
+                    $"فاتورة تجميع حراجات - {reportData[0].Invoice_Code}");
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.LogError(ex, "AuctionSalesDetails.OnPrint");
+                MessageBox.Show($"حدث خطأ أثناء فتح تقرير تجميع الحراجات: {ex.Message}", "خطأ الطباعة", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                UseWaitCursor = false;
+            }
+        }
+
         protected override async Task<bool> ExecuteDeleteFromDatabaseAsync(SqlTransaction transaction)
         {
             if (_currentInvoiceId <= 0) return false;

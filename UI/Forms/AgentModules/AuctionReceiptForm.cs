@@ -936,6 +936,46 @@ namespace AlRowad_ERP.Forms
                 await LoadReceiptAsync(_currentReceiptId);
         }
 
+        protected override async void OnPrint()
+        {
+            if (CurrentMode == FormMode.New || CurrentMode == FormMode.Edit)
+            {
+                MessageBox.Show("يرجى حفظ فاتورة الحراج أو التراجع عن التعديلات أولاً قبل الطباعة.", "تنبيه الطباعة", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (_currentReceiptId <= 0)
+            {
+                MessageBox.Show("يرجى استدعاء فاتورة حراج محفوظة أولاً لطباعتها.", "تنبيه الطباعة", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            UseWaitCursor = true;
+            try
+            {
+                var reportData = await _repo.GetReceiptReportDataAsync(_currentReceiptId);
+                if (reportData == null || reportData.Count == 0)
+                {
+                    MessageBox.Show("لا توجد بيانات متاحة لطباعة هذه الفاتورة.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                await AlRowad_ERP.Reports.Form.Frm_ReportViewer.OpenDynamicMasterReportTabAsync(
+                    "RPT15_AuctionReceiptContent.rdlc",
+                    "Rpt_AuctionReceiptContent",
+                    reportData,
+                    $"فاتورة حراج فوري - {reportData[0].Receipt_Code}");
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.LogError(ex, "AuctionReceiptForm.OnPrint");
+                MessageBox.Show($"حدث خطأ أثناء فتح تقرير فاتورة الحراج: {ex.Message}", "خطأ الطباعة", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                UseWaitCursor = false;
+            }
+        }
+
         protected override async Task<bool> ExecuteDeleteFromDatabaseAsync(SqlTransaction transaction)
         {
             if (_currentReceiptId <= 0) return false;

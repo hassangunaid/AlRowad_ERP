@@ -950,6 +950,56 @@ namespace AlRowad_ERP.Data
         private static decimal ToDec(object o) =>
             o == null || o == DBNull.Value ? 0m : Convert.ToDecimal(o);
 
+        public async Task<List<AuctionReceiptReportDto>> GetReceiptReportDataAsync(int receiptId)
+        {
+            var dto = await GetReceiptDetailsAsync(receiptId);
+            if (dto == null || dto.Lines == null || dto.Lines.Count == 0)
+                return new List<AuctionReceiptReportDto>();
+
+            decimal headerNet = dto.Lines.Sum(l => l.GrossAmount)
+                - dto.Lines.Sum(l => l.CommissionAmount)
+                - dto.Lines.Sum(l => l.ZakatAmount)
+                - dto.TotalHandlingFee;
+            string words = CurrencyTafqeetHelper.ConvertToWords(headerNet);
+
+            var rows = new List<AuctionReceiptReportDto>(dto.Lines.Count);
+            int lineNo = 1;
+            foreach (var line in dto.Lines)
+            {
+                rows.Add(new AuctionReceiptReportDto
+                {
+                    Receipt_ID = dto.ReceiptId,
+                    Receipt_Code = dto.ReceiptCode ?? string.Empty,
+                    Receipt_Date = dto.ReceiptDate,
+                    Farmer_ID = dto.FarmerId ?? string.Empty,
+                    Farmer_Name = dto.FarmerName ?? string.Empty,
+                    Vehicle_Number = dto.VehicleNumber ?? string.Empty,
+                    Driver_Name = dto.DriverName ?? string.Empty,
+                    Ledger_Journal_ID = dto.LedgerJournalId,
+                    Header_Notes = dto.Notes ?? string.Empty,
+                    Header_Handling_Fee = dto.TotalHandlingFee,
+                    Total_Zakat_Amount = dto.TotalZakatAmount,
+                    Header_Net_Payable = headerNet,
+                    Net_Payable_Words = words,
+                    Created_By = dto.CreatedByName ?? string.Empty,
+                    Created_At = dto.CreatedAt,
+                    Updated_By = dto.UpdatedByName ?? string.Empty,
+                    Updated_At = dto.UpdatedAt,
+                    Line_No = lineNo++,
+                    Item_Name = line.ItemName ?? string.Empty,
+                    Unit_Name = line.UnitName ?? string.Empty,
+                    Buyer_Name = line.BuyerName ?? string.Empty,
+                    Quantity = line.Quantity,
+                    Unit_Price = line.UnitPrice,
+                    Total_Amount = line.TotalAmount,
+                    Commission_Amount = line.CommissionAmount,
+                    Zakat_Amount = line.ZakatAmount,
+                    Net_To_Farmer = line.NetToFarmer
+                });
+            }
+            return rows;
+        }
+
         private static bool RowVersionsEqual(byte[] a, byte[] b)
         {
             if (a == null || b == null || a.Length != b.Length) return false;
