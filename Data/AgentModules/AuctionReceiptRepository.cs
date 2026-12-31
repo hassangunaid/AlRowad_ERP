@@ -957,7 +957,7 @@ namespace AlRowad_ERP.Data
             if (dto == null || dto.Lines == null || dto.Lines.Count == 0)
                 return new List<AuctionReceiptReportDto>();
 
-            decimal headerNet = dto.Lines.Sum(l => l.GrossAmount)
+            decimal headerNet = dto.Lines.Sum(l => l.TotalAmount)
                 - dto.Lines.Sum(l => l.CommissionAmount)
                 - dto.Lines.Sum(l => l.ZakatAmount)
                 - dto.TotalHandlingFee;
