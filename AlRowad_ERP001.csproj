@@ -673,6 +673,15 @@
     <EmbeddedResource Include="Reports\Templates\Rpt_Master.rdlc">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </EmbeddedResource>
+    <EmbeddedResource Include="Reports\Templates\RPT15_AuctionReceiptContent.rdlc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports\Templates\RPT16_AuctionBuyerInvoiceContent.rdlc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports\Templates\RPT17_EvaluationAssistantContent.rdlc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
     <EmbeddedResource Include="UI\Controls\AlRowadSettingsToolBar.resx">
       <DependentUpon>AlRowadSettingsToolBar.cs</DependentUpon>
     </EmbeddedResource>

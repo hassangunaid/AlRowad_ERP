@@ -203,6 +203,7 @@ namespace AlRowad_ERP.Forms
             Load += async (s, e) => await LoadDataAsync();
             btnRefresh.Click += async (s, e) => await LoadDataAsync();
             btnOpenEvaluation.Click += (s, e) => OpenSelectedInEvaluationForm();
+            btnPrintReport.Click += async (s, e) => await PrintCurrentViewAsync();
             dgvAssistant.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) OpenSelectedInEvaluationForm(); };
 
             cmbGroup1.SelectedIndexChanged += (s, e) => OnGroupChanged(1);
@@ -567,6 +568,80 @@ namespace AlRowad_ERP.Forms
                 evalForm.ShowDialog(this);
             }
             _ = LoadDataAsync();
+        }
+
+        private async Task PrintCurrentViewAsync()
+        {
+            if (dgvAssistant.Rows.Count == 0)
+            {
+                MessageBox.Show("لا توجد بيانات معروضة للطباعة.", "تنبيه الطباعة", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            string filterSummary = $"التجميع: [{cmbGroup1.Text}]"
+                + (cmbGroup2.Enabled && cmbGroup2.SelectedValue?.ToString() != "None" ? $" ثم [{cmbGroup2.Text}]" : "")
+                + $" | الحالة: {cmbStatusFilter.Text} | المزارع: {cmbFarmerFilter.Text} | الصنف: {cmbItemFilter.Text}"
+                + (chkUseDateFilter.Checked ? $" | الفترة: {dtpFromDate.DateValue:yyyy/MM/dd} إلى {dtpToDate.DateValue:yyyy/MM/dd}" : "")
+                + (chkHideInvoiced.Checked ? " | بدون المفوترة" : "");
+
+            string sortSummary = $"{cmbSort1.Text}"
+                + (cmbSort2.Enabled && cmbSort2.SelectedValue?.ToString() != "None" ? $" ← {cmbSort2.Text}" : "")
+                + $" ({cmbSortDir.Text})";
+
+            var reportData = new List<EvaluationAssistantReportDto>(dgvAssistant.Rows.Count);
+            foreach (DataGridViewRow row in dgvAssistant.Rows)
+            {
+                if (row.IsNewRow) continue;
+                bool isHeader = row.Tag == null;
+                reportData.Add(new EvaluationAssistantReportDto
+                {
+                    Row_Type = isHeader ? "HEADER" : "DETAIL",
+                    Filter_Summary = filterSummary,
+                    Sort_Summary = sortSummary,
+                    Grand_Summary = lblGrandSummary.Text,
+                    Shipment_Code = row.Cells[colShipmentCode.Index].Value?.ToString() ?? string.Empty,
+                    Receipt_Date_Text = row.Cells[colReceiptDate.Index].Value?.ToString() ?? string.Empty,
+                    Farmer_Name = row.Cells[colFarmerName.Index].Value?.ToString() ?? string.Empty,
+                    Item_Name = row.Cells[colItemName.Index].Value?.ToString() ?? string.Empty,
+                    Unit_Name = row.Cells[colUnitName.Index].Value?.ToString() ?? string.Empty,
+                    Status_Name = row.Cells[colStatusName.Index].Value?.ToString() ?? string.Empty,
+                    Quantity = ParseDec(row.Cells[colQuantity.Index].Value),
+                    Estimated_Price = ParseDec(row.Cells[colEstPrice.Index].Value),
+                    Estimated_Total = ParseDec(row.Cells[colEstTotal.Index].Value),
+                    Actual_Price = ParseDec(row.Cells[colActPrice.Index].Value),
+                    Actual_Total = ParseDec(row.Cells[colActTotal.Index].Value),
+                    Net_Amount = ParseDec(row.Cells[colNetAmount.Index].Value),
+                    Invoiced_Status = row.Cells[colInvoicedStatus.Index].Value?.ToString() ?? string.Empty
+                });
+            }
+
+            UseWaitCursor = true;
+            try
+            {
+                await AlRowad_ERP.Reports.Form.Frm_ReportViewer.OpenDynamicMasterReportTabAsync(
+                    "RPT17_EvaluationAssistantContent.rdlc",
+                    "Rpt_EvaluationAssistantContent",
+                    reportData,
+                    "تقرير مساعد التقييم الفعلي",
+                    null,
+                    AlRowad_ERP.Reports.Form.ReportPageOrientation.Landscape);
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.LogError(ex, "ShipmentEvaluationAssistantForm.PrintCurrentViewAsync");
+                MessageBox.Show($"حدث خطأ أثناء فتح تقرير مساعد التقييم: {ex.Message}", "خطأ الطباعة", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                UseWaitCursor = false;
+            }
+        }
+
+        private static decimal ParseDec(object val)
+        {
+            if (val == null) return 0m;
+            if (val is decimal d) return d;
+            return decimal.TryParse(val.ToString(), out decimal parsed) ? parsed : 0m;
         }
     }
 }

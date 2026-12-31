@@ -593,6 +593,48 @@ namespace AlRowad_ERP.Data
         private static decimal ToDec(object o) =>
             o == null || o == DBNull.Value ? 0m : Convert.ToDecimal(o);
 
+        public async Task<List<AuctionBuyerInvoiceReportDto>> GetInvoiceReportDataAsync(int invoiceId)
+        {
+            var dto = await GetInvoiceDetailsAsync(invoiceId);
+            if (dto == null || dto.Details == null || dto.Details.Count == 0)
+                return new List<AuctionBuyerInvoiceReportDto>();
+
+            string words = CurrencyTafqeetHelper.ConvertToWords(dto.FinalNetAmount);
+            var rows = new List<AuctionBuyerInvoiceReportDto>(dto.Details.Count);
+            int lineNo = 1;
+            foreach (var d in dto.Details)
+            {
+                rows.Add(new AuctionBuyerInvoiceReportDto
+                {
+                    Invoice_ID = dto.InvoiceId,
+                    Invoice_Code = dto.InvoiceCode ?? string.Empty,
+                    Invoice_Date = dto.InvoiceDate,
+                    Buyer_ID = dto.BuyerId ?? string.Empty,
+                    Buyer_Name = dto.BuyerName ?? string.Empty,
+                    Ledger_Journal_ID = dto.LedgerJournalId,
+                    Header_Notes = dto.Notes ?? string.Empty,
+                    Buyer_Fee_Amount = dto.CommissionAmount,
+                    Extra_Charges = dto.ExtraCharges,
+                    Final_Net_Amount = dto.FinalNetAmount,
+                    Final_Net_Words = words,
+                    Created_By = dto.CreatedByName ?? string.Empty,
+                    Created_At = dto.CreatedAt,
+                    Updated_By = dto.UpdatedByName ?? string.Empty,
+                    Updated_At = dto.UpdatedAt,
+                    Line_No = lineNo++,
+                    Receipt_Code = d.ReceiptCode ?? string.Empty,
+                    Receipt_Date = dto.InvoiceDate,
+                    Farmer_Name = d.FarmerName ?? string.Empty,
+                    Item_Name = d.ItemName ?? string.Empty,
+                    Unit_Name = d.UnitName ?? string.Empty,
+                    Quantity = d.Quantity,
+                    Unit_Price = d.UnitPrice,
+                    Total_Amount = d.TotalAmount
+                });
+            }
+            return rows;
+        }
+
         private static bool RowVersionsEqual(byte[] a, byte[] b)
         {
             if (a == null || b == null || a.Length != b.Length) return false;

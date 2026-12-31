@@ -34,6 +34,7 @@ namespace AlRowad_ERP.Forms
             this.cmbSort4 = new System.Windows.Forms.ComboBox();
             this.cmbSortDir = new System.Windows.Forms.ComboBox();
             this.btnOpenEvaluation = new System.Windows.Forms.Button();
+            this.btnPrintReport = new System.Windows.Forms.Button();
             this.lblStatusFilter = new System.Windows.Forms.Label();
             this.cmbStatusFilter = new System.Windows.Forms.ComboBox();
             this.lblFarmerFilter = new System.Windows.Forms.Label();
@@ -155,12 +156,23 @@ namespace AlRowad_ERP.Forms
             this.btnOpenEvaluation.BackColor = System.Drawing.Color.FromArgb(21, 128, 61);
             this.btnOpenEvaluation.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnOpenEvaluation.ForeColor = System.Drawing.Color.White;
-            this.btnOpenEvaluation.Location = new System.Drawing.Point(944, 43);
+            this.btnOpenEvaluation.Location = new System.Drawing.Point(940, 43);
             this.btnOpenEvaluation.Name = "btnOpenEvaluation";
-            this.btnOpenEvaluation.Size = new System.Drawing.Size(222, 28);
+            this.btnOpenEvaluation.Size = new System.Drawing.Size(116, 28);
             this.btnOpenEvaluation.TabIndex = 13;
-            this.btnOpenEvaluation.Text = "فتح الحمولة في التقييم الفعلي";
+            this.btnOpenEvaluation.Text = "فتح التقييم";
             this.btnOpenEvaluation.UseVisualStyleBackColor = false;
+
+            this.btnPrintReport.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.btnPrintReport.BackColor = System.Drawing.Color.FromArgb(30, 58, 138);
+            this.btnPrintReport.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnPrintReport.ForeColor = System.Drawing.Color.White;
+            this.btnPrintReport.Location = new System.Drawing.Point(1062, 43);
+            this.btnPrintReport.Name = "btnPrintReport";
+            this.btnPrintReport.Size = new System.Drawing.Size(104, 28);
+            this.btnPrintReport.TabIndex = 14;
+            this.btnPrintReport.Text = "طباعة التقرير";
+            this.btnPrintReport.UseVisualStyleBackColor = false;
 
             // Row 3: الفلاتر التفصيلية
             this.lblStatusFilter.Location = new System.Drawing.Point(14, 80);
@@ -390,6 +402,7 @@ namespace AlRowad_ERP.Forms
             this.Controls.Add(this.lblFarmerFilter);
             this.Controls.Add(this.cmbStatusFilter);
             this.Controls.Add(this.lblStatusFilter);
+            this.Controls.Add(this.btnPrintReport);
             this.Controls.Add(this.btnOpenEvaluation);
             this.Controls.Add(this.cmbSortDir);
             this.Controls.Add(this.cmbSort4);
@@ -429,6 +442,7 @@ namespace AlRowad_ERP.Forms
         private System.Windows.Forms.ComboBox cmbSort4;
         private System.Windows.Forms.ComboBox cmbSortDir;
         private System.Windows.Forms.Button btnOpenEvaluation;
+        private System.Windows.Forms.Button btnPrintReport;
         private System.Windows.Forms.Label lblStatusFilter;
         private System.Windows.Forms.ComboBox cmbStatusFilter;
         private System.Windows.Forms.Label lblFarmerFilter;
