@@ -526,10 +526,9 @@ namespace AlRowad_ERP.Forms
             this.pnlFavoritesDock.GlassColor = System.Drawing.Color.FromArgb(248, 250, 252);
             this.pnlFavoritesDock.Location = new System.Drawing.Point(0, 0);
             this.pnlFavoritesDock.Name = "pnlFavoritesDock";
-            this.pnlFavoritesDock.Opacity = 135;
+            this.pnlFavoritesDock.Opacity = 205;
             this.pnlFavoritesDock.Size = new System.Drawing.Size(235, 1024);
             this.pnlFavoritesDock.TabIndex = 4;
-            this.pnlFavoritesDock.Tag = "THEME_IGNORE";
             // 
             // pnlFavHeader
             // 
@@ -541,7 +540,6 @@ namespace AlRowad_ERP.Forms
             this.pnlFavHeader.Name = "pnlFavHeader";
             this.pnlFavHeader.Size = new System.Drawing.Size(233, 44);
             this.pnlFavHeader.TabIndex = 0;
-            this.pnlFavHeader.Tag = "THEME_IGNORE";
             // 
             // btnManageFavorites
             // 
@@ -576,7 +574,6 @@ namespace AlRowad_ERP.Forms
             this.flpFavorites.Padding = new System.Windows.Forms.Padding(8);
             this.flpFavorites.Size = new System.Drawing.Size(233, 978);
             this.flpFavorites.TabIndex = 1;
-            this.flpFavorites.Tag = "THEME_IGNORE";
             this.flpFavorites.WrapContents = false;
             // 
             // panel1
@@ -600,8 +597,8 @@ namespace AlRowad_ERP.Forms
             // MainForm
             // 
             this.AccessibleRole = System.Windows.Forms.AccessibleRole.None;
-            this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.BackgroundImageLayout = System.Windows.Forms.ImageLayout.None;
             this.ClientSize = new System.Drawing.Size(1898, 1024);
             this.Controls.Add(this.panel1);

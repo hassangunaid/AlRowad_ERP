@@ -1,4 +1,4 @@
-using AlRowad_ERP.Core;
+﻿using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Data;
@@ -483,16 +483,6 @@ namespace AlRowad_ERP.Forms
                 GlobalExceptionHandler.LogError(ex, "PaymentVoucher.OnSearch");
                 MessageBox.Show("خطأ أثناء البحث: " + ex.Message, "نظام الرواد", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-        }
-
-        protected override string NavigationWhereClause => $"Doc_Type_ID = {PaymentDocTypeId}";
-
-        protected override async Task<bool> LoadRecordByIdAsync(object recordId)
-        {
-            if (recordId == null || !int.TryParse(recordId.ToString(), out int id) || id <= 0)
-                return false;
-            await LoadVoucherDataAsync(id);
-            return true;
         }
 
         private async Task LoadVoucherDataAsync(int voucherId)
