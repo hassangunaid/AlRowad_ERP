@@ -29,6 +29,8 @@ namespace AlRowad_ERP.Forms
         private bool IsInDesignMode =>
             LicenseManager.UsageMode == LicenseUsageMode.Designtime || this.DesignMode;
 
+        protected override bool OpenMaximizedByDefault => false;
+
         public DriverForm()
         {
             InitializeComponent();

@@ -1,4 +1,4 @@
-﻿namespace AlRowad_ERP.UI.Settings
+namespace AlRowad_ERP.UI.Settings
 {
     partial class Frm_CompanyInfo
     {
@@ -207,8 +207,8 @@
             // 
             // Frm_CompanyInfo
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.ClientSize = new System.Drawing.Size(978, 560);
             this.Controls.Add(this.alRowadSettingsToolBar1);
             this.Controls.Add(this.label8);

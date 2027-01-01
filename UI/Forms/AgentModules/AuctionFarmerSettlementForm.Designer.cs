@@ -20,6 +20,7 @@ namespace AlRowad_ERP.Forms
             System.Windows.Forms.DataGridViewCellStyle headerStyle = new System.Windows.Forms.DataGridViewCellStyle();
             System.Windows.Forms.DataGridViewCellStyle altRowStyle = new System.Windows.Forms.DataGridViewCellStyle();
             System.Windows.Forms.DataGridViewCellStyle numStyle = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.SplitContainer splitSettlement;
             this.alRowadToolBar = new AlRowad_ERP.UI.Controls.AlRowadToolBar();
             this.lblConfigWarning = new System.Windows.Forms.Label();
             this.btnRefresh = new System.Windows.Forms.Button();
@@ -46,6 +47,11 @@ namespace AlRowad_ERP.Forms
             this.colPreviewDebit = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colPreviewCredit = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colPreviewDesc = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            splitSettlement = new System.Windows.Forms.SplitContainer();
+            ((System.ComponentModel.ISupportInitialize)(splitSettlement)).BeginInit();
+            splitSettlement.Panel1.SuspendLayout();
+            splitSettlement.Panel2.SuspendLayout();
+            splitSettlement.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dgvReceipts)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.dgvJournalPreview)).BeginInit();
             this.SuspendLayout();
@@ -54,7 +60,7 @@ namespace AlRowad_ERP.Forms
             // 
             this.alRowadToolBar.Anchor = System.Windows.Forms.AnchorStyles.Top;
             this.alRowadToolBar.BackColor = System.Drawing.Color.Transparent;
-            this.alRowadToolBar.Location = new System.Drawing.Point(138, 10);
+            this.alRowadToolBar.Location = new System.Drawing.Point(98, 6);
             this.alRowadToolBar.Name = "alRowadToolBar";
             this.alRowadToolBar.Size = new System.Drawing.Size(984, 53);
             this.alRowadToolBar.TabIndex = 0;
@@ -65,9 +71,9 @@ namespace AlRowad_ERP.Forms
             this.lblConfigWarning.BackColor = System.Drawing.Color.FromArgb(240, 244, 248);
             this.lblConfigWarning.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.lblConfigWarning.ForeColor = System.Drawing.Color.FromArgb(30, 58, 95);
-            this.lblConfigWarning.Location = new System.Drawing.Point(16, 74);
+            this.lblConfigWarning.Location = new System.Drawing.Point(14, 64);
             this.lblConfigWarning.Name = "lblConfigWarning";
-            this.lblConfigWarning.Size = new System.Drawing.Size(1228, 38);
+            this.lblConfigWarning.Size = new System.Drawing.Size(1152, 28);
             this.lblConfigWarning.TabIndex = 1;
             this.lblConfigWarning.Text = "جارٍ التحقق من إعدادات الوضع المنفصل (SEPARATE)...";
             this.lblConfigWarning.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -77,11 +83,13 @@ namespace AlRowad_ERP.Forms
             this.btnRefresh.BackColor = System.Drawing.Color.FromArgb(51, 65, 85);
             this.btnRefresh.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnRefresh.ForeColor = System.Drawing.Color.White;
-            this.btnRefresh.Location = new System.Drawing.Point(16, 122);
+            this.btnRefresh.Location = new System.Drawing.Point(14, 98);
             this.btnRefresh.Name = "btnRefresh";
-            this.btnRefresh.Size = new System.Drawing.Size(145, 38);
+            this.btnRefresh.Padding = new System.Windows.Forms.Padding(4, 1, 4, 1);
+            this.btnRefresh.Size = new System.Drawing.Size(136, 30);
             this.btnRefresh.TabIndex = 2;
             this.btnRefresh.Text = "تحديث القائمة";
+            this.btnRefresh.UseCompatibleTextRendering = false;
             this.btnRefresh.UseVisualStyleBackColor = false;
             // 
             // btnSettle
@@ -89,11 +97,13 @@ namespace AlRowad_ERP.Forms
             this.btnSettle.BackColor = System.Drawing.Color.FromArgb(21, 128, 61);
             this.btnSettle.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnSettle.ForeColor = System.Drawing.Color.White;
-            this.btnSettle.Location = new System.Drawing.Point(175, 122);
+            this.btnSettle.Location = new System.Drawing.Point(158, 98);
             this.btnSettle.Name = "btnSettle";
-            this.btnSettle.Size = new System.Drawing.Size(240, 38);
+            this.btnSettle.Padding = new System.Windows.Forms.Padding(4, 1, 4, 1);
+            this.btnSettle.Size = new System.Drawing.Size(224, 30);
             this.btnSettle.TabIndex = 3;
             this.btnSettle.Text = "تسوية المزارع (قيد مسوّدة)";
+            this.btnSettle.UseCompatibleTextRendering = false;
             this.btnSettle.UseVisualStyleBackColor = false;
             // 
             // btnUnsettle
@@ -101,32 +111,58 @@ namespace AlRowad_ERP.Forms
             this.btnUnsettle.BackColor = System.Drawing.Color.FromArgb(185, 28, 28);
             this.btnUnsettle.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnUnsettle.ForeColor = System.Drawing.Color.White;
-            this.btnUnsettle.Location = new System.Drawing.Point(429, 122);
+            this.btnUnsettle.Location = new System.Drawing.Point(390, 98);
             this.btnUnsettle.Name = "btnUnsettle";
-            this.btnUnsettle.Size = new System.Drawing.Size(165, 38);
+            this.btnUnsettle.Padding = new System.Windows.Forms.Padding(4, 1, 4, 1);
+            this.btnUnsettle.Size = new System.Drawing.Size(148, 30);
             this.btnUnsettle.TabIndex = 4;
             this.btnUnsettle.Text = "إلغاء التسوية";
+            this.btnUnsettle.UseCompatibleTextRendering = false;
             this.btnUnsettle.UseVisualStyleBackColor = false;
             // 
             // lblSelectionInfo
             // 
             this.lblSelectionInfo.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
             this.lblSelectionInfo.ForeColor = System.Drawing.Color.FromArgb(51, 65, 85);
-            this.lblSelectionInfo.Location = new System.Drawing.Point(614, 124);
+            this.lblSelectionInfo.Location = new System.Drawing.Point(548, 99);
             this.lblSelectionInfo.Name = "lblSelectionInfo";
-            this.lblSelectionInfo.Size = new System.Drawing.Size(630, 34);
+            this.lblSelectionInfo.Size = new System.Drawing.Size(618, 28);
             this.lblSelectionInfo.TabIndex = 5;
             this.lblSelectionInfo.Text = "اختر فاتورة حراج بالوضع المنفصل لمعاينة قيد التسوية.";
             this.lblSelectionInfo.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
+            // splitSettlement
+            // 
+            splitSettlement.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            splitSettlement.Location = new System.Drawing.Point(14, 134);
+            splitSettlement.Name = "splitSettlement";
+            splitSettlement.Orientation = System.Windows.Forms.Orientation.Horizontal;
+            splitSettlement.Panel1MinSize = 180;
+            splitSettlement.Panel2MinSize = 140;
+            splitSettlement.Size = new System.Drawing.Size(1152, 534);
+            splitSettlement.SplitterDistance = 305;
+            splitSettlement.SplitterWidth = 6;
+            splitSettlement.TabIndex = 6;
+            // 
+            // splitSettlement.Panel1
+            // 
+            splitSettlement.Panel1.Controls.Add(this.dgvReceipts);
+            splitSettlement.Panel1.Controls.Add(this.lblReceiptsTitle);
+            // 
+            // splitSettlement.Panel2
+            // 
+            splitSettlement.Panel2.Controls.Add(this.dgvJournalPreview);
+            splitSettlement.Panel2.Controls.Add(this.lblPreviewTitle);
+            // 
             // lblReceiptsTitle
             // 
-            this.lblReceiptsTitle.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblReceiptsTitle.Dock = System.Windows.Forms.DockStyle.Top;
             this.lblReceiptsTitle.ForeColor = System.Drawing.Color.FromArgb(30, 58, 95);
-            this.lblReceiptsTitle.Location = new System.Drawing.Point(16, 172);
+            this.lblReceiptsTitle.Location = new System.Drawing.Point(0, 0);
             this.lblReceiptsTitle.Name = "lblReceiptsTitle";
-            this.lblReceiptsTitle.Size = new System.Drawing.Size(1228, 28);
-            this.lblReceiptsTitle.TabIndex = 6;
+            this.lblReceiptsTitle.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            this.lblReceiptsTitle.Size = new System.Drawing.Size(1152, 24);
+            this.lblReceiptsTitle.TabIndex = 0;
             this.lblReceiptsTitle.Text = "فواتير الحراج الفوري بالوضع المنفصل (SEPARATE)";
             this.lblReceiptsTitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
@@ -145,14 +181,13 @@ namespace AlRowad_ERP.Forms
             this.dgvReceipts.AllowUserToAddRows = false;
             this.dgvReceipts.AllowUserToDeleteRows = false;
             this.dgvReceipts.AlternatingRowsDefaultCellStyle = altRowStyle;
-            this.dgvReceipts.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
             this.dgvReceipts.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
             this.dgvReceipts.BackgroundColor = System.Drawing.SystemColors.Control;
             this.dgvReceipts.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
             this.dgvReceipts.CellBorderStyle = System.Windows.Forms.DataGridViewCellBorderStyle.Sunken;
             this.dgvReceipts.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.Single;
             this.dgvReceipts.ColumnHeadersDefaultCellStyle = headerStyle;
-            this.dgvReceipts.ColumnHeadersHeight = 42;
+            this.dgvReceipts.ColumnHeadersHeight = 36;
             this.dgvReceipts.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             this.dgvReceipts.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.Col_Serial,
@@ -167,16 +202,17 @@ namespace AlRowad_ERP.Forms
             this.colNetFarmer,
             this.colIsSettled,
             this.colJournalId});
+            this.dgvReceipts.Dock = System.Windows.Forms.DockStyle.Fill;
             this.dgvReceipts.EnableHeadersVisualStyles = false;
-            this.dgvReceipts.Location = new System.Drawing.Point(16, 202);
+            this.dgvReceipts.Location = new System.Drawing.Point(0, 24);
             this.dgvReceipts.MultiSelect = false;
             this.dgvReceipts.Name = "dgvReceipts";
             this.dgvReceipts.ReadOnly = true;
             this.dgvReceipts.RowHeadersVisible = false;
-            this.dgvReceipts.RowTemplate.Height = 32;
+            this.dgvReceipts.RowTemplate.Height = 28;
             this.dgvReceipts.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.dgvReceipts.Size = new System.Drawing.Size(1228, 252);
-            this.dgvReceipts.TabIndex = 7;
+            this.dgvReceipts.Size = new System.Drawing.Size(1152, 281);
+            this.dgvReceipts.TabIndex = 1;
             // 
             // Col_Serial
             // 
@@ -267,12 +303,13 @@ namespace AlRowad_ERP.Forms
             // 
             // lblPreviewTitle
             // 
-            this.lblPreviewTitle.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblPreviewTitle.Dock = System.Windows.Forms.DockStyle.Top;
             this.lblPreviewTitle.ForeColor = System.Drawing.Color.FromArgb(30, 58, 95);
-            this.lblPreviewTitle.Location = new System.Drawing.Point(16, 466);
+            this.lblPreviewTitle.Location = new System.Drawing.Point(0, 0);
             this.lblPreviewTitle.Name = "lblPreviewTitle";
-            this.lblPreviewTitle.Size = new System.Drawing.Size(1228, 28);
-            this.lblPreviewTitle.TabIndex = 8;
+            this.lblPreviewTitle.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            this.lblPreviewTitle.Size = new System.Drawing.Size(1152, 24);
+            this.lblPreviewTitle.TabIndex = 0;
             this.lblPreviewTitle.Text = "معاينة قيد تسوية المزارع المتوازن (مسوّدة Is_Posted = 0)";
             this.lblPreviewTitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
@@ -281,28 +318,28 @@ namespace AlRowad_ERP.Forms
             this.dgvJournalPreview.AllowUserToAddRows = false;
             this.dgvJournalPreview.AllowUserToDeleteRows = false;
             this.dgvJournalPreview.AlternatingRowsDefaultCellStyle = altRowStyle;
-            this.dgvJournalPreview.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
             this.dgvJournalPreview.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
             this.dgvJournalPreview.BackgroundColor = System.Drawing.SystemColors.Control;
             this.dgvJournalPreview.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
             this.dgvJournalPreview.CellBorderStyle = System.Windows.Forms.DataGridViewCellBorderStyle.Sunken;
             this.dgvJournalPreview.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.Single;
             this.dgvJournalPreview.ColumnHeadersDefaultCellStyle = headerStyle;
-            this.dgvJournalPreview.ColumnHeadersHeight = 40;
+            this.dgvJournalPreview.ColumnHeadersHeight = 34;
             this.dgvJournalPreview.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             this.dgvJournalPreview.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.colPreviewAccount,
             this.colPreviewDebit,
             this.colPreviewCredit,
             this.colPreviewDesc});
+            this.dgvJournalPreview.Dock = System.Windows.Forms.DockStyle.Fill;
             this.dgvJournalPreview.EnableHeadersVisualStyles = false;
-            this.dgvJournalPreview.Location = new System.Drawing.Point(16, 496);
+            this.dgvJournalPreview.Location = new System.Drawing.Point(0, 24);
             this.dgvJournalPreview.Name = "dgvJournalPreview";
             this.dgvJournalPreview.ReadOnly = true;
             this.dgvJournalPreview.RowHeadersVisible = false;
-            this.dgvJournalPreview.RowTemplate.Height = 30;
-            this.dgvJournalPreview.Size = new System.Drawing.Size(1228, 186);
-            this.dgvJournalPreview.TabIndex = 9;
+            this.dgvJournalPreview.RowTemplate.Height = 26;
+            this.dgvJournalPreview.Size = new System.Drawing.Size(1152, 199);
+            this.dgvJournalPreview.TabIndex = 1;
             // 
             // colPreviewAccount
             // 
@@ -336,22 +373,24 @@ namespace AlRowad_ERP.Forms
             // 
             // AuctionFarmerSettlementForm
             // 
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
-            this.ClientSize = new System.Drawing.Size(1260, 700);
-            this.Controls.Add(this.dgvJournalPreview);
-            this.Controls.Add(this.lblPreviewTitle);
-            this.Controls.Add(this.dgvReceipts);
-            this.Controls.Add(this.lblReceiptsTitle);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
+            this.ClientSize = new System.Drawing.Size(1180, 680);
+            this.Controls.Add(splitSettlement);
             this.Controls.Add(this.lblSelectionInfo);
             this.Controls.Add(this.btnUnsettle);
             this.Controls.Add(this.btnSettle);
             this.Controls.Add(this.btnRefresh);
             this.Controls.Add(this.lblConfigWarning);
             this.Controls.Add(this.alRowadToolBar);
-            this.MinimumSize = new System.Drawing.Size(1080, 620);
+            this.MinimumSize = new System.Drawing.Size(1060, 560);
             this.Name = "AuctionFarmerSettlementForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "تسوية المزارعين (الحراجات المنفصلة) - إدارة الوكيل الوسيط";
+            splitSettlement.Panel1.ResumeLayout(false);
+            splitSettlement.Panel2.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)(splitSettlement)).EndInit();
+            splitSettlement.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.dgvReceipts)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.dgvJournalPreview)).EndInit();
             this.ResumeLayout(false);

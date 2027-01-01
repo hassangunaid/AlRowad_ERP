@@ -28,6 +28,7 @@ namespace AlRowad_ERP.UI.Settings
 
         // التسجيل الرقابي يتم داخل SystemSettingsRepository
         protected override bool EnableCentralizedAuditLog => false;
+        protected override bool OpenMaximizedByDefault => false;
 
         public Frm_ModuleSettings()
         {

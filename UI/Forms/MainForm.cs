@@ -655,11 +655,12 @@ namespace AlRowad_ERP.Forms
                         Tag = fav.PermissionCode,
                         AutoSize = false,
                         Size = new Size(itemWidth, 28),
-                        LinkColor = Color.FromArgb(13, 148, 136),
+                        BackColor = Color.Transparent,
+                        LinkColor = Color.FromArgb(15, 23, 42),
                         ActiveLinkColor = Color.FromArgb(29, 78, 216),
-                        VisitedLinkColor = Color.FromArgb(13, 148, 136),
+                        VisitedLinkColor = Color.FromArgb(15, 23, 42),
                         LinkBehavior = LinkBehavior.AlwaysUnderline,
-                        Font = new Font("Tahoma", 9.5F, FontStyle.Regular),
+                        Font = new Font("Tahoma", 9.5F, FontStyle.Bold),
                         TextAlign = ContentAlignment.MiddleCenter,
                         Cursor = Cursors.Hand,
                         Margin = new Padding(0, 2, 0, 2)
@@ -680,7 +681,8 @@ namespace AlRowad_ERP.Forms
                     {
                         Text = "لا توجد شاشات مفضلة.\nاضغط «تخصيص» لإضافة شاشاتك.",
                         Size = new Size(itemWidth, 56),
-                        ForeColor = Color.FromArgb(100, 116, 139),
+                        BackColor = Color.Transparent,
+                        ForeColor = Color.FromArgb(71, 85, 105),
                         TextAlign = ContentAlignment.MiddleCenter,
                         Margin = new Padding(0)
                     };

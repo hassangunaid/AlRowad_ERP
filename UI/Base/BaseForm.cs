@@ -20,11 +20,10 @@ namespace AlRowad_ERP.UI.Base
         {
             
             this.Resize += BaseForm_Resize;
-            // إعدادات واجهة المستخدم الافتراضية للرواد (RTL والخط القياسي)
+            // إعدادات واجهة المستخدم الافتراضية للرواد (RTL)
+            // ملاحظة: يُطبَّق خط الثيم في OnLoad بعد تعطيل AutoScaleMode لتفادي تضخم الحقول عند التحجيم التلقائي
             this.RightToLeft = RightToLeft.Yes;
             this.RightToLeftLayout = true;
-            _themeFont = new Font("Cairo", 10F);
-            this.Font = _themeFont;
 
             // ==================================================
             // دستور الرواد المعماري: سلوك مجلدات وتطبيقات ويندوز

@@ -124,7 +124,7 @@ namespace AlRowad_ERP.Forms
             this.btnCollapseAll = new System.Windows.Forms.Button();
             this.pnlAlertsFooter = new System.Windows.Forms.Panel();
             this.lnkAlerts = new System.Windows.Forms.LinkLabel();
-            this.pnlFavoritesDock = new System.Windows.Forms.Panel();
+            this.pnlFavoritesDock = new AlRowad_ERP.UI.Controls.TransparentPanel();
             this.pnlFavHeader = new System.Windows.Forms.Panel();
             this.lblFavTitle = new System.Windows.Forms.Label();
             this.btnManageFavorites = new System.Windows.Forms.Button();
@@ -137,6 +137,7 @@ namespace AlRowad_ERP.Forms
             this.pnlAlertsFooter.SuspendLayout();
             this.pnlFavoritesDock.SuspendLayout();
             this.pnlFavHeader.SuspendLayout();
+            this.panel1.SuspendLayout();
             this.SuspendLayout();
             // 
             // treeView
@@ -517,13 +518,15 @@ namespace AlRowad_ERP.Forms
             // 
             // pnlFavoritesDock
             // 
-            this.pnlFavoritesDock.BackColor = System.Drawing.Color.FromArgb(248, 250, 252);
+            this.pnlFavoritesDock.BackColor = System.Drawing.Color.Transparent;
             this.pnlFavoritesDock.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.pnlFavoritesDock.Controls.Add(this.flpFavorites);
             this.pnlFavoritesDock.Controls.Add(this.pnlFavHeader);
             this.pnlFavoritesDock.Dock = System.Windows.Forms.DockStyle.Left;
+            this.pnlFavoritesDock.GlassColor = System.Drawing.Color.FromArgb(248, 250, 252);
             this.pnlFavoritesDock.Location = new System.Drawing.Point(0, 0);
             this.pnlFavoritesDock.Name = "pnlFavoritesDock";
+            this.pnlFavoritesDock.Opacity = 205;
             this.pnlFavoritesDock.Size = new System.Drawing.Size(235, 1024);
             this.pnlFavoritesDock.TabIndex = 4;
             // 
@@ -563,7 +566,7 @@ namespace AlRowad_ERP.Forms
             // flpFavorites
             // 
             this.flpFavorites.AutoScroll = true;
-            this.flpFavorites.BackColor = System.Drawing.Color.White;
+            this.flpFavorites.BackColor = System.Drawing.Color.Transparent;
             this.flpFavorites.Dock = System.Windows.Forms.DockStyle.Fill;
             this.flpFavorites.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
             this.flpFavorites.Location = new System.Drawing.Point(0, 44);
@@ -578,11 +581,12 @@ namespace AlRowad_ERP.Forms
             this.panel1.BackColor = System.Drawing.Color.Transparent;
             this.panel1.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("panel1.BackgroundImage")));
             this.panel1.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
+            this.panel1.Controls.Add(this.pnlFavoritesDock);
             this.panel1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.panel1.ForeColor = System.Drawing.Color.Black;
-            this.panel1.Location = new System.Drawing.Point(235, 0);
+            this.panel1.Location = new System.Drawing.Point(0, 0);
             this.panel1.Name = "panel1";
-            this.panel1.Size = new System.Drawing.Size(1293, 1024);
+            this.panel1.Size = new System.Drawing.Size(1528, 1024);
             this.panel1.TabIndex = 2;
             // 
             // time_day
@@ -593,12 +597,11 @@ namespace AlRowad_ERP.Forms
             // MainForm
             // 
             this.AccessibleRole = System.Windows.Forms.AccessibleRole.None;
-            this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.BackgroundImageLayout = System.Windows.Forms.ImageLayout.None;
             this.ClientSize = new System.Drawing.Size(1898, 1024);
             this.Controls.Add(this.panel1);
-            this.Controls.Add(this.pnlFavoritesDock);
             this.Controls.Add(this.pnlRightSidebar);
             this.Cursor = System.Windows.Forms.Cursors.Arrow;
             this.Margin = new System.Windows.Forms.Padding(4);
@@ -615,6 +618,7 @@ namespace AlRowad_ERP.Forms
             this.pnlAlertsFooter.ResumeLayout(false);
             this.pnlFavoritesDock.ResumeLayout(false);
             this.pnlFavHeader.ResumeLayout(false);
+            this.panel1.ResumeLayout(false);
             this.ResumeLayout(false);
         }
 
@@ -641,7 +645,7 @@ namespace AlRowad_ERP.Forms
         private Button btnCollapseAll;
         private Panel pnlAlertsFooter;
         private LinkLabel lnkAlerts;
-        private Panel pnlFavoritesDock;
+        private AlRowad_ERP.UI.Controls.TransparentPanel pnlFavoritesDock;
         private Panel pnlFavHeader;
         private Label lblFavTitle;
         private Button btnManageFavorites;

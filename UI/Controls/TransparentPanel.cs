@@ -1,34 +1,44 @@
-﻿using System.Drawing;
+using System.ComponentModel;
+using System.Drawing;
 using System.Windows.Forms;
 
-public class TransparentPanel : Panel
+namespace AlRowad_ERP.UI.Controls
 {
-    public int Opacity { get; set; } = 100; // درجة الشفافية من 0 (شفاف تماماً) إلى 255 (معتم)
-
-    public TransparentPanel()
+    public class TransparentPanel : Panel
     {
-        SetStyle(ControlStyles.SupportsTransparentBackColor |
-                 ControlStyles.Opaque |
-                 ControlStyles.ResizeRedraw, true);
-        this.BackColor = Color.Transparent;
-    }
+        [Category("Appearance")]
+        [DefaultValue(205)]
+        public int Opacity { get; set; } = 205;
 
-    protected override CreateParams CreateParams
-    {
-        get
+        [Category("Appearance")]
+        public Color GlassColor { get; set; } = Color.FromArgb(248, 250, 252);
+
+        public TransparentPanel()
         {
-            CreateParams cp = base.CreateParams;
-            cp.ExStyle |= 0x20; // WS_EX_TRANSPARENT
-            return cp;
+            SetStyle(
+                ControlStyles.SupportsTransparentBackColor |
+                ControlStyles.AllPaintingInWmPaint |
+                ControlStyles.UserPaint |
+                ControlStyles.OptimizedDoubleBuffer |
+                ControlStyles.ResizeRedraw,
+                true);
+            UpdateStyles();
+            this.BackColor = Color.Transparent;
         }
-    }
 
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        using (var brush = new SolidBrush(Color.FromArgb(Opacity, this.BackColor)))
+        protected override void OnPaintBackground(PaintEventArgs e)
         {
-            e.Graphics.FillRectangle(brush, this.ClientRectangle);
+            base.OnPaintBackground(e);
+
+            int alpha = Opacity < 0 ? 0 : (Opacity > 255 ? 255 : Opacity);
+            Color tint = GlassColor == Color.Empty || GlassColor == Color.Transparent
+                ? Color.FromArgb(248, 250, 252)
+                : GlassColor;
+
+            using (var brush = new SolidBrush(Color.FromArgb(alpha, tint.R, tint.G, tint.B)))
+            {
+                e.Graphics.FillRectangle(brush, this.ClientRectangle);
+            }
         }
-        base.OnPaint(e);
     }
 }
