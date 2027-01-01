@@ -449,6 +449,14 @@ namespace AlRowad_ERP.Forms
                 gridRow.Cells["Col_Unit_ID"].Value = !string.IsNullOrWhiteSpace(unitName) ? unitName : (unitId > 0 ? unitId.ToString() : string.Empty);
         }
 
+        protected override async Task<bool> LoadRecordByIdAsync(object recordId)
+        {
+            if (recordId == null || !int.TryParse(recordId.ToString(), out int id) || id <= 0)
+                return false;
+            await LoadInvoiceDataAsync(id);
+            return true;
+        }
+
         private async Task LoadInvoiceDataAsync(int invoiceId)
         {
             if (invoiceId <= 0) return;
