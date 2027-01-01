@@ -855,6 +855,7 @@ namespace AlRowad_ERP.UI.Base
 
         protected virtual string NavigationOrderColumn => null;
         protected virtual string NavigationWhereClause => null;
+        protected virtual string CurrentNavigationRecordId => null;
 
         public virtual void OnMoveFirst() => _ = NavigateRecordAsync(RecordNavigationTarget.First);
         public virtual void OnMovePrevious() => _ = NavigateRecordAsync(RecordNavigationTarget.Previous);
@@ -880,6 +881,9 @@ namespace AlRowad_ERP.UI.Base
 
         private string ReadCurrentPrimaryKeyText()
         {
+            if (CurrentNavigationRecordId != null)
+                return CurrentNavigationRecordId.Trim();
+
             if (string.IsNullOrWhiteSpace(PrimaryIdFieldName)) return string.Empty;
             var found = this.Controls.Find(PrimaryIdFieldName, true);
             return found.Length > 0 ? (found[0].Text ?? string.Empty).Trim() : string.Empty;

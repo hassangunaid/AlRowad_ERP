@@ -449,6 +449,10 @@ namespace AlRowad_ERP.Forms
                 gridRow.Cells["Col_Unit_ID"].Value = !string.IsNullOrWhiteSpace(unitName) ? unitName : (unitId > 0 ? unitId.ToString() : string.Empty);
         }
 
+        protected override string NavigationOrderColumn => "Invoice_ID";
+        protected override string NavigationWhereClause => "ISNULL(Is_Deleted, 0) = 0";
+        protected override string CurrentNavigationRecordId => _loadedInvoiceId > 0 ? _loadedInvoiceId.ToString() : string.Empty;
+
         protected override async Task<bool> LoadRecordByIdAsync(object recordId)
         {
             if (recordId == null || !int.TryParse(recordId.ToString(), out int id) || id <= 0)

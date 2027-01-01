@@ -331,6 +331,10 @@ namespace AlRowad_ERP.Forms
             ChangeFormMode(FormMode.View);
         }
 
+        protected override string NavigationOrderColumn => "Shipment_ID";
+        protected override string NavigationWhereClause => "ISNULL(Is_Deleted, 0) = 0";
+        protected override string CurrentNavigationRecordId => _loadedShipmentId > 0 ? _loadedShipmentId.ToString() : string.Empty;
+
         protected override async Task<bool> LoadRecordByIdAsync(object recordId)
         {
             if (recordId == null || !int.TryParse(recordId.ToString(), out int id) || id <= 0)
