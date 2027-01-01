@@ -13,6 +13,12 @@ namespace AlRowad_ERP.UI.Controls
         public FontAwesome.Sharp.IconButton btn_Cancel;
         public FontAwesome.Sharp.IconButton btn_Print;
         public FontAwesome.Sharp.IconButton btn_Close;
+        public FontAwesome.Sharp.IconButton btn_First;
+        public FontAwesome.Sharp.IconButton btn_Prev;
+        public FontAwesome.Sharp.IconButton btn_Next;
+        public FontAwesome.Sharp.IconButton btn_Last;
+        public FontAwesome.Sharp.IconButton btn_Lock;
+        public FontAwesome.Sharp.IconButton tree_form;
         private System.Windows.Forms.ToolTip toolTip1;
 
         protected override void Dispose(bool disposing)
@@ -36,164 +42,80 @@ namespace AlRowad_ERP.UI.Controls
             this.btn_Cancel = new FontAwesome.Sharp.IconButton();
             this.btn_Print = new FontAwesome.Sharp.IconButton();
             this.btn_Close = new FontAwesome.Sharp.IconButton();
-            this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
+            this.btn_First = new FontAwesome.Sharp.IconButton();
+            this.btn_Prev = new FontAwesome.Sharp.IconButton();
+            this.btn_Next = new FontAwesome.Sharp.IconButton();
+            this.btn_Last = new FontAwesome.Sharp.IconButton();
+            this.btn_Lock = new FontAwesome.Sharp.IconButton();
             this.tree_form = new FontAwesome.Sharp.IconButton();
+            this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
             this.SuspendLayout();
-            // 
-            // btn_Save
-            // 
-            this.btn_Save.AccessibleName = "حفظ";
-            this.btn_Save.IconChar = FontAwesome.Sharp.IconChar.FloppyDisk;
-            this.btn_Save.IconColor = System.Drawing.Color.Blue;
-            this.btn_Save.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            this.btn_Save.Location = new System.Drawing.Point(346, 3);
-            this.btn_Save.Name = "btn_Save";
-            this.btn_Save.Size = new System.Drawing.Size(53, 48);
-            this.btn_Save.TabIndex = 1;
-            this.toolTip1.SetToolTip(this.btn_Save, "حفظ(F10)");
-            this.btn_Save.UseVisualStyleBackColor = true;
-            // 
-            // btn_New
-            // 
-            this.btn_New.AccessibleName = "اضافة";
-            this.btn_New.IconChar = FontAwesome.Sharp.IconChar.FileMedical;
-            this.btn_New.IconColor = System.Drawing.Color.Blue;
-            this.btn_New.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            this.btn_New.Location = new System.Drawing.Point(837, 3);
-            this.btn_New.Name = "btn_New";
-            this.btn_New.Size = new System.Drawing.Size(53, 48);
-            this.btn_New.TabIndex = 2;
-            this.toolTip1.SetToolTip(this.btn_New, "اضافة(F6)");
-            this.btn_New.UseVisualStyleBackColor = true;
+
+            ConfigureOnyxToolButton(this.btn_AddFrom, "btn_AddFrom", "إضافة من", "إضافة / إنزال من مستند آخر", 918, 3);
+            ConfigureOnyxToolButton(this.btn_New, "btn_New", "جديد", "إضافة سجل جديد (F6)", 870, 2);
             this.btn_New.Click += new System.EventHandler(this.btn_New_Click);
-            // 
-            // btn_AddFrom
-            // 
-            this.btn_AddFrom.AccessibleDescription = "اضافة من ";
-            this.btn_AddFrom.AccessibleName = "اضافة من";
-            this.btn_AddFrom.IconChar = FontAwesome.Sharp.IconChar.Clone;
-            this.btn_AddFrom.IconColor = System.Drawing.Color.Blue;
-            this.btn_AddFrom.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            this.btn_AddFrom.Location = new System.Drawing.Point(896, 3);
-            this.btn_AddFrom.Name = "btn_AddFrom";
-            this.btn_AddFrom.Size = new System.Drawing.Size(53, 48);
-            this.btn_AddFrom.TabIndex = 3;
-            this.toolTip1.SetToolTip(this.btn_AddFrom, "اضافة من");
-            this.btn_AddFrom.UseVisualStyleBackColor = true;
-            // 
-            // btn_Edit
-            // 
-            this.btn_Edit.AccessibleName = "تعديل";
-            this.btn_Edit.IconChar = FontAwesome.Sharp.IconChar.FilePen;
-            this.btn_Edit.IconColor = System.Drawing.Color.Blue;
-            this.btn_Edit.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            this.btn_Edit.Location = new System.Drawing.Point(778, 3);
-            this.btn_Edit.Name = "btn_Edit";
-            this.btn_Edit.Size = new System.Drawing.Size(53, 48);
-            this.btn_Edit.TabIndex = 4;
-            this.toolTip1.SetToolTip(this.btn_Edit, "تعديل(F5)");
-            this.btn_Edit.UseVisualStyleBackColor = true;
-            // 
-            // btn_Delete
-            // 
-            this.btn_Delete.AccessibleName = "حذف";
-            this.btn_Delete.IconChar = FontAwesome.Sharp.IconChar.FileCircleXmark;
-            this.btn_Delete.IconColor = System.Drawing.Color.Blue;
-            this.btn_Delete.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            this.btn_Delete.Location = new System.Drawing.Point(287, 3);
-            this.btn_Delete.Name = "btn_Delete";
-            this.btn_Delete.Size = new System.Drawing.Size(53, 48);
-            this.btn_Delete.TabIndex = 5;
-            this.toolTip1.SetToolTip(this.btn_Delete, "حذف(Ctrl+D)");
-            this.btn_Delete.UseVisualStyleBackColor = true;
-            // 
-            // btn_Search
-            // 
-            this.btn_Search.AccessibleName = "بحث";
-            this.btn_Search.IconChar = FontAwesome.Sharp.IconChar.FileWaveform;
-            this.btn_Search.IconColor = System.Drawing.Color.Blue;
-            this.btn_Search.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            this.btn_Search.Location = new System.Drawing.Point(719, 3);
-            this.btn_Search.Name = "btn_Search";
-            this.btn_Search.Size = new System.Drawing.Size(53, 48);
-            this.btn_Search.TabIndex = 6;
-            this.toolTip1.SetToolTip(this.btn_Search, "بحث(F9)");
-            this.btn_Search.UseVisualStyleBackColor = true;
-            // 
-            // btn_Cancel
-            // 
-            this.btn_Cancel.AccessibleName = "تراجع";
-            this.btn_Cancel.IconChar = FontAwesome.Sharp.IconChar.FileUpload;
-            this.btn_Cancel.IconColor = System.Drawing.Color.Blue;
-            this.btn_Cancel.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            this.btn_Cancel.Location = new System.Drawing.Point(660, 3);
-            this.btn_Cancel.Name = "btn_Cancel";
-            this.btn_Cancel.Size = new System.Drawing.Size(53, 48);
-            this.btn_Cancel.TabIndex = 7;
-            this.toolTip1.SetToolTip(this.btn_Cancel, "تراجع(F4)");
-            this.btn_Cancel.UseVisualStyleBackColor = true;
-            // 
-            // btn_Print
-            // 
-            this.btn_Print.AccessibleName = "طباعة";
-            this.btn_Print.IconChar = FontAwesome.Sharp.IconChar.Audible;
-            this.btn_Print.IconColor = System.Drawing.Color.Blue;
-            this.btn_Print.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            this.btn_Print.Location = new System.Drawing.Point(471, 1);
-            this.btn_Print.Name = "btn_Print";
-            this.btn_Print.Size = new System.Drawing.Size(53, 48);
-            this.btn_Print.TabIndex = 8;
-            this.toolTip1.SetToolTip(this.btn_Print, "طباعة");
-            this.btn_Print.UseVisualStyleBackColor = true;
-            // 
-            // btn_Close
-            // 
-            this.btn_Close.AccessibleName = "خروج";
-            this.btn_Close.IconChar = FontAwesome.Sharp.IconChar.Minus;
-            this.btn_Close.IconColor = System.Drawing.Color.Blue;
-            this.btn_Close.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            this.btn_Close.Location = new System.Drawing.Point(46, 3);
-            this.btn_Close.Name = "btn_Close";
-            this.btn_Close.Size = new System.Drawing.Size(53, 48);
-            this.btn_Close.TabIndex = 9;
-            this.toolTip1.SetToolTip(this.btn_Close, "خروج");
-            this.btn_Close.UseVisualStyleBackColor = true;
-            // 
-            // tree_form
-            // 
-            this.tree_form.AccessibleName = "الانتقال السريع بين الشاشات";
-            this.tree_form.IconChar = FontAwesome.Sharp.IconChar.Flipboard;
-            this.tree_form.IconColor = System.Drawing.Color.Blue;
-            this.tree_form.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            this.tree_form.Location = new System.Drawing.Point(174, 3);
-            this.tree_form.Name = "tree_form";
-            this.tree_form.Size = new System.Drawing.Size(53, 48);
-            this.tree_form.TabIndex = 10;
-            this.toolTip1.SetToolTip(this.tree_form, "الانتقال السريع بين الشاشات");
-            this.tree_form.UseVisualStyleBackColor = true;
+            ConfigureOnyxToolButton(this.btn_Edit, "btn_Edit", "تعديل", "تعديل السجل (F5)", 822, 4);
+            ConfigureOnyxToolButton(this.btn_Search, "btn_Search", "بحث", "بحث (F9)", 774, 6);
+            ConfigureOnyxToolButton(this.btn_Cancel, "btn_Cancel", "تراجع", "تراجع (F4)", 726, 7);
+            ConfigureOnyxToolButton(this.btn_Save, "btn_Save", "حفظ", "حفظ (F10)", 678, 1);
+            ConfigureOnyxToolButton(this.btn_Delete, "btn_Delete", "حذف", "حذف (Ctrl+D)", 630, 5);
+            ConfigureOnyxToolButton(this.btn_Print, "btn_Print", "طباعة", "طباعة المستند", 582, 8);
+
+            ConfigureOnyxToolButton(this.btn_First, "btn_First", "الأول", "السجل الأول", 488, 11);
+            ConfigureOnyxToolButton(this.btn_Prev, "btn_Prev", "السابق", "السجل السابق", 440, 12);
+            ConfigureOnyxToolButton(this.btn_Next, "btn_Next", "التالي", "السجل التالي", 392, 13);
+            ConfigureOnyxToolButton(this.btn_Last, "btn_Last", "الأخير", "السجل الأخير", 344, 14);
+
+            ConfigureOnyxToolButton(this.tree_form, "tree_form", "الانتقال السريع بين الشاشات", "الانتقال السريع بين الشاشات", 168, 10);
+            ConfigureOnyxToolButton(this.btn_Lock, "btn_Lock", "تأمين النظام", "تأمين الشاشة والنظام (قفل)", 116, 15);
+            ConfigureOnyxToolButton(this.btn_Close, "btn_Close", "خروج", "إغلاق الشاشة", 24, 9);
+
             // 
             // AlRowadToolBar
             // 
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
             this.BackColor = System.Drawing.Color.Transparent;
-            this.Controls.Add(this.tree_form);
             this.Controls.Add(this.btn_Close);
+            this.Controls.Add(this.btn_Lock);
+            this.Controls.Add(this.tree_form);
+            this.Controls.Add(this.btn_Last);
+            this.Controls.Add(this.btn_Next);
+            this.Controls.Add(this.btn_Prev);
+            this.Controls.Add(this.btn_First);
             this.Controls.Add(this.btn_Print);
+            this.Controls.Add(this.btn_Delete);
+            this.Controls.Add(this.btn_Save);
             this.Controls.Add(this.btn_Cancel);
             this.Controls.Add(this.btn_Search);
-            this.Controls.Add(this.btn_Delete);
             this.Controls.Add(this.btn_Edit);
-            this.Controls.Add(this.btn_AddFrom);
             this.Controls.Add(this.btn_New);
-            this.Controls.Add(this.btn_Save);
-            this.Cursor = System.Windows.Forms.Cursors.PanNW;
+            this.Controls.Add(this.btn_AddFrom);
+            this.Cursor = System.Windows.Forms.Cursors.Default;
             this.Name = "AlRowadToolBar";
             this.Size = new System.Drawing.Size(984, 53);
             this.Load += new System.EventHandler(this.AlRowadToolBar_Load);
             this.ResumeLayout(false);
-
         }
 
-        public FontAwesome.Sharp.IconButton tree_form;
+        private void ConfigureOnyxToolButton(FontAwesome.Sharp.IconButton btn, string name, string accessibleName, string tooltip, int x, int tabIndex)
+        {
+            btn.AccessibleName = accessibleName;
+            btn.BackColor = System.Drawing.Color.FromArgb(248, 250, 252);
+            btn.Cursor = System.Windows.Forms.Cursors.Hand;
+            btn.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(203, 213, 225);
+            btn.FlatAppearance.BorderSize = 1;
+            btn.FlatAppearance.MouseDownBackColor = System.Drawing.Color.FromArgb(203, 213, 225);
+            btn.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(226, 232, 240);
+            btn.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            btn.IconChar = FontAwesome.Sharp.IconChar.None;
+            btn.ImageAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            btn.Location = new System.Drawing.Point(x, 5);
+            btn.Name = name;
+            btn.Size = new System.Drawing.Size(42, 42);
+            btn.TabIndex = tabIndex;
+            btn.Tag = "THEME_IGNORE";
+            btn.UseVisualStyleBackColor = false;
+            this.toolTip1.SetToolTip(btn, tooltip);
+        }
     }
 }

@@ -651,6 +651,10 @@ namespace AlRowad_ERP.UI.Base
                     }
                     OnPrint();
                 };
+                if (MainToolBar.btn_First != null) MainToolBar.btn_First.Click += (s, ev) => OnMoveFirst();
+                if (MainToolBar.btn_Prev != null) MainToolBar.btn_Prev.Click += (s, ev) => OnMovePrevious();
+                if (MainToolBar.btn_Next != null) MainToolBar.btn_Next.Click += (s, ev) => OnMoveNext();
+                if (MainToolBar.btn_Last != null) MainToolBar.btn_Last.Click += (s, ev) => OnMoveLast();
             }
             if (MainToolBar != null && MainToolBar.tree_form != null)
             {
@@ -689,6 +693,7 @@ namespace AlRowad_ERP.UI.Base
                         MainToolBar.btn_Cancel.Enabled = false;
                         MainToolBar.btn_Print.Enabled = false;
                         MainToolBar.btn_AddFrom.Enabled = false;
+                        SetNavigationButtonsEnabled(true);
                         break;
 
                     case FormMode.RecordSelected:
@@ -700,6 +705,7 @@ namespace AlRowad_ERP.UI.Base
                         MainToolBar.btn_Cancel.Enabled = false;
                         MainToolBar.btn_Print.Enabled = true;
                         MainToolBar.btn_AddFrom.Enabled = true;
+                        SetNavigationButtonsEnabled(true);
                         break;
 
                     case FormMode.New:
@@ -712,6 +718,7 @@ namespace AlRowad_ERP.UI.Base
                         MainToolBar.btn_Cancel.Enabled = true;
                         MainToolBar.btn_Print.Enabled = false;
                         MainToolBar.btn_AddFrom.Enabled = false;
+                        SetNavigationButtonsEnabled(false);
                         break;
                 }
             }
@@ -830,6 +837,127 @@ namespace AlRowad_ERP.UI.Base
                 }
 
                 if (c.HasChildren) LockControls(c, finalReadOnlyStatus);
+            }
+        }
+
+        private void SetNavigationButtonsEnabled(bool enabled)
+        {
+            if (MainToolBar == null) return;
+            if (MainToolBar.btn_First != null) MainToolBar.btn_First.Enabled = enabled;
+            if (MainToolBar.btn_Prev != null) MainToolBar.btn_Prev.Enabled = enabled;
+            if (MainToolBar.btn_Next != null) MainToolBar.btn_Next.Enabled = enabled;
+            if (MainToolBar.btn_Last != null) MainToolBar.btn_Last.Enabled = enabled;
+        }
+
+        public enum RecordNavigationTarget { First, Previous, Next, Last }
+
+        protected virtual string NavigationOrderColumn => null;
+        protected virtual string NavigationWhereClause => null;
+
+        public virtual void OnMoveFirst() => _ = NavigateRecordAsync(RecordNavigationTarget.First);
+        public virtual void OnMovePrevious() => _ = NavigateRecordAsync(RecordNavigationTarget.Previous);
+        public virtual void OnMoveNext() => _ = NavigateRecordAsync(RecordNavigationTarget.Next);
+        public virtual void OnMoveLast() => _ = NavigateRecordAsync(RecordNavigationTarget.Last);
+
+        protected virtual Task<bool> LoadRecordByIdAsync(object recordId) => Task.FromResult(false);
+
+        private string ResolvePrimaryKeyColumnName()
+        {
+            if (!string.IsNullOrWhiteSpace(NavigationOrderColumn))
+                return NavigationOrderColumn.Trim();
+
+            if (!string.IsNullOrWhiteSpace(PrimaryIdFieldName))
+            {
+                var found = this.Controls.Find(PrimaryIdFieldName, true);
+                if (found.Length > 0 && found[0].Tag is string tagName && !string.IsNullOrWhiteSpace(tagName))
+                    return tagName.Trim();
+                return PrimaryIdFieldName.Trim();
+            }
+            return string.Empty;
+        }
+
+        private string ReadCurrentPrimaryKeyText()
+        {
+            if (string.IsNullOrWhiteSpace(PrimaryIdFieldName)) return string.Empty;
+            var found = this.Controls.Find(PrimaryIdFieldName, true);
+            return found.Length > 0 ? (found[0].Text ?? string.Empty).Trim() : string.Empty;
+        }
+
+        protected async Task NavigateRecordAsync(RecordNavigationTarget target)
+        {
+            if (CurrentMode == FormMode.New || CurrentMode == FormMode.Edit)
+                return;
+
+            string tableName = (MainTableName ?? string.Empty).Trim();
+            string pkCol = ResolvePrimaryKeyColumnName();
+            if (string.IsNullOrWhiteSpace(tableName) || string.IsNullOrWhiteSpace(pkCol))
+                return;
+
+            // حماية أسماء المعرفات (أحرف وأرقام و_ فقط)
+            if (!System.Text.RegularExpressions.Regex.IsMatch(tableName, @"^[A-Za-z0-9_]+$") ||
+                !System.Text.RegularExpressions.Regex.IsMatch(pkCol, @"^[A-Za-z0-9_]+$"))
+                return;
+
+            try
+            {
+                string currentVal = ReadCurrentPrimaryKeyText();
+                object targetId = null;
+
+                await Task.Run(() =>
+                {
+                    using (var conn = DatabaseHelper.GetConnection())
+                    {
+                        conn.Open();
+                        string qTable = $"dbo.[{tableName}]";
+                        string qCol = $"[{pkCol}]";
+                        string baseWhere = string.IsNullOrWhiteSpace(NavigationWhereClause)
+                            ? string.Empty
+                            : $"({NavigationWhereClause})";
+                        string sql;
+
+                        using (var cmd = conn.CreateCommand())
+                        {
+                            if (target == RecordNavigationTarget.First ||
+                                (target == RecordNavigationTarget.Next && string.IsNullOrWhiteSpace(currentVal)))
+                            {
+                                string w = string.IsNullOrEmpty(baseWhere) ? string.Empty : $"WHERE {baseWhere}";
+                                sql = $"SELECT TOP 1 {qCol} FROM {qTable} {w} ORDER BY {qCol} ASC";
+                            }
+                            else if (target == RecordNavigationTarget.Last ||
+                                     (target == RecordNavigationTarget.Previous && string.IsNullOrWhiteSpace(currentVal)))
+                            {
+                                string w = string.IsNullOrEmpty(baseWhere) ? string.Empty : $"WHERE {baseWhere}";
+                                sql = $"SELECT TOP 1 {qCol} FROM {qTable} {w} ORDER BY {qCol} DESC";
+                            }
+                            else if (target == RecordNavigationTarget.Next)
+                            {
+                                string cond = $"{qCol} > @curr";
+                                string w = string.IsNullOrEmpty(baseWhere) ? $"WHERE {cond}" : $"WHERE {baseWhere} AND {cond}";
+                                sql = $"SELECT TOP 1 {qCol} FROM {qTable} {w} ORDER BY {qCol} ASC";
+                                cmd.Parameters.AddWithValue("@curr", long.TryParse(currentVal, out long n) ? (object)n : currentVal);
+                            }
+                            else
+                            {
+                                string cond = $"{qCol} < @curr";
+                                string w = string.IsNullOrEmpty(baseWhere) ? $"WHERE {cond}" : $"WHERE {baseWhere} AND {cond}";
+                                sql = $"SELECT TOP 1 {qCol} FROM {qTable} {w} ORDER BY {qCol} DESC";
+                                cmd.Parameters.AddWithValue("@curr", long.TryParse(currentVal, out long p) ? (object)p : currentVal);
+                            }
+
+                            cmd.CommandText = sql;
+                            targetId = cmd.ExecuteScalar();
+                        }
+                    }
+                });
+
+                if (targetId == null || targetId == DBNull.Value)
+                    return;
+
+                await LoadRecordByIdAsync(targetId);
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.LogError(ex, $"{GetType().Name}.NavigateRecordAsync");
             }
         }
 
