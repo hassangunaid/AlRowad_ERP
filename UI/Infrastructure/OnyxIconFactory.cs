@@ -243,5 +243,212 @@ namespace AlRowad_ERP.UI.Infrastructure
             }
             return bmp;
         }
+
+        public static Bitmap CreateNewDocIcon(int size = 24)
+        {
+            var bmp = new Bitmap(size, size);
+            using (var g = CreateHighQualityGraphics(bmp))
+            {
+                using (var fill = new SolidBrush(Color.White))
+                    g.FillRectangle(fill, 4, 2, size - 10, size - 4);
+                using (var pen = new Pen(Color.FromArgb(30, 64, 175), 1.5f))
+                    g.DrawRectangle(pen, 4, 2, size - 10, size - 4);
+                using (var badge = new SolidBrush(Color.FromArgb(22, 163, 74)))
+                    g.FillEllipse(badge, size - 11, size - 11, 9, 9);
+                using (var plus = new Pen(Color.White, 1.8f))
+                {
+                    g.DrawLine(plus, size - 6.5f, size - 9, size - 6.5f, size - 4);
+                    g.DrawLine(plus, size - 9, size - 6.5f, size - 4, size - 6.5f);
+                }
+            }
+            return bmp;
+        }
+
+        public static Bitmap CreateAddFromIcon(int size = 24)
+        {
+            var bmp = new Bitmap(size, size);
+            using (var g = CreateHighQualityGraphics(bmp))
+            {
+                using (var backFill = new SolidBrush(Color.FromArgb(224, 242, 254)))
+                    g.FillRectangle(backFill, 7, 2, size - 10, size - 8);
+                using (var backPen = new Pen(Color.FromArgb(14, 116, 144), 1.3f))
+                    g.DrawRectangle(backPen, 7, 2, size - 10, size - 8);
+                using (var frontFill = new SolidBrush(Color.White))
+                    g.FillRectangle(frontFill, 3, 6, size - 10, size - 8);
+                using (var frontPen = new Pen(Color.FromArgb(29, 78, 216), 1.5f))
+                    g.DrawRectangle(frontPen, 3, 6, size - 10, size - 8);
+            }
+            return bmp;
+        }
+
+        public static Bitmap CreateEditDocIcon(int size = 24)
+        {
+            var bmp = new Bitmap(size, size);
+            using (var g = CreateHighQualityGraphics(bmp))
+            {
+                using (var fill = new SolidBrush(Color.White))
+                    g.FillRectangle(fill, 3, 3, size - 8, size - 6);
+                using (var pen = new Pen(Color.FromArgb(30, 64, 175), 1.4f))
+                    g.DrawRectangle(pen, 3, 3, size - 8, size - 6);
+                using (var pencil = new Pen(Color.FromArgb(217, 119, 6), 2.8f) { StartCap = LineCap.Round, EndCap = LineCap.Triangle })
+                    g.DrawLine(pencil, size - 4, 6, 9, size - 6);
+            }
+            return bmp;
+        }
+
+        public static Bitmap CreateSearchDocIcon(int size = 24)
+        {
+            var bmp = new Bitmap(size, size);
+            using (var g = CreateHighQualityGraphics(bmp))
+            {
+                using (var lensFill = new SolidBrush(Color.FromArgb(224, 242, 254)))
+                    g.FillEllipse(lensFill, 3, 3, size - 10, size - 10);
+                using (var lensPen = new Pen(Color.FromArgb(15, 118, 110), 2f))
+                    g.DrawEllipse(lensPen, 3, 3, size - 10, size - 10);
+                using (var handle = new Pen(Color.FromArgb(30, 41, 59), 2.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    g.DrawLine(handle, size - 9, size - 9, size - 3, size - 3);
+            }
+            return bmp;
+        }
+
+        public static Bitmap CreateSaveDocIcon(int size = 24)
+        {
+            var bmp = new Bitmap(size, size);
+            using (var g = CreateHighQualityGraphics(bmp))
+            {
+                using (var body = new SolidBrush(Color.FromArgb(21, 128, 61)))
+                    g.FillRectangle(body, 3, 3, size - 6, size - 6);
+                using (var border = new Pen(Color.FromArgb(20, 83, 45), 1.3f))
+                    g.DrawRectangle(border, 3, 3, size - 6, size - 6);
+                using (var top = new SolidBrush(Color.White))
+                    g.FillRectangle(top, 6, 4, size - 12, 6);
+                using (var label = new SolidBrush(Color.FromArgb(240, 253, 244)))
+                    g.FillRectangle(label, 6, size - 10, size - 12, 6);
+            }
+            return bmp;
+        }
+
+        public static Bitmap CreateCancelDocIcon(int size = 24)
+        {
+            var bmp = new Bitmap(size, size);
+            using (var g = CreateHighQualityGraphics(bmp))
+            {
+                using (var pen = new Pen(Color.FromArgb(217, 119, 6), 2.4f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                {
+                    g.DrawArc(pen, 5, 6, size - 10, size - 10, 180, 240);
+                    g.DrawLine(pen, 5, 11, 2, 7);
+                    g.DrawLine(pen, 5, 11, 9, 8);
+                }
+            }
+            return bmp;
+        }
+
+        public static Bitmap CreateDeleteDocIcon(int size = 24)
+        {
+            var bmp = new Bitmap(size, size);
+            using (var g = CreateHighQualityGraphics(bmp))
+            {
+                using (var lidPen = new Pen(Color.FromArgb(185, 28, 28), 2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                {
+                    g.DrawLine(lidPen, 4, 6, size - 4, 6);
+                    g.DrawLine(lidPen, 9, 3, size - 9, 3);
+                }
+                using (var binFill = new SolidBrush(Color.FromArgb(254, 226, 226)))
+                    g.FillRectangle(binFill, 6, 7, size - 12, size - 10);
+                using (var binPen = new Pen(Color.FromArgb(185, 28, 28), 1.5f))
+                    g.DrawRectangle(binPen, 6, 7, size - 12, size - 10);
+                using (var rib = new Pen(Color.FromArgb(220, 38, 38), 1.3f))
+                {
+                    g.DrawLine(rib, 10, 10, 10, size - 6);
+                    g.DrawLine(rib, size - 10, 10, size - 10, size - 6);
+                }
+            }
+            return bmp;
+        }
+
+        public static Bitmap CreatePrintDocIcon(int size = 24)
+        {
+            var bmp = new Bitmap(size, size);
+            using (var g = CreateHighQualityGraphics(bmp))
+            {
+                using (var paper = new SolidBrush(Color.White))
+                    g.FillRectangle(paper, 6, 3, size - 12, 6);
+                using (var body = new SolidBrush(Color.FromArgb(51, 65, 85)))
+                    g.FillRectangle(body, 3, 8, size - 6, 8);
+                using (var outPaper = new SolidBrush(Color.White))
+                    g.FillRectangle(outPaper, 6, 14, size - 12, 7);
+                using (var border = new Pen(Color.FromArgb(30, 41, 59), 1.2f))
+                {
+                    g.DrawRectangle(border, 6, 3, size - 12, 5);
+                    g.DrawRectangle(border, 6, 14, size - 12, 7);
+                }
+            }
+            return bmp;
+        }
+
+        public static Bitmap CreateNavFirstIcon(int size = 22)
+        {
+            var bmp = new Bitmap(size, size);
+            using (var g = CreateHighQualityGraphics(bmp))
+            using (var b = new SolidBrush(Color.FromArgb(26, 58, 95)))
+            {
+                g.FillRectangle(b, size - 6, 5, 2.5f, size - 10);
+                g.FillPolygon(b, new[] { new PointF(size - 8, 5), new PointF(size - 8, size - 5), new PointF(5, size * 0.5f) });
+            }
+            return bmp;
+        }
+
+        public static Bitmap CreateNavPrevIcon(int size = 22)
+        {
+            var bmp = new Bitmap(size, size);
+            using (var g = CreateHighQualityGraphics(bmp))
+            using (var b = new SolidBrush(Color.FromArgb(26, 58, 95)))
+            {
+                g.FillPolygon(b, new[] { new PointF(size - 6, 5), new PointF(size - 6, size - 5), new PointF(6, size * 0.5f) });
+            }
+            return bmp;
+        }
+
+        public static Bitmap CreateNavNextIcon(int size = 22)
+        {
+            var bmp = new Bitmap(size, size);
+            using (var g = CreateHighQualityGraphics(bmp))
+            using (var b = new SolidBrush(Color.FromArgb(26, 58, 95)))
+            {
+                g.FillPolygon(b, new[] { new PointF(6, 5), new PointF(6, size - 5), new PointF(size - 6, size * 0.5f) });
+            }
+            return bmp;
+        }
+
+        public static Bitmap CreateNavLastIcon(int size = 22)
+        {
+            var bmp = new Bitmap(size, size);
+            using (var g = CreateHighQualityGraphics(bmp))
+            using (var b = new SolidBrush(Color.FromArgb(26, 58, 95)))
+            {
+                g.FillRectangle(b, 3.5f, 5, 2.5f, size - 10);
+                g.FillPolygon(b, new[] { new PointF(8, 5), new PointF(8, size - 5), new PointF(size - 5, size * 0.5f) });
+            }
+            return bmp;
+        }
+
+        public static Bitmap CreateQuickNavIcon(int size = 24)
+        {
+            var bmp = new Bitmap(size, size);
+            using (var g = CreateHighQualityGraphics(bmp))
+            {
+                using (var b = new SolidBrush(Color.FromArgb(37, 99, 235)))
+                {
+                    g.FillRectangle(b, 3, 3, 8, 8);
+                    g.FillRectangle(b, size - 11, 3, 8, 8);
+                    g.FillRectangle(b, 3, size - 11, 8, 8);
+                }
+                using (var teal = new SolidBrush(Color.FromArgb(13, 148, 136)))
+                    g.FillRectangle(teal, size - 11, size - 11, 8, 8);
+            }
+            return bmp;
+        }
+
+        public static Bitmap CreateCloseDocIcon(int size = 24) => CreateExitIcon(size);
     }
 }
