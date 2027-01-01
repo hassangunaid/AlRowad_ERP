@@ -91,16 +91,24 @@ namespace AlRowad_ERP.UI.Settings
                     x.ModuleName.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 ||
                     x.PermissionCode.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
 
-            dgvScreens.Rows.Clear();
-            foreach (var item in filtered)
+            dgvScreens.SuspendLayout();
+            try
             {
-                int idx = dgvScreens.Rows.Add();
-                var row = dgvScreens.Rows[idx];
-                row.Cells[colIsFavorite.Index].Value = item.IsFavorite;
-                row.Cells[colModuleName.Index].Value = item.ModuleName;
-                row.Cells[colDisplayName.Index].Value = item.DisplayName;
-                row.Cells[colPermissionCode.Index].Value = item.PermissionCode;
-                row.Tag = item;
+                dgvScreens.Rows.Clear();
+                foreach (var item in filtered)
+                {
+                    int idx = dgvScreens.Rows.Add();
+                    var row = dgvScreens.Rows[idx];
+                    row.Cells[colIsFavorite.Index].Value = item.IsFavorite;
+                    row.Cells[colModuleName.Index].Value = item.ModuleName;
+                    row.Cells[colDisplayName.Index].Value = item.DisplayName;
+                    row.Cells[colPermissionCode.Index].Value = item.PermissionCode;
+                    row.Tag = item;
+                }
+            }
+            finally
+            {
+                dgvScreens.ResumeLayout();
             }
         }
 

@@ -712,14 +712,33 @@ namespace AlRowad_ERP.Forms
 
             int itemWidth = Math.Max(120, flpFavorites.ClientSize.Width - 24);
             int totalHeight = 0;
-            foreach (Control c in flpFavorites.Controls)
-            {
-                c.Width = itemWidth;
-                totalHeight += c.Height + c.Margin.Top + c.Margin.Bottom;
-            }
+            bool changed = false;
 
-            int topPad = Math.Max(12, (flpFavorites.ClientSize.Height - totalHeight) / 2);
-            flpFavorites.Padding = new Padding(10, topPad, 10, 12);
+            flpFavorites.SuspendLayout();
+            try
+            {
+                foreach (Control c in flpFavorites.Controls)
+                {
+                    if (c.Width != itemWidth)
+                    {
+                        c.Width = itemWidth;
+                        changed = true;
+                    }
+                    totalHeight += c.Height + c.Margin.Top + c.Margin.Bottom;
+                }
+
+                int topPad = Math.Max(12, (flpFavorites.ClientSize.Height - totalHeight) / 2);
+                var targetPadding = new Padding(10, topPad, 10, 12);
+                if (flpFavorites.Padding != targetPadding)
+                {
+                    flpFavorites.Padding = targetPadding;
+                    changed = true;
+                }
+            }
+            finally
+            {
+                flpFavorites.ResumeLayout(changed);
+            }
         }
 
         private async Task RefreshAlertsBadgeAsync()
