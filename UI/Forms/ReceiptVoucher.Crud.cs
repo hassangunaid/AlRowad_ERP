@@ -484,7 +484,9 @@ namespace AlRowad_ERP.Forms
             }
         }
 
+        protected override string NavigationOrderColumn => "Voucher_ID";
         protected override string NavigationWhereClause => $"Doc_Type_ID = {ReceiptDocTypeId}";
+        protected override string CurrentNavigationRecordId => currentVoucherId > 0 ? currentVoucherId.ToString() : string.Empty;
 
         protected override async Task<bool> LoadRecordByIdAsync(object recordId)
         {

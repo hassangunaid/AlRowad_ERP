@@ -56,7 +56,7 @@ namespace AlRowad_ERP.Forms
             this.cur_IDComboBox = new System.Windows.Forms.ComboBox();
             this.notesTextBox = new System.Windows.Forms.TextBox();
             this.is_PostedCheckBox = new System.Windows.Forms.CheckBox();
-            this.grid_Details = new System.Windows.Forms.DataGridView();
+            this.grid_Details = new AlRowad_ERP.UI.Controls.AlRowadDataGridView();
             this.Acc_ID = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Acc_Name = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Notes = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -405,7 +405,7 @@ namespace AlRowad_ERP.Forms
             this.grid_Details.Cursor = System.Windows.Forms.Cursors.Default;
             this.grid_Details.Dock = System.Windows.Forms.DockStyle.Fill;
             this.grid_Details.EnableHeadersVisualStyles = false;
-            this.grid_Details.GridColor = System.Drawing.SystemColors.ActiveCaptionText;
+            this.grid_Details.GridColor = System.Drawing.Color.FromArgb(226, 232, 240);
             this.grid_Details.Location = new System.Drawing.Point(0, 0);
             this.grid_Details.Name = "grid_Details";
             this.grid_Details.RowHeadersVisible = false;
@@ -672,7 +672,7 @@ namespace AlRowad_ERP.Forms
         private System.Windows.Forms.TextBox notesTextBox;
         private System.Windows.Forms.CheckBox is_PostedCheckBox;
         private UI.Controls.AlRowadToolBar AlRowadToolBar;
-        private System.Windows.Forms.DataGridView grid_Details;
+        private AlRowad_ERP.UI.Controls.AlRowadDataGridView grid_Details;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.TextBox total_grid;
         private System.Windows.Forms.DataGridViewTextBoxColumn Acc_ID;
