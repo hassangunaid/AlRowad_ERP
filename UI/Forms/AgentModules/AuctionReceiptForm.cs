@@ -587,6 +587,14 @@ namespace AlRowad_ERP.Forms
             }
         }
 
+        protected override async Task<bool> LoadRecordByIdAsync(object recordId)
+        {
+            if (recordId == null || !int.TryParse(recordId.ToString(), out int id) || id <= 0)
+                return false;
+            await LoadReceiptAsync(id);
+            return true;
+        }
+
         private async Task LoadReceiptAsync(int receiptId)
         {
             try

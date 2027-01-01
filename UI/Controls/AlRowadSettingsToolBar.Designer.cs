@@ -20,6 +20,7 @@ namespace AlRowad_ERP.Controls
             this.components = new System.ComponentModel.Container();
             this.pnlContainer = new System.Windows.Forms.Panel();
             this.btn_Close = new FontAwesome.Sharp.IconButton();
+            this.btn_Lock = new FontAwesome.Sharp.IconButton();
             this.btn_Cancel = new FontAwesome.Sharp.IconButton();
             this.btn_Save = new FontAwesome.Sharp.IconButton();
             this.btn_Edit = new FontAwesome.Sharp.IconButton();
@@ -31,6 +32,7 @@ namespace AlRowad_ERP.Controls
             // 
             this.pnlContainer.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(240)))), ((int)(((byte)(244)))), ((int)(((byte)(248)))));
             this.pnlContainer.Controls.Add(this.btn_Close);
+            this.pnlContainer.Controls.Add(this.btn_Lock);
             this.pnlContainer.Controls.Add(this.btn_Cancel);
             this.pnlContainer.Controls.Add(this.btn_Save);
             this.pnlContainer.Controls.Add(this.btn_Edit);
@@ -42,58 +44,13 @@ namespace AlRowad_ERP.Controls
             this.pnlContainer.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             this.pnlContainer.Size = new System.Drawing.Size(563, 66);
             this.pnlContainer.TabIndex = 0;
-            // 
-            // btn_Close
-            // 
-            this.btn_Close.AccessibleName = "خروج";
-            this.btn_Close.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
-            this.btn_Close.IconChar = FontAwesome.Sharp.IconChar.Minus;
-            this.btn_Close.IconColor = System.Drawing.Color.Blue;
-            this.btn_Close.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            this.btn_Close.Location = new System.Drawing.Point(16, 9);
-            this.btn_Close.Name = "btn_Close";
-            this.btn_Close.Size = new System.Drawing.Size(53, 48);
-            this.btn_Close.TabIndex = 10;
-            this.btn_Close.UseVisualStyleBackColor = false;
-            // 
-            // btn_Cancel
-            // 
-            this.btn_Cancel.AccessibleName = "تراجع";
-            this.btn_Cancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btn_Cancel.IconChar = FontAwesome.Sharp.IconChar.FileUpload;
-            this.btn_Cancel.IconColor = System.Drawing.Color.Blue;
-            this.btn_Cancel.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            this.btn_Cancel.Location = new System.Drawing.Point(348, 9);
-            this.btn_Cancel.Name = "btn_Cancel";
-            this.btn_Cancel.Size = new System.Drawing.Size(53, 48);
-            this.btn_Cancel.TabIndex = 8;
-            this.btn_Cancel.UseVisualStyleBackColor = false;
-            // 
-            // btn_Save
-            // 
-            this.btn_Save.AccessibleName = "حفظ";
-            this.btn_Save.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btn_Save.IconChar = FontAwesome.Sharp.IconChar.FloppyDisk;
-            this.btn_Save.IconColor = System.Drawing.Color.Blue;
-            this.btn_Save.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            this.btn_Save.Location = new System.Drawing.Point(418, 9);
-            this.btn_Save.Name = "btn_Save";
-            this.btn_Save.Size = new System.Drawing.Size(53, 48);
-            this.btn_Save.TabIndex = 6;
-            this.btn_Save.UseVisualStyleBackColor = false;
-            // 
-            // btn_Edit
-            // 
-            this.btn_Edit.AccessibleName = "تعديل";
-            this.btn_Edit.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btn_Edit.IconChar = FontAwesome.Sharp.IconChar.FilePen;
-            this.btn_Edit.IconColor = System.Drawing.Color.Blue;
-            this.btn_Edit.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            this.btn_Edit.Location = new System.Drawing.Point(488, 9);
-            this.btn_Edit.Name = "btn_Edit";
-            this.btn_Edit.Size = new System.Drawing.Size(53, 48);
-            this.btn_Edit.TabIndex = 5;
-            this.btn_Edit.UseVisualStyleBackColor = false;
+
+            ConfigureOnyxSettingsButton(this.btn_Edit, "btn_Edit", "تعديل", "تعديل الإعدادات (F5)", 498, 5, System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right);
+            ConfigureOnyxSettingsButton(this.btn_Save, "btn_Save", "حفظ", "حفظ الإعدادات (F10)", 444, 6, System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right);
+            ConfigureOnyxSettingsButton(this.btn_Cancel, "btn_Cancel", "تراجع", "تراجع عن التعديلات (F4)", 390, 8, System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right);
+            ConfigureOnyxSettingsButton(this.btn_Lock, "btn_Lock", "تأمين النظام", "تأمين الشاشة والنظام (قفل)", 70, 9, System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left);
+            ConfigureOnyxSettingsButton(this.btn_Close, "btn_Close", "خروج", "إغلاق الشاشة", 16, 10, System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left);
+
             // 
             // AlRowadSettingsToolBar
             // 
@@ -105,7 +62,35 @@ namespace AlRowad_ERP.Controls
             this.Size = new System.Drawing.Size(563, 66);
             this.pnlContainer.ResumeLayout(false);
             this.ResumeLayout(false);
+        }
 
+        private void ConfigureOnyxSettingsButton(
+            FontAwesome.Sharp.IconButton btn,
+            string name,
+            string accessibleName,
+            string tooltip,
+            int x,
+            int tabIndex,
+            System.Windows.Forms.AnchorStyles anchor)
+        {
+            btn.AccessibleName = accessibleName;
+            btn.Anchor = anchor;
+            btn.BackColor = System.Drawing.Color.FromArgb(248, 250, 252);
+            btn.Cursor = System.Windows.Forms.Cursors.Hand;
+            btn.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(203, 213, 225);
+            btn.FlatAppearance.BorderSize = 1;
+            btn.FlatAppearance.MouseDownBackColor = System.Drawing.Color.FromArgb(203, 213, 225);
+            btn.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(226, 232, 240);
+            btn.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            btn.IconChar = FontAwesome.Sharp.IconChar.None;
+            btn.ImageAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            btn.Location = new System.Drawing.Point(x, 11);
+            btn.Name = name;
+            btn.Size = new System.Drawing.Size(44, 44);
+            btn.TabIndex = tabIndex;
+            btn.Tag = "THEME_IGNORE";
+            btn.UseVisualStyleBackColor = false;
+            this.toolTip1.SetToolTip(btn, tooltip);
         }
 
         #endregion
@@ -114,6 +99,7 @@ namespace AlRowad_ERP.Controls
         public FontAwesome.Sharp.IconButton btn_Edit;
         public FontAwesome.Sharp.IconButton btn_Save;
         public FontAwesome.Sharp.IconButton btn_Cancel;
+        public FontAwesome.Sharp.IconButton btn_Lock;
         public FontAwesome.Sharp.IconButton btn_Close;
         private System.Windows.Forms.ToolTip toolTip1;
     }

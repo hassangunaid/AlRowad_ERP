@@ -426,7 +426,7 @@ namespace AlRowad_ERP.Forms
             this.pnlUserHeader.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlUserHeader.Location = new System.Drawing.Point(0, 44);
             this.pnlUserHeader.Name = "pnlUserHeader";
-            this.pnlUserHeader.Size = new System.Drawing.Size(368, 72);
+            this.pnlUserHeader.Size = new System.Drawing.Size(368, 86);
             this.pnlUserHeader.TabIndex = 1;
             // 
             // Uesr_Name
@@ -446,7 +446,7 @@ namespace AlRowad_ERP.Forms
             this.data_day.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.data_day.Location = new System.Drawing.Point(8, 36);
             this.data_day.Name = "data_day";
-            this.data_day.Size = new System.Drawing.Size(352, 32);
+            this.data_day.Size = new System.Drawing.Size(352, 44);
             this.data_day.TabIndex = 1;
             this.data_day.Text = "التاريخ والوقت";
             this.data_day.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -526,9 +526,10 @@ namespace AlRowad_ERP.Forms
             this.pnlFavoritesDock.GlassColor = System.Drawing.Color.FromArgb(248, 250, 252);
             this.pnlFavoritesDock.Location = new System.Drawing.Point(0, 0);
             this.pnlFavoritesDock.Name = "pnlFavoritesDock";
-            this.pnlFavoritesDock.Opacity = 205;
+            this.pnlFavoritesDock.Opacity = 135;
             this.pnlFavoritesDock.Size = new System.Drawing.Size(235, 1024);
             this.pnlFavoritesDock.TabIndex = 4;
+            this.pnlFavoritesDock.Tag = "THEME_IGNORE";
             // 
             // pnlFavHeader
             // 
@@ -540,6 +541,7 @@ namespace AlRowad_ERP.Forms
             this.pnlFavHeader.Name = "pnlFavHeader";
             this.pnlFavHeader.Size = new System.Drawing.Size(233, 44);
             this.pnlFavHeader.TabIndex = 0;
+            this.pnlFavHeader.Tag = "THEME_IGNORE";
             // 
             // btnManageFavorites
             // 
@@ -574,6 +576,7 @@ namespace AlRowad_ERP.Forms
             this.flpFavorites.Padding = new System.Windows.Forms.Padding(8);
             this.flpFavorites.Size = new System.Drawing.Size(233, 978);
             this.flpFavorites.TabIndex = 1;
+            this.flpFavorites.Tag = "THEME_IGNORE";
             this.flpFavorites.WrapContents = false;
             // 
             // panel1
