@@ -294,7 +294,6 @@
     </Compile>
     <Compile Include="UI\Infrastructure\OnyxIconFactory.cs" />
     <Compile Include="UI\Infrastructure\SystemIconProvider.cs" />
-    <Compile Include="UI\Infrastructure\SystemLockService.cs" />
     <Compile Include="UI\Reports\Frm_MarketerOperationsReport.cs">
       <SubType>Form</SubType>
     </Compile>

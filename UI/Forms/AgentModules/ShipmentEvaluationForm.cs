@@ -331,14 +331,6 @@ namespace AlRowad_ERP.Forms
             ChangeFormMode(FormMode.View);
         }
 
-        protected override async Task<bool> LoadRecordByIdAsync(object recordId)
-        {
-            if (recordId == null || !int.TryParse(recordId.ToString(), out int id) || id <= 0)
-                return false;
-            await LoadShipmentDataAsync(id);
-            return true;
-        }
-
         private async Task LoadShipmentDataAsync(int shipmentId)
         {
             if (shipmentId <= 0) return;

@@ -20,13 +20,11 @@ namespace AlRowad_ERP.UI.Controls
 
         public AlRowadDataGridView()
         {
-            this.DoubleBuffered = true;
             this.EnableHeadersVisualStyles = false;
             this.RowHeadersVisible = false;
-            this.BackgroundColor = Color.White;
-            this.BorderStyle = BorderStyle.FixedSingle;
-            this.CellBorderStyle = DataGridViewCellBorderStyle.Single;
-            this.GridColor = Color.FromArgb(226, 232, 240);
+            this.BackgroundColor = SystemColors.Control;
+            this.BorderStyle = BorderStyle.Fixed3D;
+            this.CellBorderStyle = DataGridViewCellBorderStyle.Sunken;
             this.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
             this.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
             this.ColumnHeadersDefaultCellStyle.Font = new Font("Microsoft Sans Serif", 10F);
@@ -320,105 +318,5 @@ namespace AlRowad_ERP.UI.Controls
                 }
             }
         }
-
-        protected override void OnScroll(ScrollEventArgs e)
-        {
-            base.OnScroll(e);
-            this.Invalidate();
-        }
-
-        protected override void OnColumnWidthChanged(DataGridViewColumnEventArgs e)
-        {
-            base.OnColumnWidthChanged(e);
-            this.Invalidate();
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            base.OnPaint(e);
-
-            if (this.Columns.Count == 0)
-                return;
-
-            int rowHeight = Math.Max(22, this.RowTemplate.Height);
-            int startY = this.ColumnHeadersVisible ? this.ColumnHeadersHeight : 0;
-
-            if (this.Rows.Count > 0)
-            {
-                int lastRowIndex = this.Rows.Count - 1;
-                Rectangle lastRect = this.GetRowDisplayRectangle(lastRowIndex, true);
-                if (!lastRect.IsEmpty && lastRect.Bottom > startY)
-                {
-                    startY = lastRect.Bottom;
-                }
-                else
-                {
-                    int displayed = this.DisplayedRowCount(true);
-                    if (displayed > 0)
-                    {
-                        int lastVisible = Math.Min(lastRowIndex, this.FirstDisplayedScrollingRowIndex + displayed - 1);
-                        Rectangle visRect = this.GetRowDisplayRectangle(lastVisible, true);
-                        if (!visRect.IsEmpty) startY = visRect.Bottom;
-                    }
-                }
-            }
-
-            int bottomLimit = this.ClientSize.Height - (this.HorizontalScrollBar.Visible ? this.HorizontalScrollBar.Height : 0);
-            if (startY >= bottomLimit)
-                return;
-
-            int leftEdge = this.RowHeadersVisible ? this.RowHeadersWidth : 0;
-            int rightLimit = this.ClientSize.Width - (this.VerticalScrollBar.Visible ? this.VerticalScrollBar.Width : 0);
-            if (rightLimit <= leftEdge)
-                return;
-
-            var oldClip = e.Graphics.Clip;
-            e.Graphics.SetClip(new Rectangle(leftEdge, startY, rightLimit - leftEdge, bottomLimit - startY));
-
-            try
-            {
-                using (var altBrush = new SolidBrush(Color.FromArgb(248, 250, 252)))
-                using (var linePen = new Pen(Color.FromArgb(226, 232, 240), 1f))
-                {
-                    int rowIdx = this.Rows.Count;
-                    for (int y = startY; y < bottomLimit; y += rowHeight)
-                    {
-                        int h = Math.Min(rowHeight, bottomLimit - y);
-                        if (rowIdx % 2 == 1)
-                            e.Graphics.FillRectangle(altBrush, leftEdge, y, rightLimit - leftEdge, h);
-
-                        int lineY = y + rowHeight - 1;
-                        if (lineY < bottomLimit)
-                            e.Graphics.DrawLine(linePen, leftEdge, lineY, rightLimit, lineY);
-
-                        rowIdx++;
-                    }
-
-                    // رسم الفواصل العمودية مطابقةً تماماً لعرض الأعمدة الظاهرة
-                    foreach (DataGridViewColumn col in this.Columns)
-                    {
-                        if (!col.Visible) continue;
-                        Rectangle colRect = this.GetColumnDisplayRectangle(col.Index, true);
-                        if (colRect.IsEmpty || colRect.Width <= 0) continue;
-
-                        if (this.RightToLeft == RightToLeft.Yes)
-                        {
-                            if (colRect.Left >= leftEdge && colRect.Left <= rightLimit)
-                                e.Graphics.DrawLine(linePen, colRect.Left, startY, colRect.Left, bottomLimit);
-                        }
-                        else
-                        {
-                            int rx = colRect.Right - 1;
-                            if (rx >= leftEdge && rx <= rightLimit)
-                                e.Graphics.DrawLine(linePen, rx, startY, rx, bottomLimit);
-                        }
-                    }
-                }
-            }
-            finally
-            {
-                e.Graphics.Clip = oldClip;
-            }
-        }
     }
-}
+}   

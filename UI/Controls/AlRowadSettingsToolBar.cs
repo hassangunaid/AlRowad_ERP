@@ -1,7 +1,6 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.Windows.Forms;
 using AlRowad_ERP.UI.Base;
-using AlRowad_ERP.UI.Infrastructure;
 
 namespace AlRowad_ERP.Controls
 {
@@ -11,22 +10,21 @@ namespace AlRowad_ERP.Controls
         {
             InitializeComponent();
             ApplyCustomStyling();
-            btn_Lock.Click += (s, e) => SystemLockService.LockWorkspace(this.FindForm());
         }
 
         private void ApplyCustomStyling()
         {
-            btn_Edit.Image = OnyxIconFactory.CreateEditDocIcon(24);
-            btn_Save.Image = OnyxIconFactory.CreateSaveDocIcon(24);
-            btn_Cancel.Image = OnyxIconFactory.CreateCancelDocIcon(24);
-            btn_Lock.Image = OnyxIconFactory.CreateLockIcon(24);
-            btn_Close.Image = OnyxIconFactory.CreateCloseDocIcon(24);
+            btn_Edit.BackColor = Color.FromArgb(41, 128, 185);
+            btn_Edit.ForeColor = Color.White;
 
-            foreach (var btn in new[] { btn_Edit, btn_Save, btn_Cancel, btn_Lock, btn_Close })
-            {
-                btn.BackColor = Color.FromArgb(248, 250, 252);
-                btn.ForeColor = Color.FromArgb(30, 41, 59);
-            }
+            btn_Save.BackColor = Color.FromArgb(39, 174, 96);
+            btn_Save.ForeColor = Color.White;
+
+            btn_Cancel.BackColor = Color.FromArgb(149, 165, 166);
+            btn_Cancel.ForeColor = Color.White;
+
+            btn_Close.BackColor = Color.FromArgb(192, 57, 43);
+            btn_Close.ForeColor = Color.White;
         }
 
         /// <summary>
@@ -41,7 +39,6 @@ namespace AlRowad_ERP.Controls
                     btn_Edit.Enabled = true;
                     btn_Save.Enabled = false;
                     btn_Cancel.Enabled = false;
-                    btn_Lock.Enabled = true;
                     btn_Close.Enabled = true;
                     break;
 
@@ -50,7 +47,6 @@ namespace AlRowad_ERP.Controls
                     btn_Edit.Enabled = false;
                     btn_Save.Enabled = true;
                     btn_Cancel.Enabled = true;
-                    btn_Lock.Enabled = true;
                     btn_Close.Enabled = false; // منع الخروج أثناء التعديل لمنع فقدان البيانات
                     break;
             }
