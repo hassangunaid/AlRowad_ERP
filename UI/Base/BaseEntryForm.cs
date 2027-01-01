@@ -1,16 +1,18 @@
 using AlRowad_ERP.Controls;
+using AlRowad_ERP.Core;
+using AlRowad_ERP.Core.Constants;
+using AlRowad_ERP.Core.Entities;
+using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.HelpForms;
+using AlRowad_ERP.UI.Base;
+using AlRowad_ERP.UI.Controls;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Data.SqlClient;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using AlRowad_ERP.Core.Entities;
-using AlRowad_ERP.UI.Base;
-using AlRowad_ERP.Core.Constants;
-using AlRowad_ERP.Core;
-using AlRowad_ERP.UI.Controls;
 
 namespace AlRowad_ERP.UI.Base
 {
@@ -903,52 +905,48 @@ namespace AlRowad_ERP.UI.Base
                 string currentVal = ReadCurrentPrimaryKeyText();
                 object targetId = null;
 
-                await Task.Run(() =>
+                using (SqlConnection conn = await DatabaseHelper.GetConnectionAsync())
                 {
-                    using (var conn = DatabaseHelper.GetConnection())
+                    string qTable = $"dbo.[{tableName}]";
+                    string qCol = $"[{pkCol}]";
+                    string baseWhere = string.IsNullOrWhiteSpace(NavigationWhereClause)
+                        ? string.Empty
+                        : $"({NavigationWhereClause})";
+                    string sql;
+
+                    using (var cmd = conn.CreateCommand())
                     {
-                        conn.Open();
-                        string qTable = $"dbo.[{tableName}]";
-                        string qCol = $"[{pkCol}]";
-                        string baseWhere = string.IsNullOrWhiteSpace(NavigationWhereClause)
-                            ? string.Empty
-                            : $"({NavigationWhereClause})";
-                        string sql;
-
-                        using (var cmd = conn.CreateCommand())
+                        if (target == RecordNavigationTarget.First ||
+                            (target == RecordNavigationTarget.Next && string.IsNullOrWhiteSpace(currentVal)))
                         {
-                            if (target == RecordNavigationTarget.First ||
-                                (target == RecordNavigationTarget.Next && string.IsNullOrWhiteSpace(currentVal)))
-                            {
-                                string w = string.IsNullOrEmpty(baseWhere) ? string.Empty : $"WHERE {baseWhere}";
-                                sql = $"SELECT TOP 1 {qCol} FROM {qTable} {w} ORDER BY {qCol} ASC";
-                            }
-                            else if (target == RecordNavigationTarget.Last ||
-                                     (target == RecordNavigationTarget.Previous && string.IsNullOrWhiteSpace(currentVal)))
-                            {
-                                string w = string.IsNullOrEmpty(baseWhere) ? string.Empty : $"WHERE {baseWhere}";
-                                sql = $"SELECT TOP 1 {qCol} FROM {qTable} {w} ORDER BY {qCol} DESC";
-                            }
-                            else if (target == RecordNavigationTarget.Next)
-                            {
-                                string cond = $"{qCol} > @curr";
-                                string w = string.IsNullOrEmpty(baseWhere) ? $"WHERE {cond}" : $"WHERE {baseWhere} AND {cond}";
-                                sql = $"SELECT TOP 1 {qCol} FROM {qTable} {w} ORDER BY {qCol} ASC";
-                                cmd.Parameters.AddWithValue("@curr", long.TryParse(currentVal, out long n) ? (object)n : currentVal);
-                            }
-                            else
-                            {
-                                string cond = $"{qCol} < @curr";
-                                string w = string.IsNullOrEmpty(baseWhere) ? $"WHERE {cond}" : $"WHERE {baseWhere} AND {cond}";
-                                sql = $"SELECT TOP 1 {qCol} FROM {qTable} {w} ORDER BY {qCol} DESC";
-                                cmd.Parameters.AddWithValue("@curr", long.TryParse(currentVal, out long p) ? (object)p : currentVal);
-                            }
-
-                            cmd.CommandText = sql;
-                            targetId = cmd.ExecuteScalar();
+                            string w = string.IsNullOrEmpty(baseWhere) ? string.Empty : $"WHERE {baseWhere}";
+                            sql = $"SELECT TOP 1 {qCol} FROM {qTable} {w} ORDER BY {qCol} ASC";
                         }
+                        else if (target == RecordNavigationTarget.Last ||
+                                 (target == RecordNavigationTarget.Previous && string.IsNullOrWhiteSpace(currentVal)))
+                        {
+                            string w = string.IsNullOrEmpty(baseWhere) ? string.Empty : $"WHERE {baseWhere}";
+                            sql = $"SELECT TOP 1 {qCol} FROM {qTable} {w} ORDER BY {qCol} DESC";
+                        }
+                        else if (target == RecordNavigationTarget.Next)
+                        {
+                            string cond = $"{qCol} > @curr";
+                            string w = string.IsNullOrEmpty(baseWhere) ? $"WHERE {cond}" : $"WHERE {baseWhere} AND {cond}";
+                            sql = $"SELECT TOP 1 {qCol} FROM {qTable} {w} ORDER BY {qCol} ASC";
+                            cmd.Parameters.AddWithValue("@curr", long.TryParse(currentVal, out long n) ? (object)n : currentVal);
+                        }
+                        else
+                        {
+                            string cond = $"{qCol} < @curr";
+                            string w = string.IsNullOrEmpty(baseWhere) ? $"WHERE {cond}" : $"WHERE {baseWhere} AND {cond}";
+                            sql = $"SELECT TOP 1 {qCol} FROM {qTable} {w} ORDER BY {qCol} DESC";
+                            cmd.Parameters.AddWithValue("@curr", long.TryParse(currentVal, out long p) ? (object)p : currentVal);
+                        }
+
+                        cmd.CommandText = sql;
+                        targetId = await cmd.ExecuteScalarAsync();
                     }
-                });
+                }
 
                 if (targetId == null || targetId == DBNull.Value)
                     return;
