@@ -85,7 +85,7 @@ namespace AlRowad_ERP.UI.Engines
 
             string fontFamily = GetTokenValue(ThemeTokens.BaseFontFamily)
                 ?? GetTokenValue(ThemeTokens.FontFamily)
-                ?? "Cairo";
+                ?? "Segoe UI";
             float fontSize = GetFontSize();
             Font font = CreateAvailableFont(fontFamily, fontSize);
 
@@ -180,6 +180,12 @@ namespace AlRowad_ERP.UI.Engines
 
                 if (ctrl is Button btn)
                 {
+                    if (!btn.AutoSize)
+                    {
+                        btn.Padding = new Padding(4, 1, 4, 1);
+                        btn.UseCompatibleTextRendering = false;
+                    }
+
                     bool hasCustomSemanticColor = !btn.UseVisualStyleBackColor
                         && btn.BackColor != Color.Empty
                         && btn.BackColor != Color.Transparent
@@ -197,7 +203,10 @@ namespace AlRowad_ERP.UI.Engines
                 }
                 else if (ctrl is TextBoxBase txt)
                 {
-                    txt.BackColor = txt.ReadOnly ? palette.InputReadOnlyBack : palette.Surface;
+                    bool isOnyxAuditBox = string.Equals(Convert.ToString(txt.Parent?.Tag), "ONYX_AUDIT_FOOTER", StringComparison.Ordinal);
+                    txt.BackColor = isOnyxAuditBox
+                        ? Color.FromArgb(248, 250, 252)
+                        : (txt.ReadOnly ? palette.InputReadOnlyBack : palette.Surface);
                     txt.ForeColor = palette.TextPrimary;
                 }
                 else if (ctrl is ComboBox || ctrl is NumericUpDown ||
@@ -243,8 +252,19 @@ namespace AlRowad_ERP.UI.Engines
                 else if (ctrl is Panel || ctrl is TabControl || ctrl is TabPage ||
                          ctrl is TableLayoutPanel || ctrl is FlowLayoutPanel)
                 {
-                    if (ctrl.BackgroundImage == null)
+                    string tag = Convert.ToString(ctrl.Tag);
+                    if (string.Equals(tag, "ONYX_AUDIT_FOOTER", StringComparison.Ordinal))
+                    {
+                        ctrl.BackColor = Color.FromArgb(238, 242, 247);
+                    }
+                    else if (string.Equals(tag, "ONYX_TOTALS_BAR", StringComparison.Ordinal))
+                    {
+                        ctrl.BackColor = Color.FromArgb(248, 250, 252);
+                    }
+                    else if (ctrl.BackgroundImage == null)
+                    {
                         ctrl.BackColor = palette.Panel;
+                    }
                     ctrl.ForeColor = palette.TextPrimary;
                 }
                 else if (ctrl is ToolStrip toolStrip)
@@ -322,7 +342,7 @@ namespace AlRowad_ERP.UI.Engines
             if (!float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out float fontSize) &&
                 !float.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out fontSize))
             {
-                fontSize = 10f;
+                fontSize = 9.5f;
             }
 
             return Math.Max(8f, Math.Min(fontSize, 24f));

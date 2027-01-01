@@ -613,8 +613,8 @@ namespace AlRowad_ERP.UI.Forms.Settings
             // 
             // FrmBackupSettings
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.ClientSize = new System.Drawing.Size(1120, 720);
             this.Controls.Add(this.tlpRoot);
             this.Margin = new System.Windows.Forms.Padding(5);

@@ -22,6 +22,7 @@ namespace AlRowad_ERP.Forms
     [ScreenPermission("إدارة النظام", "أنواع المستندات", SortOrder = 25)]
     public partial class Doc_Types : BaseEntryForm
     {
+        protected override bool OpenMaximizedByDefault => false;
 
         public Doc_Types()
         {

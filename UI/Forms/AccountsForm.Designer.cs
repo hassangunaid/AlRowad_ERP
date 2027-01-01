@@ -1,4 +1,4 @@
-﻿using System.Windows.Forms;
+using System.Windows.Forms;
 
 namespace AlRowad_ERP.Forms
 {
@@ -71,6 +71,7 @@ namespace AlRowad_ERP.Forms
             this.txt_CreatedBy = new System.Windows.Forms.TextBox();
             this.txt_UpdatedAt = new System.Windows.Forms.TextBox();
             this.txt_UpdatedBy = new System.Windows.Forms.TextBox();
+            System.Windows.Forms.Panel pnlAuditBar = new System.Windows.Forms.Panel();
             acc_IDLabel = new System.Windows.Forms.Label();
             acc_NameLabel = new System.Windows.Forms.Label();
             acc_Name_EnLabel = new System.Windows.Forms.Label();
@@ -86,303 +87,259 @@ namespace AlRowad_ERP.Forms
             label4 = new System.Windows.Forms.Label();
             this.GrBox_currencies.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dgv_currencies)).BeginInit();
+            pnlAuditBar.SuspendLayout();
             this.SuspendLayout();
             // 
             // acc_IDLabel
             // 
-            acc_IDLabel.AutoSize = true;
+            acc_IDLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
             acc_IDLabel.Cursor = System.Windows.Forms.Cursors.Default;
-            acc_IDLabel.ForeColor = System.Drawing.Color.BlanchedAlmond;
+            acc_IDLabel.ForeColor = System.Drawing.Color.FromArgb(30, 41, 59);
             acc_IDLabel.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            acc_IDLabel.Location = new System.Drawing.Point(29, 154);
-            acc_IDLabel.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            acc_IDLabel.Location = new System.Drawing.Point(14, 71);
+            acc_IDLabel.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
             acc_IDLabel.Name = "acc_IDLabel";
             acc_IDLabel.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            acc_IDLabel.Size = new System.Drawing.Size(94, 25);
+            acc_IDLabel.Size = new System.Drawing.Size(96, 20);
             acc_IDLabel.TabIndex = 23;
             acc_IDLabel.Text = "رقم الحساب:";
-            acc_IDLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            acc_IDLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // acc_NameLabel
             // 
-            acc_NameLabel.AutoSize = true;
+            acc_NameLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
             acc_NameLabel.Cursor = System.Windows.Forms.Cursors.Default;
-            acc_NameLabel.ForeColor = System.Drawing.Color.BlanchedAlmond;
+            acc_NameLabel.ForeColor = System.Drawing.Color.FromArgb(30, 41, 59);
             acc_NameLabel.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            acc_NameLabel.Location = new System.Drawing.Point(29, 211);
-            acc_NameLabel.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            acc_NameLabel.Location = new System.Drawing.Point(14, 101);
+            acc_NameLabel.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
             acc_NameLabel.Name = "acc_NameLabel";
             acc_NameLabel.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            acc_NameLabel.Size = new System.Drawing.Size(94, 25);
+            acc_NameLabel.Size = new System.Drawing.Size(96, 20);
             acc_NameLabel.TabIndex = 25;
             acc_NameLabel.Text = "اسم الحساب:";
-            acc_NameLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            acc_NameLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // acc_Name_EnLabel
             // 
-            acc_Name_EnLabel.AutoSize = true;
-            acc_Name_EnLabel.ForeColor = System.Drawing.Color.BlanchedAlmond;
+            acc_Name_EnLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
+            acc_Name_EnLabel.ForeColor = System.Drawing.Color.FromArgb(30, 41, 59);
             acc_Name_EnLabel.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            acc_Name_EnLabel.Location = new System.Drawing.Point(29, 266);
-            acc_Name_EnLabel.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            acc_Name_EnLabel.Location = new System.Drawing.Point(14, 131);
+            acc_Name_EnLabel.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
             acc_Name_EnLabel.Name = "acc_Name_EnLabel";
             acc_Name_EnLabel.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            acc_Name_EnLabel.Size = new System.Drawing.Size(147, 25);
+            acc_Name_EnLabel.Size = new System.Drawing.Size(96, 20);
             acc_Name_EnLabel.TabIndex = 27;
-            acc_Name_EnLabel.Text = "Account Name:";
+            acc_Name_EnLabel.Text = "الاسم الإنجليزي:";
+            acc_Name_EnLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // parent_IDLabel
             // 
-            parent_IDLabel.AutoSize = true;
-            parent_IDLabel.ForeColor = System.Drawing.Color.BlanchedAlmond;
+            parent_IDLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
+            parent_IDLabel.ForeColor = System.Drawing.Color.FromArgb(30, 41, 59);
             parent_IDLabel.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            parent_IDLabel.Location = new System.Drawing.Point(384, 154);
-            parent_IDLabel.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            parent_IDLabel.Location = new System.Drawing.Point(324, 71);
+            parent_IDLabel.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
             parent_IDLabel.Name = "parent_IDLabel";
             parent_IDLabel.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            parent_IDLabel.Size = new System.Drawing.Size(150, 25);
+            parent_IDLabel.Size = new System.Drawing.Size(134, 20);
             parent_IDLabel.TabIndex = 29;
             parent_IDLabel.Text = "رقم الحساب الرئيسي:";
+            parent_IDLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // account_LevelLabel
             // 
-            account_LevelLabel.AutoSize = true;
-            account_LevelLabel.ForeColor = System.Drawing.Color.BlanchedAlmond;
+            account_LevelLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
+            account_LevelLabel.ForeColor = System.Drawing.Color.FromArgb(30, 41, 59);
             account_LevelLabel.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            account_LevelLabel.Location = new System.Drawing.Point(384, 320);
-            account_LevelLabel.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            account_LevelLabel.Location = new System.Drawing.Point(466, 131);
+            account_LevelLabel.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
             account_LevelLabel.Name = "account_LevelLabel";
             account_LevelLabel.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            account_LevelLabel.Size = new System.Drawing.Size(142, 25);
+            account_LevelLabel.Size = new System.Drawing.Size(92, 20);
             account_LevelLabel.TabIndex = 31;
-            account_LevelLabel.Text = "Account Level:";
+            account_LevelLabel.Text = "مستوى الحساب:";
+            account_LevelLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // acc_TypeLabel
             // 
-            acc_TypeLabel.AutoSize = true;
-            acc_TypeLabel.ForeColor = System.Drawing.Color.BlanchedAlmond;
+            acc_TypeLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
+            acc_TypeLabel.ForeColor = System.Drawing.Color.FromArgb(30, 41, 59);
             acc_TypeLabel.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            acc_TypeLabel.Location = new System.Drawing.Point(29, 379);
-            acc_TypeLabel.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            acc_TypeLabel.Location = new System.Drawing.Point(324, 161);
+            acc_TypeLabel.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
             acc_TypeLabel.Name = "acc_TypeLabel";
             acc_TypeLabel.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            acc_TypeLabel.Size = new System.Drawing.Size(102, 25);
+            acc_TypeLabel.Size = new System.Drawing.Size(82, 20);
             acc_TypeLabel.TabIndex = 33;
-            acc_TypeLabel.Text = "Acc Type:";
+            acc_TypeLabel.Text = "نوع الحساب:";
+            acc_TypeLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // acc_NatureLabel
             // 
-            acc_NatureLabel.AutoSize = true;
+            acc_NatureLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
             acc_NatureLabel.Cursor = System.Windows.Forms.Cursors.Default;
-            acc_NatureLabel.ForeColor = System.Drawing.Color.BlanchedAlmond;
+            acc_NatureLabel.ForeColor = System.Drawing.Color.FromArgb(30, 41, 59);
             acc_NatureLabel.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            acc_NatureLabel.Location = new System.Drawing.Point(29, 314);
-            acc_NatureLabel.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            acc_NatureLabel.Location = new System.Drawing.Point(14, 161);
+            acc_NatureLabel.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
             acc_NatureLabel.Name = "acc_NatureLabel";
             acc_NatureLabel.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            acc_NatureLabel.Size = new System.Drawing.Size(115, 25);
+            acc_NatureLabel.Size = new System.Drawing.Size(96, 20);
             acc_NatureLabel.TabIndex = 35;
-            acc_NatureLabel.Text = "Acc Nature:";
-            acc_NatureLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            acc_NatureLabel.Text = "طبيعة الحساب:";
+            acc_NatureLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // report_TypeLabel
             // 
-            report_TypeLabel.AutoSize = true;
-            report_TypeLabel.ForeColor = System.Drawing.Color.BlanchedAlmond;
+            report_TypeLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
+            report_TypeLabel.ForeColor = System.Drawing.Color.FromArgb(30, 41, 59);
             report_TypeLabel.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            report_TypeLabel.Location = new System.Drawing.Point(384, 379);
-            report_TypeLabel.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            report_TypeLabel.Location = new System.Drawing.Point(14, 191);
+            report_TypeLabel.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
             report_TypeLabel.Name = "report_TypeLabel";
             report_TypeLabel.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            report_TypeLabel.Size = new System.Drawing.Size(125, 25);
+            report_TypeLabel.Size = new System.Drawing.Size(96, 20);
             report_TypeLabel.TabIndex = 37;
-            report_TypeLabel.Text = "Report Type:";
+            report_TypeLabel.Text = "نوع التقرير:";
+            report_TypeLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // is_StoppedLabel
             // 
-            is_StoppedLabel.AutoSize = true;
+            is_StoppedLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
             is_StoppedLabel.Cursor = System.Windows.Forms.Cursors.Default;
-            is_StoppedLabel.ForeColor = System.Drawing.Color.BlanchedAlmond;
+            is_StoppedLabel.ForeColor = System.Drawing.Color.FromArgb(30, 41, 59);
             is_StoppedLabel.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            is_StoppedLabel.Location = new System.Drawing.Point(569, 238);
-            is_StoppedLabel.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            is_StoppedLabel.Location = new System.Drawing.Point(466, 101);
+            is_StoppedLabel.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
             is_StoppedLabel.Name = "is_StoppedLabel";
             is_StoppedLabel.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            is_StoppedLabel.Size = new System.Drawing.Size(67, 25);
+            is_StoppedLabel.Size = new System.Drawing.Size(54, 20);
             is_StoppedLabel.TabIndex = 39;
             is_StoppedLabel.Tag = "Is_Stopped";
-            is_StoppedLabel.Text = "ايــقـــاف";
-            is_StoppedLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
-            // 
-            // label1
-            // 
-            label1.AutoSize = true;
-            label1.Cursor = System.Windows.Forms.Cursors.Default;
-            label1.ForeColor = System.Drawing.SystemColors.ActiveCaptionText;
-            label1.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            label1.Location = new System.Drawing.Point(97, 832);
-            label1.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            label1.Name = "label1";
-            label1.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            label1.Size = new System.Drawing.Size(108, 25);
-            label1.TabIndex = 51;
-            label1.Text = "تاريخ الانشاء :";
-            label1.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
-            // 
-            // label2
-            // 
-            label2.AutoSize = true;
-            label2.Cursor = System.Windows.Forms.Cursors.Default;
-            label2.ForeColor = System.Drawing.SystemColors.ActiveCaptionText;
-            label2.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            label2.Location = new System.Drawing.Point(604, 876);
-            label2.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            label2.Name = "label2";
-            label2.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            label2.Size = new System.Drawing.Size(105, 25);
-            label2.TabIndex = 52;
-            label2.Text = "المستـــخــدم : ";
-            label2.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
-            // 
-            // label3
-            // 
-            label3.AutoSize = true;
-            label3.Cursor = System.Windows.Forms.Cursors.Default;
-            label3.ForeColor = System.Drawing.SystemColors.ActiveCaptionText;
-            label3.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            label3.Location = new System.Drawing.Point(604, 832);
-            label3.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            label3.Name = "label3";
-            label3.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            label3.Size = new System.Drawing.Size(105, 25);
-            label3.TabIndex = 53;
-            label3.Text = "المستـــخــدم : ";
-            label3.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
-            // 
-            // label4
-            // 
-            label4.AutoSize = true;
-            label4.Cursor = System.Windows.Forms.Cursors.Default;
-            label4.ForeColor = System.Drawing.SystemColors.ActiveCaptionText;
-            label4.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            label4.Location = new System.Drawing.Point(97, 876);
-            label4.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            label4.Name = "label4";
-            label4.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            label4.Size = new System.Drawing.Size(107, 25);
-            label4.TabIndex = 54;
-            label4.Text = "تاريخ التعديل :";
-            label4.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            is_StoppedLabel.Text = "إيقاف:";
+            is_StoppedLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // acc_ID
             // 
-            this.acc_ID.Location = new System.Drawing.Point(183, 151);
-            this.acc_ID.Margin = new System.Windows.Forms.Padding(4);
+            this.acc_ID.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
+            this.acc_ID.Location = new System.Drawing.Point(116, 68);
+            this.acc_ID.Margin = new System.Windows.Forms.Padding(3);
             this.acc_ID.Name = "acc_ID";
             this.acc_ID.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            this.acc_ID.Size = new System.Drawing.Size(193, 30);
+            this.acc_ID.Size = new System.Drawing.Size(192, 24);
             this.acc_ID.TabIndex = 24;
             this.acc_ID.Tag = "Acc_ID";
             // 
             // acc_Name
             // 
-            this.acc_Name.Location = new System.Drawing.Point(183, 211);
-            this.acc_Name.Margin = new System.Windows.Forms.Padding(4);
+            this.acc_Name.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
+            this.acc_Name.Location = new System.Drawing.Point(116, 98);
+            this.acc_Name.Margin = new System.Windows.Forms.Padding(3);
             this.acc_Name.Name = "acc_Name";
             this.acc_Name.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            this.acc_Name.Size = new System.Drawing.Size(364, 30);
+            this.acc_Name.Size = new System.Drawing.Size(340, 24);
             this.acc_Name.TabIndex = 26;
             this.acc_Name.Tag = "Acc_Name";
             // 
             // acc_Name_En
             // 
-            this.acc_Name_En.Location = new System.Drawing.Point(183, 266);
-            this.acc_Name_En.Margin = new System.Windows.Forms.Padding(4);
+            this.acc_Name_En.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
+            this.acc_Name_En.Location = new System.Drawing.Point(116, 128);
+            this.acc_Name_En.Margin = new System.Windows.Forms.Padding(3);
             this.acc_Name_En.Name = "acc_Name_En";
             this.acc_Name_En.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            this.acc_Name_En.Size = new System.Drawing.Size(364, 30);
+            this.acc_Name_En.Size = new System.Drawing.Size(340, 24);
             this.acc_Name_En.TabIndex = 28;
             this.acc_Name_En.Tag = "Acc_Name_En";
             // 
             // parent_ID
             // 
-            this.parent_ID.Location = new System.Drawing.Point(552, 151);
-            this.parent_ID.Margin = new System.Windows.Forms.Padding(4);
+            this.parent_ID.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
+            this.parent_ID.Location = new System.Drawing.Point(466, 68);
+            this.parent_ID.Margin = new System.Windows.Forms.Padding(3);
             this.parent_ID.Name = "parent_ID";
             this.parent_ID.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            this.parent_ID.Size = new System.Drawing.Size(137, 30);
+            this.parent_ID.Size = new System.Drawing.Size(188, 24);
             this.parent_ID.TabIndex = 30;
             this.parent_ID.Tag = "Parent_ID";
             // 
             // account_Level
             // 
-            this.account_Level.Location = new System.Drawing.Point(552, 317);
-            this.account_Level.Margin = new System.Windows.Forms.Padding(4);
+            this.account_Level.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
+            this.account_Level.Location = new System.Drawing.Point(564, 128);
+            this.account_Level.Margin = new System.Windows.Forms.Padding(3);
             this.account_Level.Name = "account_Level";
             this.account_Level.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            this.account_Level.Size = new System.Drawing.Size(137, 30);
+            this.account_Level.Size = new System.Drawing.Size(90, 24);
             this.account_Level.TabIndex = 32;
             this.account_Level.Tag = "Account_Level";
             // 
             // acc_Type
             // 
-            this.acc_Type.Location = new System.Drawing.Point(183, 374);
-            this.acc_Type.Margin = new System.Windows.Forms.Padding(4);
+            this.acc_Type.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
+            this.acc_Type.Location = new System.Drawing.Point(412, 158);
+            this.acc_Type.Margin = new System.Windows.Forms.Padding(3);
             this.acc_Type.Name = "acc_Type";
             this.acc_Type.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            this.acc_Type.Size = new System.Drawing.Size(137, 33);
+            this.acc_Type.Size = new System.Drawing.Size(242, 24);
             this.acc_Type.TabIndex = 34;
             this.acc_Type.Tag = "Acc_Type";
             // 
             // report_Type
             // 
-            this.report_Type.Location = new System.Drawing.Point(552, 374);
-            this.report_Type.Margin = new System.Windows.Forms.Padding(4);
+            this.report_Type.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
+            this.report_Type.Location = new System.Drawing.Point(116, 188);
+            this.report_Type.Margin = new System.Windows.Forms.Padding(3);
             this.report_Type.Name = "report_Type";
             this.report_Type.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            this.report_Type.Size = new System.Drawing.Size(137, 33);
+            this.report_Type.Size = new System.Drawing.Size(192, 24);
             this.report_Type.TabIndex = 38;
             this.report_Type.Tag = "Report_Type";
             // 
             // is_Stopped
             // 
-            this.is_Stopped.ForeColor = System.Drawing.Color.BlanchedAlmond;
+            this.is_Stopped.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
             this.is_Stopped.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-            this.is_Stopped.Location = new System.Drawing.Point(643, 238);
-            this.is_Stopped.Margin = new System.Windows.Forms.Padding(4);
+            this.is_Stopped.Location = new System.Drawing.Point(526, 98);
+            this.is_Stopped.Margin = new System.Windows.Forms.Padding(3);
             this.is_Stopped.Name = "is_Stopped";
             this.is_Stopped.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            this.is_Stopped.Size = new System.Drawing.Size(27, 35);
+            this.is_Stopped.Size = new System.Drawing.Size(24, 24);
             this.is_Stopped.TabIndex = 40;
             this.is_Stopped.UseVisualStyleBackColor = true;
             // 
             // treeAccounts
             // 
-            this.treeAccounts.Location = new System.Drawing.Point(696, 154);
-            this.treeAccounts.Margin = new System.Windows.Forms.Padding(4);
+            this.treeAccounts.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            this.treeAccounts.Location = new System.Drawing.Point(670, 102);
+            this.treeAccounts.Margin = new System.Windows.Forms.Padding(3);
             this.treeAccounts.Name = "treeAccounts";
             this.treeAccounts.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            this.treeAccounts.Size = new System.Drawing.Size(474, 600);
+            this.treeAccounts.Size = new System.Drawing.Size(496, 512);
             this.treeAccounts.TabIndex = 22;
             // 
             // alRowadToolBar
             // 
+            this.alRowadToolBar.Anchor = System.Windows.Forms.AnchorStyles.Top;
             this.alRowadToolBar.BackColor = System.Drawing.Color.Transparent;
             this.alRowadToolBar.Cursor = System.Windows.Forms.Cursors.PanNW;
-            this.alRowadToolBar.Location = new System.Drawing.Point(68, 22);
-            this.alRowadToolBar.Margin = new System.Windows.Forms.Padding(4);
+            this.alRowadToolBar.Location = new System.Drawing.Point(98, 6);
+            this.alRowadToolBar.Margin = new System.Windows.Forms.Padding(3);
             this.alRowadToolBar.Name = "alRowadToolBar";
             this.alRowadToolBar.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            this.alRowadToolBar.Size = new System.Drawing.Size(1003, 54);
+            this.alRowadToolBar.Size = new System.Drawing.Size(984, 53);
             this.alRowadToolBar.TabIndex = 21;
             // 
             // GrBox_currencies
             // 
-            this.GrBox_currencies.BackColor = System.Drawing.SystemColors.HighlightText;
+            this.GrBox_currencies.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) | System.Windows.Forms.AnchorStyles.Left)));
             this.GrBox_currencies.Controls.Add(this.dgv_currencies);
-            this.GrBox_currencies.Location = new System.Drawing.Point(6, 439);
+            this.GrBox_currencies.Location = new System.Drawing.Point(14, 222);
             this.GrBox_currencies.Name = "GrBox_currencies";
-            this.GrBox_currencies.Size = new System.Drawing.Size(682, 253);
+            this.GrBox_currencies.Padding = new System.Windows.Forms.Padding(4);
+            this.GrBox_currencies.Size = new System.Drawing.Size(640, 392);
             this.GrBox_currencies.TabIndex = 43;
             this.GrBox_currencies.TabStop = false;
             this.GrBox_currencies.Text = "العملات";
@@ -390,19 +347,21 @@ namespace AlRowad_ERP.Forms
             // dgv_currencies
             // 
             this.dgv_currencies.AllowUserToAddRows = false;
-            this.dgv_currencies.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            this.dgv_currencies.ColumnHeadersHeight = 32;
+            this.dgv_currencies.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             this.dgv_currencies.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.Is_Active,
             this.Cur_Name,
             this.Is_Default,
             this.Is_Frozen,
             this.Cur_ID});
-            this.dgv_currencies.Location = new System.Drawing.Point(69, 29);
+            this.dgv_currencies.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.dgv_currencies.Location = new System.Drawing.Point(4, 20);
             this.dgv_currencies.Name = "dgv_currencies";
             this.dgv_currencies.RowHeadersVisible = false;
-            this.dgv_currencies.RowHeadersWidth = 62;
-            this.dgv_currencies.RowTemplate.Height = 29;
-            this.dgv_currencies.Size = new System.Drawing.Size(607, 207);
+            this.dgv_currencies.RowHeadersWidth = 42;
+            this.dgv_currencies.RowTemplate.Height = 26;
+            this.dgv_currencies.Size = new System.Drawing.Size(632, 368);
             this.dgv_currencies.TabIndex = 2;
             // 
             // Is_Active
@@ -414,7 +373,7 @@ namespace AlRowad_ERP.Forms
             this.Is_Active.Name = "Is_Active";
             this.Is_Active.Resizable = System.Windows.Forms.DataGridViewTriState.True;
             this.Is_Active.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.Automatic;
-            this.Is_Active.Width = 70;
+            this.Is_Active.Width = 56;
             // 
             // Cur_Name
             // 
@@ -430,7 +389,7 @@ namespace AlRowad_ERP.Forms
             this.Is_Default.HeaderText = "العملة الافتراضية ";
             this.Is_Default.MinimumWidth = 8;
             this.Is_Default.Name = "Is_Default";
-            this.Is_Default.Width = 150;
+            this.Is_Default.Width = 135;
             // 
             // Is_Frozen
             // 
@@ -439,7 +398,7 @@ namespace AlRowad_ERP.Forms
             this.Is_Frozen.HeaderText = "توقيف";
             this.Is_Frozen.MinimumWidth = 8;
             this.Is_Frozen.Name = "Is_Frozen";
-            this.Is_Frozen.Width = 70;
+            this.Is_Frozen.Width = 65;
             // 
             // Cur_ID
             // 
@@ -450,45 +409,54 @@ namespace AlRowad_ERP.Forms
             this.Cur_ID.Name = "Cur_ID";
             this.Cur_ID.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
             this.Cur_ID.Visible = false;
-            this.Cur_ID.Width = 150;
+            this.Cur_ID.Width = 120;
             // 
             // acc_Nature
             // 
+            this.acc_Nature.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
             this.acc_Nature.FormattingEnabled = true;
-            this.acc_Nature.Location = new System.Drawing.Point(183, 314);
+            this.acc_Nature.Location = new System.Drawing.Point(116, 158);
             this.acc_Nature.Name = "acc_Nature";
-            this.acc_Nature.Size = new System.Drawing.Size(192, 33);
+            this.acc_Nature.Size = new System.Drawing.Size(192, 24);
             this.acc_Nature.TabIndex = 43;
             this.acc_Nature.Tag = "Acc_Nature";
             // 
             // btnCollapseAll
             // 
-            this.btnCollapseAll.Location = new System.Drawing.Point(696, 114);
+            this.btnCollapseAll.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
+            this.btnCollapseAll.Location = new System.Drawing.Point(764, 68);
             this.btnCollapseAll.Name = "btnCollapseAll";
-            this.btnCollapseAll.Size = new System.Drawing.Size(48, 33);
+            this.btnCollapseAll.Padding = new System.Windows.Forms.Padding(4, 1, 4, 1);
+            this.btnCollapseAll.Size = new System.Drawing.Size(86, 28);
             this.btnCollapseAll.TabIndex = 44;
             this.btnCollapseAll.Text = "طي";
+            this.btnCollapseAll.UseCompatibleTextRendering = false;
             this.btnCollapseAll.UseVisualStyleBackColor = true;
             this.btnCollapseAll.Click += new System.EventHandler(this.btnCollapseAll_Click);
             // 
             // btnExpandAll
             // 
-            this.btnExpandAll.Location = new System.Drawing.Point(1114, 114);
+            this.btnExpandAll.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
+            this.btnExpandAll.Location = new System.Drawing.Point(670, 68);
             this.btnExpandAll.Name = "btnExpandAll";
-            this.btnExpandAll.Size = new System.Drawing.Size(56, 33);
+            this.btnExpandAll.Padding = new System.Windows.Forms.Padding(4, 1, 4, 1);
+            this.btnExpandAll.Size = new System.Drawing.Size(86, 28);
             this.btnExpandAll.TabIndex = 45;
-            this.btnExpandAll.Text = "توسعه";
+            this.btnExpandAll.Text = "توسيع";
+            this.btnExpandAll.UseCompatibleTextRendering = false;
             this.btnExpandAll.UseVisualStyleBackColor = true;
             this.btnExpandAll.Click += new System.EventHandler(this.btnExpandAll_Click);
             // 
             // Refresh
             // 
-            this.Refresh.Location = new System.Drawing.Point(889, 114);
+            this.Refresh.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
+            this.Refresh.Location = new System.Drawing.Point(858, 68);
             this.Refresh.Name = "Refresh";
-            this.Refresh.Size = new System.Drawing.Size(67, 33);
+            this.Refresh.Padding = new System.Windows.Forms.Padding(4, 1, 4, 1);
+            this.Refresh.Size = new System.Drawing.Size(86, 28);
             this.Refresh.TabIndex = 46;
             this.Refresh.Text = "تحديث";
-            this.Refresh.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageAboveText;
+            this.Refresh.UseCompatibleTextRendering = false;
             this.Refresh.UseVisualStyleBackColor = true;
             this.Refresh.Click += new System.EventHandler(this.Refresh_Click);
             // 
@@ -501,52 +469,125 @@ namespace AlRowad_ERP.Forms
             this.iconToolStripButton1.Size = new System.Drawing.Size(23, 23);
             this.iconToolStripButton1.Text = "iconToolStripButton1";
             // 
-            // txt_CreatedAt
+            // pnlAuditBar
             // 
-            this.txt_CreatedAt.Location = new System.Drawing.Point(241, 829);
-            this.txt_CreatedAt.Name = "txt_CreatedAt";
-            this.txt_CreatedAt.Size = new System.Drawing.Size(336, 30);
-            this.txt_CreatedAt.TabIndex = 47;
-            this.txt_CreatedAt.Tag = "Created_At";
+            pnlAuditBar.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            pnlAuditBar.BackColor = System.Drawing.Color.FromArgb(238, 242, 247);
+            pnlAuditBar.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            pnlAuditBar.Controls.Add(label3);
+            pnlAuditBar.Controls.Add(this.txt_CreatedBy);
+            pnlAuditBar.Controls.Add(label1);
+            pnlAuditBar.Controls.Add(this.txt_CreatedAt);
+            pnlAuditBar.Controls.Add(label2);
+            pnlAuditBar.Controls.Add(this.txt_UpdatedBy);
+            pnlAuditBar.Controls.Add(label4);
+            pnlAuditBar.Controls.Add(this.txt_UpdatedAt);
+            pnlAuditBar.Location = new System.Drawing.Point(0, 622);
+            pnlAuditBar.Margin = new System.Windows.Forms.Padding(0);
+            pnlAuditBar.Name = "pnlAuditBar";
+            pnlAuditBar.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            pnlAuditBar.Size = new System.Drawing.Size(1180, 58);
+            pnlAuditBar.TabIndex = 55;
+            pnlAuditBar.Tag = "ONYX_AUDIT_FOOTER";
+            // 
+            // label3 (CreatedBy)
+            // 
+            label3.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            label3.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            label3.Location = new System.Drawing.Point(1070, 8);
+            label3.Name = "label3";
+            label3.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            label3.Size = new System.Drawing.Size(94, 22);
+            label3.TabIndex = 0;
+            label3.Text = "مدخل السجل";
+            label3.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // txt_CreatedBy
             // 
-            this.txt_CreatedBy.Location = new System.Drawing.Point(719, 829);
+            this.txt_CreatedBy.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.txt_CreatedBy.BackColor = System.Drawing.Color.FromArgb(248, 250, 252);
+            this.txt_CreatedBy.Location = new System.Drawing.Point(802, 5);
             this.txt_CreatedBy.Name = "txt_CreatedBy";
-            this.txt_CreatedBy.Size = new System.Drawing.Size(336, 30);
-            this.txt_CreatedBy.TabIndex = 48;
+            this.txt_CreatedBy.ReadOnly = true;
+            this.txt_CreatedBy.Size = new System.Drawing.Size(262, 22);
+            this.txt_CreatedBy.TabIndex = 1;
             this.txt_CreatedBy.Tag = "Created_By";
             // 
-            // txt_UpdatedAt
+            // label1 (CreatedAt)
             // 
-            this.txt_UpdatedAt.Location = new System.Drawing.Point(241, 873);
-            this.txt_UpdatedAt.Name = "txt_UpdatedAt";
-            this.txt_UpdatedAt.Size = new System.Drawing.Size(336, 30);
-            this.txt_UpdatedAt.TabIndex = 50;
-            this.txt_UpdatedAt.Tag = "Updated_At";
+            label1.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            label1.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            label1.Location = new System.Drawing.Point(1070, 34);
+            label1.Name = "label1";
+            label1.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            label1.Size = new System.Drawing.Size(94, 22);
+            label1.TabIndex = 2;
+            label1.Text = "تاريخ الإدخال";
+            label1.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // txt_CreatedAt
+            // 
+            this.txt_CreatedAt.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.txt_CreatedAt.BackColor = System.Drawing.Color.FromArgb(248, 250, 252);
+            this.txt_CreatedAt.Location = new System.Drawing.Point(802, 31);
+            this.txt_CreatedAt.Name = "txt_CreatedAt";
+            this.txt_CreatedAt.ReadOnly = true;
+            this.txt_CreatedAt.Size = new System.Drawing.Size(262, 22);
+            this.txt_CreatedAt.TabIndex = 3;
+            this.txt_CreatedAt.Tag = "Created_At";
+            // 
+            // label2 (UpdatedBy)
+            // 
+            label2.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            label2.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            label2.Location = new System.Drawing.Point(680, 8);
+            label2.Name = "label2";
+            label2.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            label2.Size = new System.Drawing.Size(96, 22);
+            label2.TabIndex = 4;
+            label2.Text = "معدل السجل";
+            label2.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // txt_UpdatedBy
             // 
-            this.txt_UpdatedBy.Location = new System.Drawing.Point(719, 873);
+            this.txt_UpdatedBy.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.txt_UpdatedBy.BackColor = System.Drawing.Color.FromArgb(248, 250, 252);
+            this.txt_UpdatedBy.Location = new System.Drawing.Point(412, 5);
             this.txt_UpdatedBy.Name = "txt_UpdatedBy";
-            this.txt_UpdatedBy.Size = new System.Drawing.Size(336, 30);
-            this.txt_UpdatedBy.TabIndex = 49;
+            this.txt_UpdatedBy.ReadOnly = true;
+            this.txt_UpdatedBy.Size = new System.Drawing.Size(262, 22);
+            this.txt_UpdatedBy.TabIndex = 5;
             this.txt_UpdatedBy.Tag = "Updated_By";
+            // 
+            // label4 (UpdatedAt)
+            // 
+            label4.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            label4.ImeMode = System.Windows.Forms.ImeMode.NoControl;
+            label4.Location = new System.Drawing.Point(680, 34);
+            label4.Name = "label4";
+            label4.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            label4.Size = new System.Drawing.Size(96, 22);
+            label4.TabIndex = 6;
+            label4.Text = "تاريخ التعديل";
+            label4.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // txt_UpdatedAt
+            // 
+            this.txt_UpdatedAt.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.txt_UpdatedAt.BackColor = System.Drawing.Color.FromArgb(248, 250, 252);
+            this.txt_UpdatedAt.Location = new System.Drawing.Point(412, 31);
+            this.txt_UpdatedAt.Name = "txt_UpdatedAt";
+            this.txt_UpdatedAt.ReadOnly = true;
+            this.txt_UpdatedAt.Size = new System.Drawing.Size(262, 22);
+            this.txt_UpdatedAt.TabIndex = 7;
+            this.txt_UpdatedAt.Tag = "Updated_At";
             // 
             // AccountsForm
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.BackColor = System.Drawing.Color.CornflowerBlue;
-            this.ClientSize = new System.Drawing.Size(1183, 944);
-            this.Controls.Add(label4);
-            this.Controls.Add(label3);
-            this.Controls.Add(label2);
-            this.Controls.Add(label1);
-            this.Controls.Add(this.txt_UpdatedAt);
-            this.Controls.Add(this.txt_UpdatedBy);
-            this.Controls.Add(this.txt_CreatedBy);
-            this.Controls.Add(this.txt_CreatedAt);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
+            this.ClientSize = new System.Drawing.Size(1180, 680);
+            this.Controls.Add(pnlAuditBar);
             this.Controls.Add(this.Refresh);
             this.Controls.Add(this.btnExpandAll);
             this.Controls.Add(this.btnCollapseAll);
@@ -571,12 +612,15 @@ namespace AlRowad_ERP.Forms
             this.Controls.Add(this.is_Stopped);
             this.Controls.Add(this.treeAccounts);
             this.Controls.Add(this.alRowadToolBar);
-            this.Margin = new System.Windows.Forms.Padding(4);
+            this.Margin = new System.Windows.Forms.Padding(3);
+            this.MinimumSize = new System.Drawing.Size(1060, 560);
             this.Name = "AccountsForm";
-            this.Text = "AccountsForm";
+            this.Text = "الدليل المحاسبي (شجرة الحسابات)";
             this.Load += new System.EventHandler(this.AccountsForm_Load);
             this.GrBox_currencies.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.dgv_currencies)).EndInit();
+            pnlAuditBar.ResumeLayout(false);
+            pnlAuditBar.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
 

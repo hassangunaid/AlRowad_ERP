@@ -1,4 +1,4 @@
-﻿using AlRowad_ERP.Core;
+using AlRowad_ERP.Core;
 using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Models;
@@ -30,6 +30,8 @@ namespace AlRowad_ERP.UI.Settings
         private bool _isBusy = false;
 
         private ContextMenuStrip _logoContextMenu;
+
+        protected override bool OpenMaximizedByDefault => false;
 
         private bool IsInDesignMode =>
             LicenseManager.UsageMode == LicenseUsageMode.Designtime || this.DesignMode;

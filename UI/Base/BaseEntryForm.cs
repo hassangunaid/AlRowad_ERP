@@ -615,8 +615,20 @@ namespace AlRowad_ERP.UI.Base
         #endregion
 
         #region إدارة الحالة والواجهة
+        /// <summary>
+        /// فتح شاشات الإدخال والحركة بملء الشاشة افتراضياً (نمط أونكس).
+        /// يمكن للشاشات الحوارية أو شاشات الإعدادات الصغيرة تعطيل ذلك عبر override => false.
+        /// </summary>
+        protected virtual bool OpenMaximizedByDefault => true;
+
         private void BaseEntryForm_Load(object sender, EventArgs e)
         {
+            if (!DesignMode && LicenseManager.UsageMode != LicenseUsageMode.Designtime
+                && OpenMaximizedByDefault && !this.Modal && this.MdiParent == null)
+            {
+                this.WindowState = FormWindowState.Maximized;
+            }
+
             MainToolBar = FindControlRecursive<AlRowadToolBar>(this);
             SettingsToolBar = FindControlRecursive<AlRowadSettingsToolBar>(this);
 
@@ -805,9 +817,12 @@ namespace AlRowad_ERP.UI.Base
                         _originalBackColors[txt.Name] = txt.BackColor;
                     }
 
-                    txt.BackColor = fieldReadOnly
-                        ? System.Drawing.SystemColors.Control
-                        : _originalBackColors[txt.Name];
+                    bool isOnyxAuditBox = string.Equals(Convert.ToString(txt.Parent?.Tag), "ONYX_AUDIT_FOOTER", StringComparison.Ordinal);
+                    txt.BackColor = isOnyxAuditBox
+                        ? System.Drawing.Color.FromArgb(248, 250, 252)
+                        : (fieldReadOnly
+                            ? System.Drawing.SystemColors.Control
+                            : _originalBackColors[txt.Name]);
                 }
                 else if (c is ComboBox || c is CheckBox || c is DateTimePicker || c is DataGridView)
                 {
