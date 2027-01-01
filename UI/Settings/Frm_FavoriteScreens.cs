@@ -1,4 +1,5 @@
 using AlRowad_ERP.Core;
+using AlRowad_ERP.Core.Constants;
 using AlRowad_ERP.Core.Helpers;
 using AlRowad_ERP.Core.Security;
 using AlRowad_ERP.Data;
@@ -37,13 +38,17 @@ namespace AlRowad_ERP.UI.Settings
         {
             try
             {
-                int userId = UserSession.UserId;
-                var existingFavs = await _repo.GetUserFavoritesAsync(userId);
-                var favSet = new HashSet<string>(existingFavs.Select(x => x.PermissionCode), StringComparer.OrdinalIgnoreCase);
+                int userId = UserSession.UserId > 0
+                    ? UserSession.UserId
+                    : (SystemConstants.CurrentUser?.UserID ?? 0);
+                bool isSuperAdmin = UserSession.IsSuperAdmin ||
+                    (SystemConstants.CurrentUser?.IsSuperAdmin ?? false);
 
                 var discovered = ScreenPermissionDiscovery.DiscoverScreens()
                     .Where(s => !s.IsOperationPermission &&
-                                (UserSession.IsSuperAdmin || UserSession.HasPermission(s.PermissionCode, PermissionAction.View)))
+                                (isSuperAdmin ||
+                                 UserSession.UserId <= 0 ||
+                                 UserSession.HasPermission(s.PermissionCode, PermissionAction.View)))
                     .ToList();
 
                 _allScreens = discovered.Select(s => new FavoriteScreenDto
@@ -52,10 +57,22 @@ namespace AlRowad_ERP.UI.Settings
                     ModuleName = s.ModuleName,
                     DisplayName = s.DisplayName,
                     SortOrder = s.SortOrder,
-                    IsFavorite = favSet.Contains(s.PermissionCode)
+                    IsFavorite = false
                 }).ToList();
 
                 RenderRows();
+
+                if (userId > 0)
+                {
+                    var existingFavs = await _repo.GetUserFavoritesAsync(userId);
+                    var favSet = new HashSet<string>(existingFavs.Select(x => x.PermissionCode), StringComparer.OrdinalIgnoreCase);
+
+                    foreach (var item in _allScreens)
+                        item.IsFavorite = favSet.Contains(item.PermissionCode);
+
+                    if (!IsDisposed)
+                        RenderRows();
+                }
             }
             catch (Exception ex)
             {
@@ -74,16 +91,24 @@ namespace AlRowad_ERP.UI.Settings
                     x.ModuleName.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 ||
                     x.PermissionCode.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
 
-            dgvScreens.Rows.Clear();
-            foreach (var item in filtered)
+            dgvScreens.SuspendLayout();
+            try
             {
-                int idx = dgvScreens.Rows.Add();
-                var row = dgvScreens.Rows[idx];
-                row.Cells[colIsFavorite.Index].Value = item.IsFavorite;
-                row.Cells[colModuleName.Index].Value = item.ModuleName;
-                row.Cells[colDisplayName.Index].Value = item.DisplayName;
-                row.Cells[colPermissionCode.Index].Value = item.PermissionCode;
-                row.Tag = item;
+                dgvScreens.Rows.Clear();
+                foreach (var item in filtered)
+                {
+                    int idx = dgvScreens.Rows.Add();
+                    var row = dgvScreens.Rows[idx];
+                    row.Cells[colIsFavorite.Index].Value = item.IsFavorite;
+                    row.Cells[colModuleName.Index].Value = item.ModuleName;
+                    row.Cells[colDisplayName.Index].Value = item.DisplayName;
+                    row.Cells[colPermissionCode.Index].Value = item.PermissionCode;
+                    row.Tag = item;
+                }
+            }
+            finally
+            {
+                dgvScreens.ResumeLayout();
             }
         }
 
@@ -102,8 +127,11 @@ namespace AlRowad_ERP.UI.Settings
             try
             {
                 btnSave.Enabled = false;
+                int userId = UserSession.UserId > 0
+                    ? UserSession.UserId
+                    : (SystemConstants.CurrentUser?.UserID ?? 0);
                 var selectedCodes = _allScreens.Where(x => x.IsFavorite).Select(x => x.PermissionCode).ToList();
-                await _repo.SaveUserFavoritesAsync(UserSession.UserId, selectedCodes);
+                await _repo.SaveUserFavoritesAsync(userId, selectedCodes);
                 DialogResult = DialogResult.OK;
                 MessageBox.Show("تم حفظ الشاشات المفضلة بنجاح.", "حفظ المفضلة", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 Close();

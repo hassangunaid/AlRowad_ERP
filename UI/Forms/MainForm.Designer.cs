@@ -426,7 +426,7 @@ namespace AlRowad_ERP.Forms
             this.pnlUserHeader.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlUserHeader.Location = new System.Drawing.Point(0, 44);
             this.pnlUserHeader.Name = "pnlUserHeader";
-            this.pnlUserHeader.Size = new System.Drawing.Size(368, 72);
+            this.pnlUserHeader.Size = new System.Drawing.Size(368, 82);
             this.pnlUserHeader.TabIndex = 1;
             // 
             // Uesr_Name
@@ -446,7 +446,7 @@ namespace AlRowad_ERP.Forms
             this.data_day.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.data_day.Location = new System.Drawing.Point(8, 36);
             this.data_day.Name = "data_day";
-            this.data_day.Size = new System.Drawing.Size(352, 32);
+            this.data_day.Size = new System.Drawing.Size(352, 42);
             this.data_day.TabIndex = 1;
             this.data_day.Text = "التاريخ والوقت";
             this.data_day.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -458,7 +458,7 @@ namespace AlRowad_ERP.Forms
             this.pnlTreeSearch.Controls.Add(this.btnExpandAll);
             this.pnlTreeSearch.Controls.Add(this.txtTreeSearch);
             this.pnlTreeSearch.Dock = System.Windows.Forms.DockStyle.Top;
-            this.pnlTreeSearch.Location = new System.Drawing.Point(0, 116);
+            this.pnlTreeSearch.Location = new System.Drawing.Point(0, 126);
             this.pnlTreeSearch.Name = "pnlTreeSearch";
             this.pnlTreeSearch.Size = new System.Drawing.Size(368, 36);
             this.pnlTreeSearch.TabIndex = 2;
@@ -600,8 +600,8 @@ namespace AlRowad_ERP.Forms
             // MainForm
             // 
             this.AccessibleRole = System.Windows.Forms.AccessibleRole.None;
-            this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.BackgroundImageLayout = System.Windows.Forms.ImageLayout.None;
             this.ClientSize = new System.Drawing.Size(1898, 1024);
             this.Controls.Add(this.panel1);
