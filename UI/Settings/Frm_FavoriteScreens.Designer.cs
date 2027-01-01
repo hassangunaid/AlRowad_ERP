@@ -43,15 +43,15 @@ namespace AlRowad_ERP.UI.Settings
 
             this.lblSearch.Location = new System.Drawing.Point(12, 50);
             this.lblSearch.Name = "lblSearch";
-            this.lblSearch.Size = new System.Drawing.Size(85, 28);
+            this.lblSearch.Size = new System.Drawing.Size(105, 28);
             this.lblSearch.TabIndex = 1;
             this.lblSearch.Text = "بحث سريع:";
             this.lblSearch.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
 
             this.txtSearch.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
-            this.txtSearch.Location = new System.Drawing.Point(102, 50);
+            this.txtSearch.Location = new System.Drawing.Point(122, 50);
             this.txtSearch.Name = "txtSearch";
-            this.txtSearch.Size = new System.Drawing.Size(666, 28);
+            this.txtSearch.Size = new System.Drawing.Size(646, 28);
             this.txtSearch.TabIndex = 2;
 
             altRowStyle.BackColor = System.Drawing.Color.FromArgb(248, 250, 252);

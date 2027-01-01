@@ -636,16 +636,22 @@ namespace AlRowad_ERP.Forms
             if (flpFavorites == null) return;
             try
             {
-                var favs = await _workspaceRepo.GetUserFavoritesAsync(UserSession.UserId);
+                int userId = UserSession.UserId > 0
+                    ? UserSession.UserId
+                    : (SystemConstants.CurrentUser?.UserID ?? 0);
+                bool isSuperAdmin = UserSession.IsSuperAdmin ||
+                    (SystemConstants.CurrentUser?.IsSuperAdmin ?? false);
+
+                var favs = await _workspaceRepo.GetUserFavoritesAsync(userId);
                 flpFavorites.SuspendLayout();
                 flpFavorites.Controls.Clear();
 
-                int itemWidth = Math.Max(180, flpFavorites.ClientSize.Width - 24);
+                int itemWidth = Math.Max(120, flpFavorites.ClientSize.Width - 24);
                 bool hasVisibleFav = false;
 
                 foreach (var fav in favs)
                 {
-                    if (!UserSession.IsSuperAdmin && !UserSession.HasPermission(fav.PermissionCode, PermissionAction.View))
+                    if (!isSuperAdmin && UserSession.UserId > 0 && !UserSession.HasPermission(fav.PermissionCode, PermissionAction.View))
                         continue;
 
                     hasVisibleFav = true;
@@ -691,6 +697,8 @@ namespace AlRowad_ERP.Forms
 
                 CenterFavoritesLayout();
                 flpFavorites.ResumeLayout();
+                flpFavorites.Invalidate(true);
+                pnlFavoritesDock?.Invalidate(true);
             }
             catch (Exception ex)
             {
@@ -702,7 +710,7 @@ namespace AlRowad_ERP.Forms
         {
             if (flpFavorites == null || flpFavorites.Controls.Count == 0) return;
 
-            int itemWidth = Math.Max(180, flpFavorites.ClientSize.Width - 24);
+            int itemWidth = Math.Max(120, flpFavorites.ClientSize.Width - 24);
             int totalHeight = 0;
             foreach (Control c in flpFavorites.Controls)
             {

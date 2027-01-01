@@ -21,7 +21,6 @@ namespace AlRowad_ERP.UI.Controls
                 ControlStyles.SupportsTransparentBackColor |
                 ControlStyles.AllPaintingInWmPaint |
                 ControlStyles.UserPaint |
-                ControlStyles.OptimizedDoubleBuffer |
                 ControlStyles.ResizeRedraw,
                 true);
             UpdateStyles();
@@ -31,7 +30,7 @@ namespace AlRowad_ERP.UI.Controls
         protected override void OnMove(EventArgs e)
         {
             base.OnMove(e);
-            this.Invalidate();
+            this.Invalidate(true);
         }
 
         protected override void OnParentChanged(EventArgs e)
@@ -44,13 +43,13 @@ namespace AlRowad_ERP.UI.Controls
                 this.Parent.BackgroundImageChanged -= Parent_Invalidated;
                 this.Parent.BackgroundImageChanged += Parent_Invalidated;
             }
-            this.Invalidate();
+            this.Invalidate(true);
         }
 
         private void Parent_Invalidated(object sender, EventArgs e)
         {
             if (!this.IsDisposed)
-                this.Invalidate();
+                this.Invalidate(true);
         }
 
         protected override void OnPaintBackground(PaintEventArgs e)

@@ -351,24 +351,46 @@ namespace AlRowad_ERP.UI.Controls
                 {
                     startY = lastRect.Bottom;
                 }
+                else if (this.FirstDisplayedScrollingRowIndex >= 0)
+                {
+                    int displayed = this.DisplayedRowCount(false);
+                    if (displayed <= 0)
+                        return;
+
+                    int lastVisible = Math.Min(lastRowIndex, this.FirstDisplayedScrollingRowIndex + displayed - 1);
+                    Rectangle visRect = this.GetRowDisplayRectangle(lastVisible, false);
+                    if (visRect.IsEmpty)
+                        return;
+
+                    startY = visRect.Bottom;
+                }
                 else
                 {
-                    int displayed = this.DisplayedRowCount(true);
-                    if (displayed > 0)
-                    {
-                        int lastVisible = Math.Min(lastRowIndex, this.FirstDisplayedScrollingRowIndex + displayed - 1);
-                        Rectangle visRect = this.GetRowDisplayRectangle(lastVisible, true);
-                        if (!visRect.IsEmpty) startY = visRect.Bottom;
-                    }
+                    return;
                 }
             }
 
-            int bottomLimit = this.ClientSize.Height - (this.HorizontalScrollBar.Visible ? this.HorizontalScrollBar.Height : 0);
+            int borderInset = this.BorderStyle == BorderStyle.FixedSingle ? 1 : 0;
+            int bottomLimit = this.ClientSize.Height - (this.HorizontalScrollBar.Visible ? this.HorizontalScrollBar.Height : borderInset);
             if (startY >= bottomLimit)
                 return;
 
-            int leftEdge = this.RowHeadersVisible ? this.RowHeadersWidth : 0;
-            int rightLimit = this.ClientSize.Width - (this.VerticalScrollBar.Visible ? this.VerticalScrollBar.Width : 0);
+            int vScrollWidth = this.VerticalScrollBar.Visible ? this.VerticalScrollBar.Width : 0;
+            int rowHeaderWidth = this.RowHeadersVisible ? this.RowHeadersWidth : 0;
+            int leftEdge;
+            int rightLimit;
+
+            if (this.RightToLeft == RightToLeft.Yes)
+            {
+                leftEdge = Math.Max(borderInset, vScrollWidth);
+                rightLimit = this.ClientSize.Width - Math.Max(borderInset, rowHeaderWidth);
+            }
+            else
+            {
+                leftEdge = Math.Max(borderInset, rowHeaderWidth);
+                rightLimit = this.ClientSize.Width - Math.Max(borderInset, vScrollWidth);
+            }
+
             if (rightLimit <= leftEdge)
                 return;
 
